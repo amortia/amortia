@@ -17,8 +17,8 @@ import heapq
 import json
 import time
 from collections import defaultdict, deque
-from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol, runtime_checkable
 
@@ -309,29 +309,53 @@ class EIP1559Controller:
 class VirtualAMMPool:
     """Constant-product virtual AMM bonding curve for scarce provider capacity slots.
 
-    Maintains invariant V * R = k where R is remaining capacity in the current window
-    and V is the virtual stablecoin reserve.
+    Maintains invariant ``V * R = k`` where ``R`` is remaining capacity in the pool
+    and ``V`` is the virtual stablecoin reserve.
+
+    Implements **Proposition 1 (Little's-Law Implicit Concurrency Sensing)** from
+    Amortia Technical Note #09: when each admitted request enters :meth:`hold_capacity`
+    (or :meth:`acquire_capacity`) on arrival and exits on completion, ``R(t) = R_0 - N(t)``
+    tracks live in-flight concurrency ``N(t) = lambda * E[S]`` with zero epoch lag,
+    giving instantaneous spot price ``p(t) = p_0 * (R_0 / (R_0 - N(t)))^2``.
     """
 
     capacity_reserve: float
     virtual_usd_reserve: float
     initial_capacity: float | None = None
+    min_reserve_fraction: float = 0.05
     mode: PricingMode = field(default="amm", init=False)
+    in_flight_units: float = field(default=0.0, init=False)
+    _invariant_k: float = field(default=0.0, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.capacity_reserve <= 0 or self.virtual_usd_reserve <= 0:
             raise ValueError("Reserves must be strictly positive")
+        if not (0.0 < self.min_reserve_fraction < 1.0):
+            raise ValueError("min_reserve_fraction must lie in (0, 1)")
         if self.initial_capacity is None:
             self.initial_capacity = self.capacity_reserve
+        self._invariant_k = self.capacity_reserve * self.virtual_usd_reserve
 
     @property
     def invariant_k(self) -> float:
-        return self.capacity_reserve * self.virtual_usd_reserve
+        return self._invariant_k
+
+    @property
+    def min_reserve(self) -> float:
+        base_r = self.initial_capacity or self.capacity_reserve
+        return max(1e-6, base_r * self.min_reserve_fraction)
 
     @property
     def marginal_price(self) -> float:
         """Instantaneous spot price V / R per unit capacity."""
         return self.virtual_usd_reserve / self.capacity_reserve
+
+    def _sync_reserves_from_in_flight(self) -> None:
+        """Recompute exact closed-form (R, V) along V * R = k from ``in_flight_units``."""
+        base_r = self.initial_capacity or self.capacity_reserve
+        new_r = min(base_r, max(self.min_reserve, base_r - self.in_flight_units))
+        self.capacity_reserve = new_r
+        self.virtual_usd_reserve = self._invariant_k / new_r
 
     def quote_cost(self, units: float, token_usd_price: float = 1.0) -> float:
         """Return exact USD cost to purchase `units` of capacity along V * R = k."""
@@ -348,6 +372,7 @@ class VirtualAMMPool:
         delta_v = cost_usd / token_usd_price
         self.capacity_reserve -= units
         self.virtual_usd_reserve += delta_v
+        self.in_flight_units = max(0.0, (self.initial_capacity or self.capacity_reserve) - self.capacity_reserve)
         return cost_usd
 
     def replenish(self, units: float) -> None:
@@ -356,8 +381,34 @@ class VirtualAMMPool:
             return
         max_r = self.initial_capacity or (self.capacity_reserve + units)
         new_r = min(max_r, self.capacity_reserve + units)
-        self.virtual_usd_reserve = self.invariant_k / new_r
+        self.virtual_usd_reserve = self._invariant_k / new_r
         self.capacity_reserve = new_r
+        self.in_flight_units = max(0.0, max_r - self.capacity_reserve)
+
+    @contextmanager
+    def hold_capacity(self, units: float = 1.0) -> Iterator[float]:
+        """Reserve ``units`` on entry and replenish on exit (even on exception).
+
+        Yields the live spot marginal price immediately after reservation. Safe under
+        arbitrary concurrency and saturation: if ``in_flight_units`` exceeds ``R_0``,
+        ``capacity_reserve`` clamps cleanly at ``min_reserve`` and stays saturated
+        until ``in_flight_units`` drops back below ``R_0 - min_reserve``.
+        """
+        if units <= 0:
+            raise ValueError("units must be positive")
+        self.in_flight_units += units
+        self._sync_reserves_from_in_flight()
+        try:
+            yield self.marginal_price
+        finally:
+            self.in_flight_units = max(0.0, self.in_flight_units - units)
+            self._sync_reserves_from_in_flight()
+
+    @asynccontextmanager
+    async def acquire_capacity(self, units: float = 1.0) -> AsyncIterator[float]:
+        """Async variant of :meth:`hold_capacity` for coroutine-based request handlers."""
+        with self.hold_capacity(units) as spot_price:
+            yield spot_price
 
     def quote_unit_price(
         self,
@@ -374,14 +425,20 @@ class VirtualAMMPool:
         observed_latency_s: float = 0.0,
         client_id: str | None = None,
     ) -> None:
-        if 0 < units_used < self.capacity_reserve:
-            self.reserve_capacity(units_used)
+        # In-flight capacity is reserved on entry and replenished on exit via
+        # hold_capacity() / acquire_capacity() in EconProxyState (TN-09 Prop. 1).
+        return None
 
     def metadata(self, *, client_id: str | None = None) -> dict[str, Any]:
+        base_r = self.initial_capacity or self.capacity_reserve
+        util = max(0.0, min(1.0, (base_r - self.capacity_reserve) / base_r)) if base_r > 0 else 0.0
         return {
             "pricing_mode": self.mode,
             "marginal_price": self.marginal_price,
             "capacity_reserve": self.capacity_reserve,
+            "initial_capacity": base_r,
+            "in_flight_units": self.in_flight_units,
+            "utilization_ratio": round(util, 6),
             "virtual_usd_reserve": self.virtual_usd_reserve,
         }
 

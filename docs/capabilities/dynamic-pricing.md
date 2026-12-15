@@ -49,13 +49,13 @@ $$
 By default, `EIP1559Controller` enforces $0 < \delta \le 0.25$ (default $\delta = 0.125$, matching Ethereum's EIP-1559 elasticity and guaranteeing $\delta\eta < 2$ damped stability without oscillatory chaos).
 
 ### 4. Virtual-AMM Bonding Curve (`pricing="amm"`)
-Protects **hard-bounded resources** with a constant-product invariant $V \cdot R = k$, where $R$ is remaining capacity slots in the window and $V$ is the virtual reserve. Purchasing $u$ units ($0 < u < R$) costs:
+Protects **hard-bounded resources** with a constant-product invariant $V \cdot R = k$, where $R(t) = \max(R_{\min},\; R_0 - N(t))$ tracks remaining capacity slots and $N(t)$ is live **in-flight concurrency** (active + queued calls). As proved in [Technical Note #09](https://amortia.cloud/research/pricing-metering-matrix.html) (Proposition 1), reserving capacity on request *entry* via `hold_capacity()` / `acquire_capacity()` and replenishing on *exit* makes the instantaneous spot price track Little's Law ($\mathbb{E}[N] = \lambda\,\mathbb{E}[S]$) with **zero epoch lag**:
 
 $$
-\operatorname{cost}(u) = \frac{V \cdot u}{R - u}
+p(t) = \frac{V(t)}{R(t)} = p_0 \left(\frac{R_0}{R_0 - N(t)}\right)^2, \qquad \operatorname{cost}(u) = \frac{V \cdot u}{R - u}
 $$
 
-As remaining capacity $R \to u$, marginal spot price $V / R$ climbs convexly toward infinity, acting as a continuous economic admission barrier. Completed slots replenish along the invariant via `replenish(units)`.
+Because $N(t)$ captures *both* sub-second arrival bursts ($\lambda$) and slow heavy-tailed reasoning jobs ($\mathbb{E}[S]$) simultaneously, `VirtualAMMPool` achieves **84.5% macro-average Oracle welfare (95.3% under surge)** across all four TN-09 regimes. In `amortia v0.5.1+`, `amortia-proxy` automatically wraps both standard JSON-RPC calls and long-lived SSE streams in `state.amm_capacity_slot()` and exports the live gauge `amortia_proxy_in_flight_units` at `GET /metrics`.
 
 ### 5. Tail-Latency Velocity-Form PI Controller (`pricing="latency_pid"`)
 Call-count `eip1559` treats a 20 ms cache lookup and a 10-second reasoning prompt identically. `LatencyPIDController` instead maintains an epoch-sampled sliding window of observed upstream latencies, computes the live **p95 tail latency** $\mathrm{p95}_t$, and regulates unit price around $L_{\text{ctrl}} = h \cdot L^*$ (default headroom $h = 0.75$ on CLI) using **velocity-form log-price PI** ($K_i = 0$ by default, avoiding multiplicative double-integrator lag proved in [Technical Note #05](https://amortia.cloud/research/latency-pid-vs-eip1559.html)) plus **zero-traffic idle decay** ($15\%/\text{epoch}$):

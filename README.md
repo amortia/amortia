@@ -124,7 +124,7 @@ amortia-audit verify /tmp/defi_risk_a2a_audit.jsonl
 | [`charts/amortia-proxy/`](charts/amortia-proxy/) | Production Helm v3 chart (Gateway or Pod Sidecar, HPA, PDB, Ingress, `ServiceMonitor`, `CronJob` settler) |
 | [`deploy/`](deploy/) | Docker Compose sidecar, Kubernetes manifests, and auto-provisioned Prometheus + Grafana + Alertmanager stack |
 | [`examples/`](examples/) | 6 self-contained runnable blueprints (GPU/vLLM RAG MCP, DeFi Risk A2A marketplace, SQLite/ClickHouse pay-per-query MCP, AMM Kubernetes sandbox, zero-crypto budget firewall, MLflow 3 tracing) |
-| [`tests/`](tests/) | 55/55 unit, pricing/metering, storage, streaming, Prometheus, and live Foundry Anvil on-chain settlement integration tests |
+| [`tests/`](tests/) | 60/60 unit, pricing/metering, in-flight AMM concurrency, storage, streaming, Prometheus, and live Foundry Anvil on-chain settlement integration tests |
 
 ---
 

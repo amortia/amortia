@@ -366,7 +366,7 @@
         <li><a href="#littles-law"><span class="toc-num">03</span>Proposition 1: Little's-Law Concurrency Sensing</a></li>
         <li><a href="#part-b"><span class="toc-num">04</span>Part B: All 6 Metering Schedules Head-to-Head</a></li>
         <li><a href="#playbook"><span class="toc-num">05</span>Production 6&times;6 Operator Selection Playbook</a></li>
-        <li><a href="#limits"><span class="toc-num">06</span>Upstream v0.5.1 Action Item, Caveats &amp; BibTeX</a></li>
+        <li><a href="#limits"><span class="toc-num">06</span>Shipped in v0.5.1, Honest Caveats &amp; BibTeX</a></li>
       </ul>
     </nav>
 
@@ -498,11 +498,11 @@
         </table>
       </div>
 
-      <h2 id="limits">6. Upstream v0.5.1 Action Item, Honest Caveats &amp; BibTeX</h2>
-      <div class="callout amber">
-        <div class="callout-title">Concrete Upstream Engineering Finding (v0.5.1 Candidate)</div>
+      <h2 id="limits">6. Shipped in v0.5.1, Honest Caveats &amp; BibTeX</h2>
+      <div class="callout emerald">
+        <div class="callout-title">Closed-Loop Engineering Impact &mdash; Shipped in <code>amortia v0.5.1</code></div>
         <ul>
-          <li><strong>In-Flight Slot Reservation for <code>VirtualAMMPool</code>:</strong> Proposition 1 requires reserving capacity on request <em>entry</em> and calling <code>replenish()</code> on request <em>exit</em>. In <code>amortia v0.5.0</code>, <code>amortia.proxy</code> currently calls <code>record_usage()</code> post-call; wrapping upstream forwarding in an in-flight reserve/replenish context manager unlocks the full 84.5% macro-average Little's-Law concurrency protection in production.</li>
+          <li><strong>In-Flight Slot Reservation for <code>VirtualAMMPool</code> (Now Live in <code>v0.5.1</code>):</strong> Proposition 1 requires reserving capacity on request <em>entry</em> and replenishing on request <em>exit</em>. Following this benchmark, <code>amortia v0.5.1</code> added exact closed-form <code>hold_capacity()</code> / <code>acquire_capacity()</code> context managers to <code>VirtualAMMPool</code>, wired <code>state.amm_capacity_slot()</code> around both JSON-RPC and SSE streaming paths in <code>amortia.proxy</code>, and exported <code>amortia_proxy_in_flight_units</code> at <code>GET /metrics</code> so production deployments match TN-09's 84.5% Little's-Law curve 1:1.</li>
           <li><strong>Honest Limitations:</strong> (1) <code>fixed</code> and volume-discount <code>tiered</code> do not shed surge demand and must be paired with concurrency caps; (2) <code>cost_plus</code> requires trusted upstream cost headers or maintained model rate tables; (3) <code>outcome</code> validates syntactic transport/deadline/JSON-schema predicates rather than semantic LLM factual accuracy; (4) Part A metrics come from simulated single-node \(G/G/8\) queues.</li>
         </ul>
       </div>

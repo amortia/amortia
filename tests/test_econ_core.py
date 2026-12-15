@@ -44,7 +44,7 @@ class TestEconCoreAndRouter(unittest.TestCase):
     def test_top_level_amortia_facade(self) -> None:
         import amortia
 
-        self.assertEqual(amortia.__version__, "0.5.0")
+        self.assertEqual(amortia.__version__, "0.5.1")
         self.assertTrue(callable(amortia.wrap_asgi_app))
         self.assertTrue(callable(amortia.verify_audit_ledger))
 

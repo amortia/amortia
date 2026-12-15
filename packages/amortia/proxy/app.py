@@ -172,6 +172,7 @@ class EconProxyState:
         outcome_failure_floor_wei: int = 0,
         outcome_required_keys: list[str] | None = None,
         upstream_timeout_s: float = 30.0,
+        amm_slot_units: float = 1.0,
     ) -> None:
         self.upstream_url = upstream_url.rstrip("/")
         self.provider_private_key = provider_private_key
@@ -248,6 +249,7 @@ class EconProxyState:
             AsyncPriorityGate(max_concurrent) if max_concurrent is not None and max_concurrent > 0 else None
         )
         self.upstream_timeout_s = max(0.05, float(upstream_timeout_s))
+        self.amm_slot_units = max(1e-6, float(amm_slot_units))
 
         self.metering: MeteringSchedule = (
             metering_schedule
@@ -350,6 +352,14 @@ class EconProxyState:
         base = self.base_unit_price_wei(client_id=client_id, priority_lane=priority_lane)
         return self.metering.effective_unit_price_wei(base, tool_name)
 
+    def amm_capacity_slot(self, units: float | None = None) -> Any:
+        """Return a context manager that reserves & replenishes in-flight VirtualAMMPool capacity."""
+        if isinstance(self.pricing_engine, VirtualAMMPool):
+            return self.pricing_engine.hold_capacity(
+                self.amm_slot_units if units is None else units
+            )
+        return nullcontext(None)
+
     def build_x_econ_metadata(
         self,
         *,
@@ -393,6 +403,8 @@ class EconProxyState:
             meta["tier_info"] = self.pricing_engine.metadata(client_id=client_id)
         elif self.pricing_mode == "latency_pid":
             meta["pid_info"] = self.pricing_engine.metadata(client_id=client_id)
+        elif isinstance(self.pricing_engine, VirtualAMMPool):
+            meta["amm_info"] = self.pricing_engine.metadata(client_id=client_id)
         elif isinstance(self.pricing_engine, PriorityLaneController):
             lane = self.pricing_engine.resolve_lane(priority_lane)
             meta["priority_lane"] = lane.name
@@ -691,28 +703,29 @@ def create_proxy_app(
                     explicit_tokens: int | None = None
                     status_code = 200
                     stream_resp_headers: dict[str, str] = {}
-                    async with (
-                        httpx.AsyncClient(transport=upstream_transport) as stream_client,
-                        stream_client.stream(
-                            "POST",
-                            f"{state.upstream_url}{upstream_path}",
-                            json=body,
-                            headers={"Accept": "text/event-stream"},
-                        ) as upstream_stream,
-                    ):
-                        status_code = upstream_stream.status_code
-                        stream_resp_headers = dict(upstream_stream.headers)
-                        async for chunk in upstream_stream.aiter_bytes():
-                            if not chunk:
-                                continue
-                            hasher.update(chunk)
-                            c_est, c_exp = _extract_sse_chunk_tokens(
-                                chunk.decode("utf-8", errors="ignore")
-                            )
-                            est_tokens += c_est
-                            if c_exp is not None:
-                                explicit_tokens = c_exp
-                            yield chunk
+                    with state.amm_capacity_slot():
+                        async with (
+                            httpx.AsyncClient(transport=upstream_transport) as stream_client,
+                            stream_client.stream(
+                                "POST",
+                                f"{state.upstream_url}{upstream_path}",
+                                json=body,
+                                headers={"Accept": "text/event-stream"},
+                            ) as upstream_stream,
+                        ):
+                            status_code = upstream_stream.status_code
+                            stream_resp_headers = dict(upstream_stream.headers)
+                            async for chunk in upstream_stream.aiter_bytes():
+                                if not chunk:
+                                    continue
+                                hasher.update(chunk)
+                                c_est, c_exp = _extract_sse_chunk_tokens(
+                                    chunk.decode("utf-8", errors="ignore")
+                                )
+                                est_tokens += c_est
+                                if c_exp is not None:
+                                    explicit_tokens = c_exp
+                                yield chunk
 
                     elapsed_stream_s = time.perf_counter() - stream_t0
                     final_tokens = explicit_tokens if explicit_tokens is not None else max(1, est_tokens)
@@ -828,8 +841,37 @@ def create_proxy_app(
                 t0 = time.perf_counter()
                 upstream_status = 200
                 upstream_resp_headers: dict[str, str] = {}
-                if state.priority_gate is not None:
-                    async with gate_cm:
+                with state.amm_capacity_slot():
+                    if state.priority_gate is not None:
+                        async with gate_cm:
+                            try:
+                                async with httpx.AsyncClient(
+                                    transport=upstream_transport,
+                                    timeout=state.upstream_timeout_s,
+                                ) as client:
+                                    upstream_resp = await client.post(
+                                        f"{state.upstream_url}{upstream_path}", json=body
+                                    )
+                                upstream_status = upstream_resp.status_code
+                                upstream_resp_headers = dict(upstream_resp.headers)
+                                try:
+                                    resp_json = upstream_resp.json()
+                                except ValueError:
+                                    resp_json = {
+                                        "jsonrpc": "2.0",
+                                        "id": body.get("id", "0"),
+                                        "error": {"code": -32000, "message": upstream_resp.text[:200]},
+                                    }
+                            except httpx.TimeoutException:
+                                if state.metering.mode != "outcome":
+                                    raise
+                                upstream_status = 504
+                                resp_json = {
+                                    "jsonrpc": "2.0",
+                                    "id": body.get("id", "0"),
+                                    "error": {"code": -32004, "message": "upstream_timeout"},
+                                }
+                    else:
                         try:
                             async with httpx.AsyncClient(
                                 transport=upstream_transport,
@@ -857,34 +899,6 @@ def create_proxy_app(
                                 "id": body.get("id", "0"),
                                 "error": {"code": -32004, "message": "upstream_timeout"},
                             }
-                else:
-                    try:
-                        async with httpx.AsyncClient(
-                            transport=upstream_transport,
-                            timeout=state.upstream_timeout_s,
-                        ) as client:
-                            upstream_resp = await client.post(
-                                f"{state.upstream_url}{upstream_path}", json=body
-                            )
-                        upstream_status = upstream_resp.status_code
-                        upstream_resp_headers = dict(upstream_resp.headers)
-                        try:
-                            resp_json = upstream_resp.json()
-                        except ValueError:
-                            resp_json = {
-                                "jsonrpc": "2.0",
-                                "id": body.get("id", "0"),
-                                "error": {"code": -32000, "message": upstream_resp.text[:200]},
-                            }
-                    except httpx.TimeoutException:
-                        if state.metering.mode != "outcome":
-                            raise
-                        upstream_status = 504
-                        resp_json = {
-                            "jsonrpc": "2.0",
-                            "id": body.get("id", "0"),
-                            "error": {"code": -32004, "message": "upstream_timeout"},
-                        }
                 elapsed_s = time.perf_counter() - t0
                 metered = state.metering.meter_call(
                     base_unit_price_wei=base_unit_price,

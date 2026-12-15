@@ -170,4 +170,12 @@ class ProxyMetricsRegistry:
                 f"amortia_proxy_unsettled_wei {unsettled}",
             ]
         )
+        if hasattr(state, "pricing_engine") and hasattr(state.pricing_engine, "in_flight_units"):
+            lines.extend(
+                [
+                    "# HELP amortia_proxy_in_flight_units Active in-flight capacity slots reserved in VirtualAMMPool.",
+                    "# TYPE amortia_proxy_in_flight_units gauge",
+                    f"amortia_proxy_in_flight_units{lbl_mode} {float(state.pricing_engine.in_flight_units)}",
+                ]
+            )
         return "\n".join(lines) + "\n"

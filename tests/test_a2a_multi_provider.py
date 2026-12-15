@@ -130,22 +130,26 @@ async def test_a2a_agent_card_injection_stake_filter_and_urgency_routing() -> No
     assert sel_cheap == "http://cheap.local"
     assert "[Cheap Economy Analyst]" in resp_cheap["result"]["artifacts"][0]["parts"][0]["text"]
 
-    # 4. Burst of low-urgency tasks drives up cheap provider's Virtual AMM price -> automatic spillover to fast!
+    # 4. Concurrent in-flight load drives up cheap provider's Virtual AMM price -> automatic spillover to fast!
+    # Hold in-flight AMM slots (matching live concurrent requests per TN-09 Prop. 1)
     selections = [sel_cheap]
-    for idx in range(2, 7):
-        selected, _, _ = await router.send_a2a_task(
-            task_id=f"t-cheap-{idx}",
-            text="background batch summary",
-            alpha_urgency_wei_per_s=1 * 10**13,
-            gamma_risk_wei=10**14,
-            estimated_units=2.0,
-            request_id=idx,
-        )
-        selections.append(selected)
+    with cheap_state.amm_capacity_slot(units=8.0):
+        # While 8/12 slots are occupied in-flight, cheap AMM spot price jumps 9x -> router spills to fast!
+        assert cheap_state.current_unit_price_wei() > 1 * 10**14
+        for idx in range(2, 5):
+            selected, _, _ = await router.send_a2a_task(
+                task_id=f"t-cheap-{idx}",
+                text="background batch summary",
+                alpha_urgency_wei_per_s=1 * 10**13,
+                gamma_risk_wei=10**14,
+                estimated_units=2.0,
+                request_id=idx,
+            )
+            selections.append(selected)
 
-    # Confirm AMM price rose sharply and router spilled traffic onto fast.local without any central scheduler
-    assert cheap_state.current_unit_price_wei() > 1 * 10**14
     assert "http://fast.local" in selections[1:]
+    # Once in-flight burst drains, VirtualAMMPool replenishes cleanly back to calm base price
+    assert cheap_state.current_unit_price_wei() == 1 * 10**14
 
 
 @pytest.mark.asyncio

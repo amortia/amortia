@@ -40,7 +40,7 @@ from amortia.proxy.middleware import wrap_asgi_app, wrap_fastmcp
 from amortia.router.client import BudgetExceededError, EconomicMCPClient
 from amortia.router.router import MultiProviderA2ARouter
 
-__version__ = "0.5.0"
+__version__ = "0.5.1"
 
 __all__ = [
     "DEFAULT_MODEL_RATES_USD_PER_1M",
