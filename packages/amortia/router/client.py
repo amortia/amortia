@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import secrets
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 import httpx
 from eth_account import Account
@@ -80,6 +81,34 @@ class EconomicMCPClient:
         self.audit_ledger = AuditLedger(audit_log_path) if audit_log_path is not None else None
         self.cloud_client = cloud_client
         self._channels: dict[str, ChannelTracker] = {}
+        self._http_client: httpx.AsyncClient | None = None
+        self._http_loop_id: int | None = None
+
+    def _get_http_client(self) -> httpx.AsyncClient:
+        loop_id = id(asyncio.get_running_loop())
+        if self._http_loop_id != loop_id or self._http_client is None or self._http_client.is_closed:
+            self._http_loop_id = loop_id
+            kwargs: dict[str, Any] = {}
+            if self._transport is not None:
+                kwargs["transport"] = self._transport
+            else:
+                kwargs["limits"] = httpx.Limits(
+                    max_connections=100, max_keepalive_connections=50
+                )
+            self._http_client = httpx.AsyncClient(**kwargs)
+        return self._http_client
+
+    async def aclose(self) -> None:
+        """Close the pooled HTTP/1.1 keep-alive client."""
+        if self._http_client is not None and not self._http_client.is_closed:
+            await self._http_client.aclose()
+            self._http_client = None
+
+    async def __aenter__(self) -> Self:
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        await self.aclose()
 
     def _verify_quote_identity(self, quote: dict[str, Any]) -> None:
         agent_did = quote.get("agent_did")
@@ -175,7 +204,8 @@ class EconomicMCPClient:
         }
         tracker = self._channels.setdefault(proxy_url, ChannelTracker(channel_id=self.default_channel_id))
 
-        async with httpx.AsyncClient(transport=self._transport) as client:
+        client = self._get_http_client()
+        if True:
             headers: dict[str, str] = {}
             if priority:
                 headers["X-Amortia-Priority"] = priority.strip().lower()

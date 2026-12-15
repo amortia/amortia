@@ -1,6 +1,6 @@
 # Research & Empirical Benchmarks
 
-All reproducible benchmark harnesses, pinned Base Mainnet datasets, and LaTeX sources live in our private **`amortia-research`** repository (available to academic and grant reviewers on request), keeping the core `amortia` runtime lean and dependency-light. All 8 standalone HTML technical notes and downloadable LaTeX PDFs are freely readable below.
+All reproducible benchmark harnesses, pinned Base Mainnet datasets, and LaTeX sources live in our private **`amortia-research`** repository (available to academic and grant reviewers on request), keeping the core `amortia` runtime lean and dependency-light. All 10 standalone HTML technical notes and downloadable LaTeX PDFs are freely readable below.
 
 Browse the full visual showcase on **[amortia.cloud/research.html](https://amortia.cloud/research.html)**.
 
@@ -19,6 +19,7 @@ Browse the full visual showcase on **[amortia.cloud/research.html](https://amort
 | **TN-07 · Outcome Billing & Optimistic Schema Slashing** | 800 live signed ASGI fault-injection calls + Foundry Solc 0.8.26 (`StakeSlashingAdapter.sol`) | **$100\%$** 0-wei fault protection (**$0.34\,\mu\text{s}$**) · **$356\times$–$3{,}563\times$** L2 gas cut · **$3.71\times$** refute defense | [Read HTML](https://amortia.cloud/research/outcome-slashing.html) · [PDF Paper](https://amortia.cloud/research/papers/amortia-outcome-slashing.pdf) |
 | **TN-08 · Base Mainnet USDC & Smart-Wallet Signers** | Foundry Solc 0.8.26 (56 EVM gas runs: EOA, 1-of-1, Session-Key, 2-of-3 Safe, GasBomb DoS) | **$+\$0.10$–$\$0.45$/1M** ERC-1271 premium · **$+\$0.0011$** gasless 4337 · **$49/49$** DoS liveness | [Read HTML](https://amortia.cloud/research/usdc-smart-wallets.html) · [PDF Paper](https://amortia.cloud/research/papers/amortia-usdc-smart-wallets.pdf) |
 | **TN-09 · Composable 6×6 Pricing & Metering Matrix** | Simulated 10-seed $G/G/8$ (6 engines + FIFO vs. Oracle, 4 regimes) + 10k live `MeteringSchedule` calls | **$84.5\%$** AMM macro welfare (**$95.3\%$** surge vs. $55.2\%$ FIFO) · **$94$–$100\%$** Priority SLA · **$R^2=1.00$** `cost_plus` · **$0\%$** `outcome` waste | [Read HTML](https://amortia.cloud/research/pricing-metering-matrix.html) · [PDF Paper](https://amortia.cloud/research/papers/amortia-pricing-metering-matrix.pdf) |
+| **TN-10 · Live Multi-Process TCP/HTTP Sidecar Stress** | 3-process live OS TCP sockets ($C=1$–$100$ wallets, SQLite WAL, 20 SSE streams, `v0.5.1` $\to$ `v0.5.2`) | **$0.98\text{ ms}$** added p50 · **$1{,}275\text{ req/s}$** peak ($14.4\times$) · **$4{,}305\text{ rec/s}$** audit verify ($25.9\times$) · **$0.0000\%$** live AMM error | [Read HTML](https://amortia.cloud/research/live-http-sidecar.html) · [PDF Paper](https://amortia.cloud/research/papers/amortia-live-http-sidecar.pdf) |
 
 ---
 

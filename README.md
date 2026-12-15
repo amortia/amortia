@@ -15,7 +15,7 @@
 [![Solidity 0.8.26](https://img.shields.io/badge/solidity-0.8.26-363636.svg?logo=solidity)](contracts/src/EscrowBatchSettlement.sol)
 [![Base L2](https://img.shields.io/badge/Base-L2%20ETH%20%2B%20USDC-0052FF.svg)](contracts/src/EscrowBatchSettlement.sol)
 
-[**Website**](https://amortia.cloud/) · [**Research (9 Papers)**](https://amortia.cloud/research.html) · [**Docs**](https://amortia.cloud/docs/) · [**Interactive Demos**](https://amortia.cloud/docs/demos/) · [**Brand Kit**](https://amortia.cloud/brand/brand-kit.html) · [**6 Runnable Examples**](examples/README.md) · [**Security Audit Checklist**](contracts/SECURITY_AUDIT_CHECKLIST.md)
+[**Website**](https://amortia.cloud/) · [**Research (10 Papers)**](https://amortia.cloud/research.html) · [**Docs**](https://amortia.cloud/docs/) · [**Interactive Demos**](https://amortia.cloud/docs/demos/) · [**Brand Kit**](https://amortia.cloud/brand/brand-kit.html) · [**6 Runnable Examples**](examples/README.md) · [**Security Audit Checklist**](contracts/SECURITY_AUDIT_CHECKLIST.md)
 
 </div>
 
@@ -149,9 +149,9 @@ pytest -v
 cd contracts && forge test -vv
 ```
 
-## Research & Technical Notes (TN-01 – TN-09)
+## Research & Technical Notes (TN-01 – TN-10)
 
-Amortia originated from M.Sc. thesis research in Artificial Intelligence at the **University of Zurich (BDLT Group)** and is backed by **9 published empirical technical notes (HTML + downloadable LaTeX PDFs)** on **[amortia.cloud/research.html](https://amortia.cloud/research.html)**:
+Amortia originated from M.Sc. thesis research in Artificial Intelligence at the **University of Zurich (BDLT Group)** and is backed by **10 published empirical technical notes (HTML + downloadable LaTeX PDFs)** on **[amortia.cloud/research.html](https://amortia.cloud/research.html)**:
 
 - **TN-01:** [1,130× Layer-2 Gas Amortization & O(1) Pull-Over-Push Solvency](https://amortia.cloud/research/l2-gas-amortization.html)
 - **TN-02:** [Strictly Causal Guarded-DP Optimal Stopping Under L2 Fee Surges](https://amortia.cloud/research/guarded-dp-stopping.html)
@@ -162,6 +162,7 @@ Amortia originated from M.Sc. thesis research in Artificial Intelligence at the 
 - **TN-07:** [Outcome-Conditional Billing & Optimistic Schema Slashing Overhead](https://amortia.cloud/research/outcome-slashing.html)
 - **TN-08:** [Base Mainnet USDC Multi-Tenant Settlement & Smart-Wallet Signers](https://amortia.cloud/research/usdc-smart-wallets.html)
 - **TN-09:** [Composable Agent Economics: Benchmarking All 6 Pricing Engines & 6 Metering Schedules Against the Oracle](https://amortia.cloud/research/pricing-metering-matrix.html)
+- **TN-10:** [Live Multi-Process TCP/HTTP Sidecar Stress, Keep-Alive Pooling & Native C `libsecp256k1`](https://amortia.cloud/research/live-http-sidecar.html)
 
 For research inquiries or academic collaboration, reach out via [julius.landes@amortia.cloud](mailto:julius.landes@amortia.cloud).
 

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import time
 from collections.abc import AsyncIterator
-from contextlib import nullcontext
+from contextlib import asynccontextmanager, nullcontext
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
@@ -505,7 +506,50 @@ def create_proxy_app(
     upstream_transport: httpx.AsyncBaseTransport | None = None,
     telemetry: ProxyTelemetry | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="Amortia Dynamic Pricing Sidecar")
+    _pool_loop_id: int | None = None
+    _pooled_upstream: httpx.AsyncClient | None = None
+    _stream_upstream: httpx.AsyncClient | None = None
+
+    def _get_upstream_client(*, streaming: bool = False) -> httpx.AsyncClient:
+        nonlocal _pool_loop_id, _pooled_upstream, _stream_upstream
+        loop_id = id(asyncio.get_running_loop())
+        if _pool_loop_id != loop_id:
+            _pool_loop_id = loop_id
+            _pooled_upstream = None
+            _stream_upstream = None
+        if streaming:
+            if _stream_upstream is None or _stream_upstream.is_closed:
+                kwargs: dict[str, Any] = {"timeout": None}
+                if upstream_transport is not None:
+                    kwargs["transport"] = upstream_transport
+                else:
+                    kwargs["limits"] = httpx.Limits(
+                        max_connections=256, max_keepalive_connections=128
+                    )
+                _stream_upstream = httpx.AsyncClient(**kwargs)
+            return _stream_upstream
+        if _pooled_upstream is None or _pooled_upstream.is_closed:
+            kwargs = {"timeout": state.upstream_timeout_s}
+            if upstream_transport is not None:
+                kwargs["transport"] = upstream_transport
+            else:
+                kwargs["limits"] = httpx.Limits(
+                    max_connections=256, max_keepalive_connections=128
+                )
+            _pooled_upstream = httpx.AsyncClient(**kwargs)
+        return _pooled_upstream
+
+    @asynccontextmanager
+    async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            if _pooled_upstream is not None and not _pooled_upstream.is_closed:
+                await _pooled_upstream.aclose()
+            if _stream_upstream is not None and not _stream_upstream.is_closed:
+                await _stream_upstream.aclose()
+
+    app = FastAPI(title="Amortia Dynamic Pricing Sidecar", lifespan=_lifespan)
     obs = telemetry or ProxyTelemetry()
     app.state.telemetry = obs
 
@@ -704,15 +748,13 @@ def create_proxy_app(
                     status_code = 200
                     stream_resp_headers: dict[str, str] = {}
                     with state.amm_capacity_slot():
-                        async with (
-                            httpx.AsyncClient(transport=upstream_transport) as stream_client,
-                            stream_client.stream(
-                                "POST",
-                                f"{state.upstream_url}{upstream_path}",
-                                json=body,
-                                headers={"Accept": "text/event-stream"},
-                            ) as upstream_stream,
-                        ):
+                        stream_client = _get_upstream_client(streaming=True)
+                        async with stream_client.stream(
+                            "POST",
+                            f"{state.upstream_url}{upstream_path}",
+                            json=body,
+                            headers={"Accept": "text/event-stream"},
+                        ) as upstream_stream:
                             status_code = upstream_stream.status_code
                             stream_resp_headers = dict(upstream_stream.headers)
                             async for chunk in upstream_stream.aiter_bytes():
@@ -842,16 +884,13 @@ def create_proxy_app(
                 upstream_status = 200
                 upstream_resp_headers: dict[str, str] = {}
                 with state.amm_capacity_slot():
+                    upstream_client = _get_upstream_client(streaming=False)
                     if state.priority_gate is not None:
                         async with gate_cm:
                             try:
-                                async with httpx.AsyncClient(
-                                    transport=upstream_transport,
-                                    timeout=state.upstream_timeout_s,
-                                ) as client:
-                                    upstream_resp = await client.post(
-                                        f"{state.upstream_url}{upstream_path}", json=body
-                                    )
+                                upstream_resp = await upstream_client.post(
+                                    f"{state.upstream_url}{upstream_path}", json=body
+                                )
                                 upstream_status = upstream_resp.status_code
                                 upstream_resp_headers = dict(upstream_resp.headers)
                                 try:
@@ -873,13 +912,9 @@ def create_proxy_app(
                                 }
                     else:
                         try:
-                            async with httpx.AsyncClient(
-                                transport=upstream_transport,
-                                timeout=state.upstream_timeout_s,
-                            ) as client:
-                                upstream_resp = await client.post(
-                                    f"{state.upstream_url}{upstream_path}", json=body
-                                )
+                            upstream_resp = await upstream_client.post(
+                                f"{state.upstream_url}{upstream_path}", json=body
+                            )
                             upstream_status = upstream_resp.status_code
                             upstream_resp_headers = dict(upstream_resp.headers)
                             try:
@@ -1108,8 +1143,7 @@ def create_proxy_app(
     @app.get("/.well-known/agent.json")
     async def proxy_agent_card() -> Response:
         """Non-invasively inject live x-econ pricing/trust metadata into an upstream A2A Agent Card."""
-        async with httpx.AsyncClient(transport=upstream_transport) as client:
-            upstream_resp = await client.get(f"{state.upstream_url}/.well-known/agent.json")
+        upstream_resp = await _get_upstream_client().get(f"{state.upstream_url}/.well-known/agent.json")
         card = upstream_resp.json()
         card["x-econ"] = state.build_x_econ_metadata()
         return JSONResponse(status_code=upstream_resp.status_code, content=card)
@@ -1118,8 +1152,7 @@ def create_proxy_app(
     async def proxy_mcp(request: Request) -> Response:
         body: dict[str, Any] = await request.json()
         if body.get("method", "") != "tools/call":
-            async with httpx.AsyncClient(transport=upstream_transport) as client:
-                upstream_resp = await client.post(f"{state.upstream_url}/mcp", json=body)
+            upstream_resp = await _get_upstream_client().post(f"{state.upstream_url}/mcp", json=body)
             return JSONResponse(status_code=upstream_resp.status_code, content=upstream_resp.json())
         return await _proxy_paid_jsonrpc(request, "/mcp")
 
@@ -1127,8 +1160,7 @@ def create_proxy_app(
     async def proxy_a2a(request: Request) -> Response:
         body: dict[str, Any] = await request.json()
         if body.get("method", "") not in ("tasks/send", "tasks/sendSubscribe", "message/stream"):
-            async with httpx.AsyncClient(transport=upstream_transport) as client:
-                upstream_resp = await client.post(f"{state.upstream_url}/a2a", json=body)
+            upstream_resp = await _get_upstream_client().post(f"{state.upstream_url}/a2a", json=body)
             return JSONResponse(status_code=upstream_resp.status_code, content=upstream_resp.json())
         return await _proxy_paid_jsonrpc(request, "/a2a")
 

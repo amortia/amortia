@@ -35,6 +35,7 @@ RUN uv pip install --system --no-cache \
        "httpx>=0.27.0" \
        "pydantic>=2.8.0" \
        "eth-account>=0.13.0" \
+       "coincurve>=20.0.0" \
        "web3>=7.0.0" \
        "numpy>=2.0.0" \
        "opentelemetry-api>=1.28.0" \

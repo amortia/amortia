@@ -323,7 +323,7 @@
       </div>
       <h1>Evidence-Backed Economics for <span class="grad-text">Autonomous Agent Networks</span></h1>
       <p class="lead">
-        Every pricing controller, optimal-stopping settler, and Layer-2 settlement rail in Amortia is validated against real Base Mainnet blocks, live open-weights LLMs, and historical DeFi market shocks. All 9 standalone HTML articles and publication-grade LaTeX PDFs are freely readable below; full reproducible benchmark harnesses live in our private <code>amortia-research</code> repository (available to academic &amp; grant reviewers on request).
+        Every pricing controller, optimal-stopping settler, and Layer-2 settlement rail in Amortia is validated against real Base Mainnet blocks, live open-weights LLMs, historical DeFi shocks, and multi-process OS TCP stress tests. All 10 standalone HTML articles and publication-grade LaTeX PDFs are freely readable below; full reproducible benchmark harnesses live in our private <code>amortia-research</code> repository (available to academic &amp; grant reviewers on request).
       </p>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;">
         <a class="btn btn-primary" href="docs/capabilities/dynamic-pricing/">Read Formal Equations in Docs &rarr;</a>
@@ -338,7 +338,7 @@
       <div class="sec-head">
         <div class="eyebrow">Published Technical Notes &middot; Empirical Benchmarks</div>
         <h2>Measured Results Powering Amortia</h2>
-        <p>Nine empirical benchmark studies published as standalone HTML technical notes (with KaTeX math) and downloadable LaTeX PDF papers.</p>
+        <p>Ten empirical benchmark studies published as standalone HTML technical notes (with KaTeX math) and downloadable LaTeX PDF papers.</p>
       </div>
 
       <div class="grid-2">
@@ -521,6 +521,26 @@
             <a class="link-live link-live-pdf" href="research/papers/amortia-pricing-metering-matrix.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
           </div>
         </article>
+
+        <article class="paper-card" style="border-color: rgba(16, 185, 129, 0.5);">
+          <div class="paper-top">
+            <span class="badge badge-verified">LIVE 3-PROCESS TCP &middot; 1&ndash;100 WALLETS</span>
+            <span class="badge badge-format">TN-10 &middot; PUBLISHED (HTML &amp; PDF)</span>
+          </div>
+          <h3><a href="research/live-http-sidecar.html" style="color:inherit;">Live Multi-Process TCP/HTTP Sidecar Stress, Keep-Alive Pooling &amp; Native <code>libsecp256k1</code></a></h3>
+          <p>
+            End-to-end OS-socket stress test of real <code>amortia-proxy</code> (Memory &amp; SQLite WAL, 20 parallel SSE streams, 2,591 signed receipts)&mdash;catching two <code>v0.5.1</code> bottlenecks and delivering 14.4&times; peak RPS, sub-millisecond added p50 overhead, and 0.0000% live <code>VirtualAMMPool</code> error in <code>v0.5.2</code>.
+          </p>
+          <div class="stat-row">
+            <span class="stat-pill"><strong>0.98 ms</strong> added p50 @ C=1</span>
+            <span class="stat-pill"><strong>1,275 req/s</strong> peak (1,263 SQLite)</span>
+            <span class="stat-pill"><strong>0.0000%</strong> live AMM err &middot; <strong>0</strong> errors</span>
+          </div>
+          <div class="paper-actions">
+            <a class="link-live link-live-primary" href="research/live-http-sidecar.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-live-http-sidecar.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+          </div>
+        </article>
       </div>
     </div>
   </section>
@@ -545,8 +565,9 @@
 │   ├── tn06_priority_lanes/     <span class="dim"># Overload isolation, Wardrop IC &amp; live asyncio</span>
 │   ├── tn07_outcome_slashing/   <span class="dim"># 800 ASGI fault calls + Foundry EVM gas</span>
 │   ├── tn08_usdc_smart_wallets/ <span class="dim"># ERC-1271/4337 scaling &amp; GasBomb DoS suite</span>
-│   └── tn09_pricing_metering_matrix/ <span class="dim"># 6x6 pricing &amp; metering Oracle matrix</span>
-├── <span class="dir">papers/tn01..tn09/</span>           <span class="dim"># LaTeX sources &amp; vector PDF figures</span>
+│   ├── tn09_pricing_metering_matrix/ <span class="dim"># 6x6 pricing &amp; metering Oracle matrix</span>
+│   └── tn10_live_http_sidecar/  <span class="dim"># 3-process live TCP stress &amp; C libsecp256k1</span>
+├── <span class="dir">papers/tn01..tn10/</span>           <span class="dim"># LaTeX sources &amp; vector PDF figures</span>
 └── <span class="dir">scripts/publish_note.py</span>      <span class="dim"># Tectonic PDF build + site asset sync</span></pre>
       </div>
     </div>
