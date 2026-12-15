@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import secrets
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 import httpx
 from eth_account import Account
@@ -61,6 +62,7 @@ class MultiProviderA2ARouter:
         require_verified_identity: bool = False,
         min_reputation: int | None = None,
         audit_log_path: str | Path | None = None,
+        timeout_s: float = 60.0,
     ) -> None:
         self.private_key = private_key
         self.address = Account.from_key(private_key).address
@@ -76,60 +78,96 @@ class MultiProviderA2ARouter:
         self.require_verified_identity = require_verified_identity
         self.min_reputation = min_reputation
         self.audit_ledger = AuditLedger(audit_log_path) if audit_log_path is not None else None
+        self.timeout_s = max(0.1, float(timeout_s))
 
         self.total_spent_wei = 0
         self._channels: dict[str, ChannelTracker] = {}
+        self._http_clients: dict[str, httpx.AsyncClient] = {}
+        self._http_loop_id: int | None = None
 
     def _transport_for(self, base_url: str) -> httpx.AsyncBaseTransport | None:
         return self.transports.get(base_url.rstrip("/"))
+
+    def _get_http_client(self, base_url: str) -> httpx.AsyncClient:
+        loop_id = id(asyncio.get_running_loop())
+        if self._http_loop_id != loop_id:
+            self._http_loop_id = loop_id
+            self._http_clients.clear()
+        key = base_url.rstrip("/")
+        client = self._http_clients.get(key)
+        if client is None or client.is_closed:
+            transport = self._transport_for(key)
+            kwargs: dict[str, Any] = {"timeout": self.timeout_s}
+            if transport is not None:
+                kwargs["transport"] = transport
+            else:
+                kwargs["limits"] = httpx.Limits(
+                    max_connections=100, max_keepalive_connections=50
+                )
+            client = httpx.AsyncClient(**kwargs)
+            self._http_clients[key] = client
+        return client
+
+    async def aclose(self) -> None:
+        """Close all pooled HTTP/1.1 keep-alive clients."""
+        for client in list(self._http_clients.values()):
+            if not client.is_closed:
+                await client.aclose()
+        self._http_clients.clear()
+
+    async def __aenter__(self) -> Self:
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        await self.aclose()
 
     async def discover_providers(self) -> list[DiscoveredA2AProvider]:
         """Fetch /.well-known/agent.json from all candidates and filter by minimum stake."""
         discovered: list[DiscoveredA2AProvider] = []
         for base_url in self.provider_urls:
-            async with httpx.AsyncClient(transport=self._transport_for(base_url)) as client:
-                resp = await client.get(f"{base_url}/.well-known/agent.json")
-                if resp.status_code != 200:
-                    continue
-                card = resp.json()
-                x_econ = card.get("x-econ")
-                if not isinstance(x_econ, dict):
-                    continue
-                stake_wei = int(x_econ.get("staked_collateral_wei", 0))
-                if stake_wei < self.min_stake_wei:
-                    continue
+            client = self._get_http_client(base_url)
+            resp = await client.get(f"{base_url}/.well-known/agent.json")
+            if resp.status_code != 200:
+                continue
+            card = resp.json()
+            x_econ = card.get("x-econ")
+            if not isinstance(x_econ, dict):
+                continue
+            stake_wei = int(x_econ.get("staked_collateral_wei", 0))
+            if stake_wei < self.min_stake_wei:
+                continue
 
-                if self.identity_resolver is not None or self.require_verified_identity:
-                    agent_did = x_econ.get("agent_did")
-                    if not agent_did:
+            if self.identity_resolver is not None or self.require_verified_identity:
+                agent_did = x_econ.get("agent_did")
+                if not agent_did:
+                    continue
+                if self.identity_resolver is not None:
+                    try:
+                        self.identity_resolver.verify_provider_identity(
+                            str(agent_did),
+                            str(x_econ["provider"]),
+                            expected_chain_id=int(x_econ["chain_id"]),
+                            min_reputation=self.min_reputation,
+                        )
+                    except IdentityVerificationError:
                         continue
-                    if self.identity_resolver is not None:
-                        try:
-                            self.identity_resolver.verify_provider_identity(
-                                str(agent_did),
-                                str(x_econ["provider"]),
-                                expected_chain_id=int(x_econ["chain_id"]),
-                                min_reputation=self.min_reputation,
-                            )
-                        except IdentityVerificationError:
-                            continue
 
-                candidate = ProviderCandidate(
-                    provider_id=str(x_econ["provider"]),
-                    endpoint=base_url,
-                    quoted_unit_price=float(x_econ["unit_price_wei"]),
-                    expected_latency_s=float(x_econ.get("estimated_latency_s", 0.1)),
-                    failure_risk=float(x_econ.get("failure_risk", 0.01)),
-                    staked_collateral=float(stake_wei),
+            candidate = ProviderCandidate(
+                provider_id=str(x_econ["provider"]),
+                endpoint=base_url,
+                quoted_unit_price=float(x_econ["unit_price_wei"]),
+                expected_latency_s=float(x_econ.get("estimated_latency_s", 0.1)),
+                failure_risk=float(x_econ.get("failure_risk", 0.01)),
+                staked_collateral=float(stake_wei),
+            )
+            discovered.append(
+                DiscoveredA2AProvider(
+                    base_url=base_url,
+                    agent_name=str(card.get("name", base_url)),
+                    x_econ=x_econ,
+                    candidate=candidate,
                 )
-                discovered.append(
-                    DiscoveredA2AProvider(
-                        base_url=base_url,
-                        agent_name=str(card.get("name", base_url)),
-                        x_econ=x_econ,
-                        candidate=candidate,
-                    )
-                )
+            )
         return discovered
 
     def rank_providers(
@@ -237,8 +275,8 @@ class MultiProviderA2ARouter:
 
             headers = {"X-PAYMENT": encode_payment_header(voucher)}
             _inject_trace_headers(headers)
-            async with httpx.AsyncClient(transport=self._transport_for(chosen.base_url)) as client:
-                resp = await client.post(f"{chosen.base_url}/a2a", json=payload, headers=headers)
+            client = self._get_http_client(chosen.base_url)
+            resp = await client.post(f"{chosen.base_url}/a2a", json=payload, headers=headers)
 
             receipt_hdr = resp.headers.get("X-PAYMENT-RESPONSE")
             is_outcome_response = bool(receipt_hdr and resp.headers.get("X-Amortia-Outcome"))

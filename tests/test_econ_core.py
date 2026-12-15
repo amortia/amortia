@@ -43,10 +43,23 @@ class TestEconCoreAndRouter(unittest.TestCase):
 
     def test_top_level_amortia_facade(self) -> None:
         import amortia
+        from amortia.router.client import EconomicMCPClient
+        from amortia.router.router import MultiProviderA2ARouter
 
-        self.assertEqual(amortia.__version__, "0.5.2")
+        self.assertEqual(amortia.__version__, "0.5.3")
         self.assertTrue(callable(amortia.wrap_asgi_app))
         self.assertTrue(callable(amortia.verify_audit_ledger))
+
+        pk = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d"
+        mcp_client = EconomicMCPClient(pk, budget_wei=10**15)
+        self.assertEqual(mcp_client.timeout_s, 60.0)
+        mcp_custom = EconomicMCPClient(pk, budget_wei=10**15, timeout_s=120.0)
+        self.assertEqual(mcp_custom.timeout_s, 120.0)
+
+        a2a_router = MultiProviderA2ARouter(pk, ["http://a.local"], budget_wei=10**15)
+        self.assertEqual(a2a_router.timeout_s, 60.0)
+        a2a_custom = MultiProviderA2ARouter(pk, ["http://a.local"], budget_wei=10**15, timeout_s=90.0)
+        self.assertEqual(a2a_custom.timeout_s, 90.0)
 
 
 if __name__ == "__main__":

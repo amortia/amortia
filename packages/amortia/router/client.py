@@ -66,6 +66,7 @@ class EconomicMCPClient:
         require_verified_identity: bool = False,
         audit_log_path: str | Path | None = None,
         cloud_client: CloudControlPlaneClient | None = None,
+        timeout_s: float = 60.0,
     ) -> None:
         self.private_key = private_key
         self.address = Account.from_key(private_key).address
@@ -80,6 +81,7 @@ class EconomicMCPClient:
         self.require_verified_identity = require_verified_identity
         self.audit_ledger = AuditLedger(audit_log_path) if audit_log_path is not None else None
         self.cloud_client = cloud_client
+        self.timeout_s = max(0.1, float(timeout_s))
         self._channels: dict[str, ChannelTracker] = {}
         self._http_client: httpx.AsyncClient | None = None
         self._http_loop_id: int | None = None
@@ -88,7 +90,7 @@ class EconomicMCPClient:
         loop_id = id(asyncio.get_running_loop())
         if self._http_loop_id != loop_id or self._http_client is None or self._http_client.is_closed:
             self._http_loop_id = loop_id
-            kwargs: dict[str, Any] = {}
+            kwargs: dict[str, Any] = {"timeout": self.timeout_s}
             if self._transport is not None:
                 kwargs["transport"] = self._transport
             else:
