@@ -323,7 +323,7 @@
       </div>
       <h1>Evidence-Backed Economics for <span class="grad-text">Autonomous Agent Networks</span></h1>
       <p class="lead">
-        Every pricing controller, optimal-stopping settler, and Layer-2 settlement rail in Amortia is validated against real Base Mainnet blocks, live open-weights LLMs, and historical DeFi market shocks. All 8 standalone HTML articles and publication-grade LaTeX PDFs are freely readable below; full reproducible benchmark harnesses live in our private <code>amortia-research</code> repository (available to academic &amp; grant reviewers on request).
+        Every pricing controller, optimal-stopping settler, and Layer-2 settlement rail in Amortia is validated against real Base Mainnet blocks, live open-weights LLMs, and historical DeFi market shocks. All 9 standalone HTML articles and publication-grade LaTeX PDFs are freely readable below; full reproducible benchmark harnesses live in our private <code>amortia-research</code> repository (available to academic &amp; grant reviewers on request).
       </p>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;">
         <a class="btn btn-primary" href="docs/capabilities/dynamic-pricing/">Read Formal Equations in Docs &rarr;</a>
@@ -338,7 +338,7 @@
       <div class="sec-head">
         <div class="eyebrow">Published Technical Notes &middot; Empirical Benchmarks</div>
         <h2>Measured Results Powering Amortia</h2>
-        <p>Eight empirical benchmark studies published as standalone HTML technical notes (with KaTeX math) and downloadable LaTeX PDF papers.</p>
+        <p>Nine empirical benchmark studies published as standalone HTML technical notes (with KaTeX math) and downloadable LaTeX PDF papers.</p>
       </div>
 
       <div class="grid-2">
@@ -501,6 +501,26 @@
             <a class="link-live link-live-pdf" href="research/papers/amortia-usdc-smart-wallets.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
           </div>
         </article>
+
+        <article class="paper-card" style="border-color: rgba(16, 185, 129, 0.45);">
+          <div class="paper-top">
+            <span class="badge badge-verified">6&times;6 MATRIX &middot; 10-SEED G/G/8 + 10K CALLS</span>
+            <span class="badge badge-format">TN-09 &middot; PUBLISHED (HTML &amp; PDF)</span>
+          </div>
+          <h3><a href="research/pricing-metering-matrix.html" style="color:inherit;">Composable Agent Economics: All 6 Pricing Engines &amp; 6 Metering Schedules</a></h3>
+          <p>
+            Unified benchmark comparing all 6 pricing engines + FIFO against a Clairvoyant Oracle across 4 regimes and all 6 metering schedules under equal +16.7% margin&mdash;proving Little's-Law concurrency sensing in slot-reserved <code>VirtualAMMPool</code> (84.5% macro welfare) and exact margin lock in <code>cost_plus</code>.
+          </p>
+          <div class="stat-row">
+            <span class="stat-pill"><strong>84.5%</strong> AMM 4-regime avg (95.3% surge)</span>
+            <span class="stat-pill"><strong>94&ndash;100%</strong> Priority Urgent SLA</span>
+            <span class="stat-pill"><strong>R&sup2;=1.00</strong> cost_plus &middot; <strong>0%</strong> outcome waste</span>
+          </div>
+          <div class="paper-actions">
+            <a class="link-live link-live-primary" href="research/pricing-metering-matrix.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-pricing-metering-matrix.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+          </div>
+        </article>
       </div>
     </div>
   </section>
@@ -524,8 +544,9 @@
 │   ├── tn05_latency_pid/        <span class="dim"># 10-seed G/G/8 velocity-form PI suite</span>
 │   ├── tn06_priority_lanes/     <span class="dim"># Overload isolation, Wardrop IC &amp; live asyncio</span>
 │   ├── tn07_outcome_slashing/   <span class="dim"># 800 ASGI fault calls + Foundry EVM gas</span>
-│   └── tn08_usdc_smart_wallets/ <span class="dim"># ERC-1271/4337 scaling &amp; GasBomb DoS suite</span>
-├── <span class="dir">papers/tn01..tn08/</span>           <span class="dim"># LaTeX sources &amp; vector PDF figures</span>
+│   ├── tn08_usdc_smart_wallets/ <span class="dim"># ERC-1271/4337 scaling &amp; GasBomb DoS suite</span>
+│   └── tn09_pricing_metering_matrix/ <span class="dim"># 6x6 pricing &amp; metering Oracle matrix</span>
+├── <span class="dir">papers/tn01..tn09/</span>           <span class="dim"># LaTeX sources &amp; vector PDF figures</span>
 └── <span class="dir">scripts/publish_note.py</span>      <span class="dim"># Tectonic PDF build + site asset sync</span></pre>
       </div>
     </div>
