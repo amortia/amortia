@@ -6,8 +6,12 @@
   <title>Amortia — Economic &amp; Audit Layer for AI Agents</title>
   <meta name="description" content="Open-source DID identity, composable pricing &amp; metering, spend firewalls, SHA-256 receipts, and Base L2 USDC settlement for MCP &amp; A2A agents." />
   <link rel="canonical" href="https://amortia.cloud/" />
-  <link rel="icon" type="image/png" href="brand/png/favicon-32.png" />
-  <link rel="apple-touch-icon" href="brand/png/apple-touch-icon-180.png" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="brand/svg/amortia-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="brand/png/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="brand/png/apple-touch-icon-180.png" />
+  <link rel="manifest" href="site.webmanifest" />
+  <meta name="theme-color" content="#070B16" />
   <meta property="og:site_name" content="Amortia" />
   <meta property="og:title" content="Amortia — Economic &amp; Audit Layer for AI Agents" />
   <meta property="og:description" content="Zero upstream code changes · W3C did:erc8004 · 6 pricing engines × 6 metering modes · SHA-256 receipts · 1,130x Base L2 USDC amortization." />
@@ -15,6 +19,8 @@
   <meta property="og:url" content="https://amortia.cloud/" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Amortia — Economic &amp; Audit Layer for AI Agents" />
+  <meta name="twitter:description" content="Wrap unmodified MCP servers and A2A agents in 60s with spend firewalls, composable SLA metering, signed SHA-256 receipts, and optional Base L2 USDC settlement." />
   <meta name="twitter:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
   <script type="application/ld+json">
   {
@@ -75,9 +81,9 @@
     ]
   }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/space-grotesk-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/inter-latin.woff2" crossorigin />
+  <link rel="stylesheet" href="css/fonts.css" />
   <style>
     :root {
       --bg: #070B16;
@@ -108,6 +114,17 @@
       overflow-x: hidden;
     }
     a { color: inherit; text-decoration: none; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--sky);
+      outline-offset: 2px;
+    }
+    .skip-link {
+      position: absolute; left: 16px; top: -64px; z-index: 100;
+      padding: 10px 16px; border-radius: 10px;
+      background: var(--blue); color: #fff; font-weight: 600; font-size: 14px;
+      border: 2px solid var(--sky); transition: top .15s ease;
+    }
+    .skip-link:focus { top: 14px; }
 
     /* Subtle architectural grid & top hero glow */
     .bg-grid {
@@ -155,7 +172,7 @@
       background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border-hi);
       color: var(--text); cursor: pointer; flex-shrink: 0; transition: border-color .15s ease;
     }
-    .nav-toggle:hover, .nav-toggle:focus-visible { border-color: var(--sky); outline: none; }
+    .nav-toggle:hover { border-color: var(--sky); }
     .mobile-menu {
       border-top: 1px solid var(--border);
       background: rgba(7, 11, 22, 0.98);
@@ -171,7 +188,7 @@
       transition: background .15s ease, color .15s ease;
     }
     .mobile-menu-links a:hover, .mobile-menu-links a:focus-visible {
-      background: var(--surface); color: var(--sky); outline: none;
+      background: var(--surface); color: var(--sky);
     }
 
     .btn {
@@ -331,9 +348,9 @@
       background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
       padding: 20px; display: flex; flex-direction: column; gap: 14px;
     }
-    .visual-card img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--border); background: #0B1120; }
+    .visual-card img, .visual-card video { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--border); background: #0B1120; }
     .visual-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .visual-meta strong { font-size: 15px; }
+    .visual-meta h3 { font-size: 15px; font-weight: 700; margin: 0; font-family: inherit; color: var(--text); }
     .visual-meta a { font-size: 13px; color: var(--sky); font-weight: 500; }
     .visual-meta a:hover { text-decoration: underline; }
 
@@ -374,9 +391,11 @@
     .field input, .field select, .field textarea {
       width: 100%; background: #0B1120; color: var(--text);
       border: 1px solid var(--border-hi); border-radius: 10px; padding: 11px 13px;
-      font-family: inherit; font-size: 14px; outline: none;
+      font-family: inherit; font-size: 14px;
     }
-    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--sky); }
+    .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible {
+      border-color: var(--sky); outline: 2px solid var(--sky); outline-offset: 1px;
+    }
 
     /* Footer */
     footer {
@@ -426,14 +445,23 @@
       .pill-sep-mid { display: none; }
       .code-body { padding: 14px; font-size: 12px; }
     }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="bg-aura" aria-hidden="true"></div>
 
   <!-- Navbar -->
-  <div class="nav-wrap" id="site-nav-wrap">
+  <div class="nav-wrap" id="site-nav-wrap" data-mobile-breakpoint="820">
     <nav class="nav" aria-label="Primary navigation">
       <a class="brand" href="/">
         <img src="brand/svg/amortia-mark.svg" alt="Amortia Prism Logo" width="32" height="32" />
@@ -484,6 +512,7 @@
   </div>
 
   <!-- Hero -->
+  <main id="main-content">
   <header class="hero">
     <div class="container">
       <div class="pill">
@@ -505,11 +534,11 @@
       <div class="code-shell">
         <div class="code-head">
           <div class="tabs" role="tablist" aria-label="Quickstart examples">
-            <button class="tab active" id="tab-cli" type="button" role="tab" aria-selected="true" aria-controls="code-display" tabindex="0" data-tab="cli" onclick="selectTab('cli', this)">1. Install &amp; Sidecar</button>
-            <button class="tab" id="tab-middleware" type="button" role="tab" aria-selected="false" aria-controls="code-display" tabindex="-1" data-tab="middleware" onclick="selectTab('middleware', this)">2. 1-Line FastMCP</button>
-            <button class="tab" id="tab-bridge" type="button" role="tab" aria-selected="false" aria-controls="code-display" tabindex="-1" data-tab="bridge" onclick="selectTab('bridge', this)">3. Claude / Cursor</button>
+            <button class="tab active" id="tab-cli" type="button" role="tab" aria-selected="true" aria-controls="code-display" tabindex="0" data-tab="cli">1. Install &amp; Sidecar</button>
+            <button class="tab" id="tab-middleware" type="button" role="tab" aria-selected="false" aria-controls="code-display" tabindex="-1" data-tab="middleware">2. 1-Line FastMCP</button>
+            <button class="tab" id="tab-bridge" type="button" role="tab" aria-selected="false" aria-controls="code-display" tabindex="-1" data-tab="bridge">3. Claude / Cursor</button>
           </div>
-          <button class="copy-btn" id="copy-code-btn" type="button" onclick="copyCurrentCode(this)">Copy</button>
+          <button class="copy-btn" id="copy-code-btn" type="button" data-copy-code>Copy</button>
         </div>
         <pre class="code-body" id="code-display" role="tabpanel" aria-labelledby="tab-cli" tabindex="0"></pre>
       </div>
@@ -522,22 +551,22 @@
       <div class="metric">
         <div class="metric-val" style="color:var(--sky)">1,130&times;</div>
         <div class="metric-lbl">Base L2 Gas Amortization</div>
-        <div class="metric-sub">78.8 gas/call batched on Base Sepolia · O(1) Pull-Over-Push claims</div>
+        <div class="metric-sub">78.8 L2 execution gas/call on Base Sepolia · O(1) Pull-Over-Push claims</div>
       </div>
       <div class="metric">
         <div class="metric-val" style="color:var(--emerald)">24&times;&ndash;31&times;</div>
         <div class="metric-lbl">Retry-Storm Spend Cutoff</div>
-        <div class="metric-sub">Verified live across 7 open-weights LLMs (76.8%&ndash;81.5% tokens saved)</div>
+        <div class="metric-sub">Measured live across 7 open-weights LLMs (76.8%&ndash;81.5% tokens saved)</div>
       </div>
       <div class="metric">
-        <div class="metric-val" style="color:#F8FAFC">0.47%</div>
-        <div class="metric-lbl">Middleware Latency Overhead</div>
-        <div class="metric-sub">Measured at 14.8B parameter scale with EIP-712 + SHA-256 signing</div>
+        <div class="metric-val" style="color:#F8FAFC">~9 ms</div>
+        <div class="metric-lbl">Median 0-RTT Proxy Overhead</div>
+        <div class="metric-sub">0.47% of 10.1 s latency at 14.8B MLX scale (EIP-712 + SHA-256)</div>
       </div>
       <div class="metric">
         <div class="metric-val" style="color:#A5B4FC">95.6%</div>
-        <div class="metric-lbl">Oracle Welfare Efficiency</div>
-        <div class="metric-sub">EIP-1559 dynamic pricing (&delta;&eta; &lt; 2 stability) vs. 76.3% unpriced FIFO</div>
+        <div class="metric-lbl">Simulated Welfare Efficiency</div>
+        <div class="metric-sub">Simulated G/G/8 &middot; EIP-1559 (&delta;&eta; &lt; 2) vs. 76.3% unpriced FIFO</div>
       </div>
     </div>
   </div>
@@ -570,7 +599,7 @@
           <p class="desc">Upgrade static per-call <code>x402</code> into congestion-resilient, sub-cent Base USDC micropayments without changing a single line of upstream MCP/A2A code.</p>
           <ul class="check-list">
             <li><strong>W3C Decentralized Identity (<code>did:erc8004</code>):</strong> Serves <code>/.well-known/did.json</code> and verifies on-chain owner &amp; collateral before spending.</li>
-            <li><strong>Composable Pricing &amp; Metering:</strong> 6 engines (<code>fixed</code>, <code>tiered</code>, <code>eip1559</code>, <code>amm</code>, <code>latency_pid</code>, <code>priority_lanes</code>) &times; 6 metering modes (<code>per_call</code>, <code>per_tool</code>, 4&times; <code>token_asymmetric</code>, <code>cost_plus</code>, <code>outcome</code>).</li>
+            <li><strong>Composable Pricing &amp; Metering:</strong> 6 engines (<code>fixed</code>, <code>tiered</code>, <code>eip1559</code>, <code>amm</code>, <code>latency_pid</code>, <code>priority_lanes</code>) &times; 6 metering modes (<code>per_call</code>, <code>per_tool</code>, 4&times; <code>token_asymmetric</code>, <code>cost_plus</code>, <code>outcome</code>, <code>legacy_output</code>).</li>
             <li><strong>1-Line Middleware &amp; Desktop Bridge:</strong> <code>wrap_asgi_app()</code> for FastMCP/FastAPI plus <code>amortia-bridge</code> for Claude Desktop &amp; Cursor.</li>
             <li><strong>Crash-Safe Metering &amp; SSE Streaming:</strong> SQLite WAL / PostgreSQL voucher store + real-time streaming token metering with signed trailers.</li>
             <li><strong>Guarded-DP Base L2 Batch Settlement:</strong> <code>EscrowBatchSettlement.sol</code> v2 (ETH &amp; USDC, EOA + gas-bounded ERC-1271 smart wallets, 20/20 Foundry fuzz-tested) validated across 57,600 Base Mainnet blocks.</li>
@@ -605,17 +634,31 @@
       </div>
       <div class="visual-grid">
         <div class="visual-card">
-          <img src="docs/assets/hero_architecture.png" alt="Amortia 3-layer architecture diagram" width="1400" height="700" loading="lazy" decoding="async" />
+          <img src="docs/assets/hero_architecture.png" alt="Amortia v0.5.0 3-layer architecture diagram" width="1400" height="700" decoding="async" />
           <div class="visual-meta">
-            <strong>Three-Layer Economic &amp; Audit Overlay</strong>
+            <h3>Three-Layer Economic &amp; Audit Overlay</h3>
             <a href="docs/architecture/source-map/">Browse architecture &amp; source index &rarr;</a>
           </div>
         </div>
         <div class="visual-card">
-          <img src="docs/assets/demo_walkthrough.gif" alt="Amortia live multi-provider A2A routing and amortia-audit walkthrough" width="1080" height="620" loading="lazy" decoding="async" />
+          <video
+            autoplay
+            playsinline
+            muted
+            loop
+            preload="metadata"
+            width="1080"
+            height="620"
+            poster="docs/assets/demo_walkthrough_poster.png"
+            data-autoplay-video
+            aria-label="Amortia v0.5.0 live multi-provider A2A routing and receipt audit walkthrough"
+          >
+            <source src="docs/assets/demo_walkthrough.webm" type="video/webm" />
+            <source src="docs/assets/demo_walkthrough.mp4" type="video/mp4" />
+          </video>
           <div class="visual-meta">
-            <strong>Live Multi-Provider Routing &amp; Receipt Audit</strong>
-            <a href="docs/demos/wire-walkthrough.html">Open 8-step wire walkthrough &rarr;</a>
+            <h3>Live Multi-Provider Routing &amp; Receipt Audit</h3>
+            <a href="docs/demos/wire-walkthrough.html">Open interactive wire walkthrough &rarr;</a>
           </div>
         </div>
       </div>
@@ -633,21 +676,21 @@
 
       <div class="grid-3">
         <div class="price-card">
-          <div class="price-tier">Open Source</div>
+          <h3 class="price-tier">Open Source</h3>
           <div class="price-val">$0 <span>/ forever (Apache-2.0)</span></div>
           <div class="price-sub">Full SDK, sidecar, IDE bridge, observability stack, and Solidity contracts.</div>
           <ul class="check-list">
             <li><code>amortia-proxy</code>, <code>wrap_asgi_app</code> &amp; <code>amortia-bridge</code></li>
-            <li>6 pricing engines (Fixed, Tiered, EIP-1559, AMM, Latency-PID, Priority Lanes) &times; Per-Tool, Token, Cost-Plus &amp; Outcome SLA metering</li>
+            <li>6 pricing engines &times; 6 metering modes (<code>per_call</code>, <code>per_tool</code>, <code>token_asymmetric</code>, <code>cost_plus</code>, <code>outcome</code>, <code>legacy_output</code>)</li>
             <li>W3C <code>did:erc8004</code> &amp; offline <code>amortia-audit verify</code></li>
             <li>Prometheus <code>/metrics</code>, Grafana JSON &amp; Helm v3 chart</li>
-            <li>Base L2 ETH + USDC <code>EscrowBatchSettlement.sol</code></li>
+            <li>Base L2 ETH + USDC <code>EscrowBatchSettlement.sol</code> v2</li>
           </ul>
           <a class="btn btn-secondary" href="https://github.com/amortia/amortia" target="_blank" rel="noopener">Get Started on GitHub</a>
         </div>
 
         <div class="price-card featured">
-          <div class="price-tier">Team Cloud</div>
+          <h3 class="price-tier">Team Cloud</h3>
           <div class="price-val">CHF 299 <span>/ month</span></div>
           <div class="price-sub">Managed Spend Firewall &amp; audit vault for production AI teams — zero crypto needed.</div>
           <ul class="check-list">
@@ -657,11 +700,11 @@
             <li>Slack &amp; PagerDuty real-time spend alerts</li>
             <li>Stripe Billing Meter Events &amp; fiat invoicing</li>
           </ul>
-          <a class="btn btn-primary" href="#book-demo" onclick="presetTrack('Team Cloud Pilot (CHF 299/mo)')">Book Design-Partner Demo</a>
+          <a class="btn btn-primary" href="#book-demo" data-preset-track="Team Cloud Pilot (CHF 299/mo)">Book Design-Partner Demo</a>
         </div>
 
         <div class="price-card">
-          <div class="price-tier">Enterprise &amp; Facilitator</div>
+          <h3 class="price-tier">Enterprise &amp; Facilitator</h3>
           <div class="price-val">Custom <span>/ VPC or 0.25&ndash;0.50%</span></div>
           <div class="price-sub">Regulated Swiss/EU deployments (FINMA / EU AI Act) &amp; high-volume USDC settlement.</div>
           <ul class="check-list">
@@ -671,7 +714,7 @@
             <li>Managed Base USDC batch settlement facilitator</li>
             <li>Direct founder engineering support &amp; custom SLAs</li>
           </ul>
-          <a class="btn btn-secondary" href="#book-demo" onclick="presetTrack('Enterprise / Regulated Deployment')">Contact Founder</a>
+          <a class="btn btn-secondary" href="#book-demo" data-preset-track="Enterprise / Regulated Deployment">Contact Founder</a>
         </div>
       </div>
     </div>
@@ -695,12 +738,12 @@
             <div class="contact-chip">
               <span style="color:var(--emerald)">&#9679;</span>
               <span>julius.landes@amortia.cloud</span>
-              <button class="copy-btn" type="button" onclick="copyText('julius.landes@amortia.cloud', 'Copied email!')">Copy</button>
+              <button class="copy-btn" type="button" data-copy-text="julius.landes@amortia.cloud" data-copy-msg="Copied email!">Copy</button>
             </div>
           </div>
         </div>
 
-        <form class="form-grid" onsubmit="handleDemoSubmit(event)">
+        <form class="form-grid" id="demo-form">
           <div class="field">
             <label for="demo-track">What are you interested in?</label>
             <select id="demo-track">
@@ -727,6 +770,7 @@
       </div>
     </div>
   </section>
+  </main>
 
   <!-- Footer -->
   <footer>
@@ -734,7 +778,7 @@
       <div class="foot-top">
         <div>
           <a class="brand" href="/" style="margin-bottom:8px;">
-            <img src="brand/svg/amortia-mark.svg" alt="Amortia" />
+            <img src="brand/svg/amortia-mark.svg" alt="Amortia" width="32" height="32" />
             <span class="brand-word">Amort<span class="accent">ia</span></span>
           </a>
           <div style="font-size:13.5px;color:var(--muted);max-width:360px;">
@@ -760,136 +804,7 @@
     </div>
   </footer>
 
-  <div class="toast" id="toast">Copied!</div>
-
-  <script>
-    const CAL_BOOKING_URL = "https://cal.com/amortia-julius-landes/amortia-demo";
-
-    const SNIPPETS = {
-      cli: {
-        raw: `pip install amortia\namortia-proxy init \\\n  --target http://localhost:8000 \\\n  --network base-sepolia \\\n  --asset usdc \\\n  --storage sqlite\namortia-audit verify audit.jsonl`,
-        html: `<span class="c-dim"># Install CLI &amp; SDK from PyPI</span>\n<span class="c-kw">pip install</span> amortia\n\n<span class="c-dim"># Scaffold a zero-mod sidecar with Base USDC + SQLite WAL persistence</span>\namortia-proxy <span class="c-str">init</span> \\\n  --target http://localhost:8000 \\\n  --network base-sepolia \\\n  --asset usdc \\\n  --storage sqlite\n\n<span class="c-dim"># Cryptographically verify signed SHA-256 receipts offline</span>\namortia-audit <span class="c-str">verify</span> audit.jsonl`
-      },
-      middleware: {
-        raw: `from amortia import wrap_asgi_app\n\napp = wrap_asgi_app(\n    mcp_app,\n    pricing_mode="latency_pid",       # fixed | tiered | eip1559 | amm | latency_pid\n    target_latency_ms=250.0,\n    metering_mode="token_asymmetric", # per_call | per_tool | token_asymmetric | cost_plus\n    tool_multipliers={"deep_audit": 3.0},\n    storage_url="sqlite:///./amortia_vouchers.db",\n)`,
-        html: `<span class="c-kw">from</span> amortia <span class="c-kw">import</span> wrap_asgi_app\n\n<span class="c-dim"># Wrap any unmodified FastMCP / FastAPI / Starlette app in-process:</span>\napp = wrap_asgi_app(\n    mcp_app,\n    pricing_mode=<span class="c-str">"latency_pid"</span>,       <span class="c-dim"># fixed | tiered | eip1559 | amm | latency_pid</span>\n    target_latency_ms=250.0,\n    metering_mode=<span class="c-str">"token_asymmetric"</span>, <span class="c-dim"># per_call | per_tool | token_asymmetric | cost_plus</span>\n    tool_multipliers={<span class="c-str">"deep_audit"</span>: 3.0},\n    storage_url=<span class="c-str">"sqlite:///./amortia_vouchers.db"</span>,\n)`
-      },
-      bridge: {
-        raw: `{\n  "mcpServers": {\n    "paid-risk-mcp": {\n      "command": "uvx",\n      "args": [\n        "--from", "amortia", "amortia-bridge",\n        "--url", "https://mcp.example.com",\n        "--budget-wei", "5000000000000000"\n      ]\n    }\n  }\n}`,
-        html: `<span class="c-dim">// Add to claude_desktop_config.json or .cursor/mcp.json</span>\n{\n  <span class="c-str">"mcpServers"</span>: {\n    <span class="c-str">"paid-risk-mcp"</span>: {\n      <span class="c-str">"command"</span>: <span class="c-str">"uvx"</span>,\n      <span class="c-str">"args"</span>: [\n        <span class="c-str">"--from"</span>, <span class="c-str">"amortia"</span>, <span class="c-str">"amortia-bridge"</span>,\n        <span class="c-str">"--url"</span>, <span class="c-str">"https://mcp.example.com"</span>,\n        <span class="c-str">"--budget-wei"</span>, <span class="c-str">"5000000000000000"</span>\n      ]\n    }\n  }\n}`
-      }
-    };
-
-    let currentTab = "cli";
-    const tabButtons = Array.from(document.querySelectorAll('.tabs [role="tab"]'));
-    function selectTab(key, btn) {
-      currentTab = key;
-      const activeBtn = btn || document.querySelector(`.tabs [data-tab="${key}"]`);
-      tabButtons.forEach(t => {
-        const isSelected = t === activeBtn;
-        t.classList.toggle("active", isSelected);
-        t.setAttribute("aria-selected", isSelected ? "true" : "false");
-        t.setAttribute("tabindex", isSelected ? "0" : "-1");
-      });
-      const panel = document.getElementById("code-display");
-      panel.innerHTML = SNIPPETS[key].html;
-      if (activeBtn) panel.setAttribute("aria-labelledby", activeBtn.id);
-    }
-    tabButtons.forEach((btn, idx) => {
-      btn.addEventListener("keydown", (e) => {
-        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-        e.preventDefault();
-        const nextIdx = (idx + (e.key === "ArrowRight" ? 1 : -1) + tabButtons.length) % tabButtons.length;
-        const nextBtn = tabButtons[nextIdx];
-        selectTab(nextBtn.dataset.tab, nextBtn);
-        nextBtn.focus();
-      });
-    });
-    selectTab("cli");
-
-    /* Accessible Mobile Navigation Drawer */
-    const navWrap = document.getElementById("site-nav-wrap");
-    const navToggle = document.getElementById("nav-toggle");
-    const mobileMenu = document.getElementById("mobile-menu");
-    const iconOpen = document.getElementById("nav-icon-open");
-    const iconClose = document.getElementById("nav-icon-close");
-    function setMobileMenu(open) {
-      mobileMenu.hidden = !open;
-      navToggle.setAttribute("aria-expanded", open ? "true" : "false");
-      iconOpen.style.display = open ? "none" : "block";
-      iconClose.style.display = open ? "block" : "none";
-    }
-    navToggle.addEventListener("click", () => setMobileMenu(mobileMenu.hidden));
-    mobileMenu.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setMobileMenu(false)));
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !mobileMenu.hidden) {
-        setMobileMenu(false);
-        navToggle.focus();
-      }
-    });
-    document.addEventListener("click", (e) => {
-      if (!mobileMenu.hidden && !navWrap.contains(e.target)) setMobileMenu(false);
-    });
-    window.addEventListener("resize", () => {
-      if (window.innerWidth > 820 && !mobileMenu.hidden) setMobileMenu(false);
-    });
-
-    let toastTimer;
-    let copyBtnTimer;
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
-    }
-    function copyText(text, msg) {
-      navigator.clipboard?.writeText(text);
-      showToast(msg || "Copied to clipboard!");
-    }
-    function copyCurrentCode(btn) {
-      copyText(SNIPPETS[currentTab].raw, "Copied snippet!");
-      const copyBtn = btn || document.getElementById("copy-code-btn");
-      if (copyBtn) {
-        copyBtn.textContent = "Copied ✓";
-        copyBtn.classList.add("copied");
-        clearTimeout(copyBtnTimer);
-        copyBtnTimer = setTimeout(() => {
-          copyBtn.textContent = "Copy";
-          copyBtn.classList.remove("copied");
-        }, 1800);
-      }
-    }
-    function presetTrack(val) {
-      const sel = document.getElementById("demo-track");
-      for (const opt of sel.options) {
-        if (opt.value === val) { sel.value = val; break; }
-      }
-    }
-    function handleDemoSubmit(e) {
-      e.preventDefault();
-      const track = document.getElementById("demo-track").value;
-      const name = document.getElementById("demo-name").value.trim();
-      const notes = document.getElementById("demo-notes").value.trim();
-      const combinedNotes = `[Track: ${track}]` + (notes ? ` ${notes}` : "");
-      if (CAL_BOOKING_URL) {
-        const params = new URLSearchParams();
-        if (name) params.set("name", name);
-        if (combinedNotes) params.set("notes", combinedNotes);
-        window.open(`${CAL_BOOKING_URL}?${params.toString()}`, "_blank", "noopener");
-        showToast("Opening Cal.com with your details pre-filled...");
-        return;
-      }
-      const subject = encodeURIComponent(`[Amortia Demo] ${track} — ${name}`);
-      const body = encodeURIComponent(
-        `Hi Julius,\n\nI'd like to schedule a 15-minute Amortia demo.\n\n` +
-        `Name / Org: ${name}\nTrack: ${track}\n` +
-        (notes ? `Notes / Stack: ${notes}\n` : "") +
-        `\nBest,\n${name}`
-      );
-      window.location.href = `mailto:julius.landes@amortia.cloud?subject=${subject}&body=${body}`;
-      showToast("Opening email draft to julius.landes@amortia.cloud...");
-    }
-  </script>
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/main.js" defer></script>
 </body>
 </html>

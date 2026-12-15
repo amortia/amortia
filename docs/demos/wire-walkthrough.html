@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Amortia — Interactive 8-Step MCP &amp; A2A Wire Walkthrough</title>
+  <title>Amortia — Interactive MCP &amp; A2A Wire Protocol Walkthrough</title>
   <style>
     :root, [data-theme="dark"] {
       --bg: #0d1117;
@@ -386,14 +386,14 @@
               { id: "edge-p-c", color: "blue", marker: "arrowBlue" },
             ],
             pill: { x: 282, y: 112, text: "200 + Verified Receipt", tone: "blue" },
-            metrics: { pricing: "EIP-1559", price: "100.0T wei", offchain: "1", onchain: "0", metered: "1100.0T wei", guard: "SHA-256 ✓" },
-            desc: "amortia-proxy meters output tokens, clamps actual_cost <= maxCallCost, signs X-PAYMENT-RESPONSE (with SHA-256 output_hash), and emits an OTel/MLflow 3 span. On receipt, amortia.router cryptographically verifies the EIP-191 signature + canonical JSON output_hash and appends a hash-chained record to the JSONL audit ledger.",
-            why: "Closes the auditability loop: single-wei overcharges or tampered responses fail client verification immediately, and the entire trail (agent_did → task_hash → voucher → output_hash) is auditable offline via amortia-audit verify.",
+            metrics: { pricing: "EIP-1559", price: "100.0T wei", offchain: "1", onchain: "0", metered: "1000.0T wei", guard: "SHA-256 ✓" },
+            desc: "amortia-proxy meters 116 output tokens (raw 1,160T wei), strictly clamps actual_cost <= maxCallCost (1,000T wei from Stage 3), signs X-PAYMENT-RESPONSE (with SHA-256 output_hash), and emits an OTel/MLflow 3 span. On receipt, amortia.router cryptographically verifies the EIP-191 signature + canonical JSON output_hash + actual_cost <= maxCallCost and appends a hash-chained record to the JSONL audit ledger.",
+            why: "Closes the auditability loop: single-wei overcharges beyond maxCallCost or tampered responses fail client verification immediately, and the entire trail (agent_did → task_hash → voucher → output_hash) is auditable offline via amortia-audit verify.",
             wireMethod: "HTTP/1.1 200 OK  +  X-PAYMENT-RESPONSE  +  amortia-audit JSONL",
             payload: `// X-PAYMENT-RESPONSE (verified client-side by verify_metered_receipt)
 {
   "request_id": "2",
-  "actual_cost": 1100000000000000,
+  "actual_cost": 1000000000000000,          // raw 1,160T wei clamped <= maxCallCost (1,000T wei)
   "output_hash": "0x55d7430c0dcf2253...",   // == sha256(canonical_json(body))
   "provider_signature": "0x8a1c...f42b"     // recovered == ERC-8004 owner
 }
@@ -805,14 +805,7 @@ Wave 8 (LOW-URGENCY) -> Economy | paid=711.1T wei | output_hash=0xe2d58061e56f..
         stopAuto();
         currentMode = btn.dataset.mode;
         currentIdx = 0;
-        document.getElementById("btnTheme").addEventListener("click", () => {
-      const root = document.documentElement;
-      const isDark = root.getAttribute("data-theme") !== "light";
-      root.setAttribute("data-theme", isDark ? "light" : "dark");
-      document.getElementById("btnTheme").textContent = isDark ? "Dark Mode" : "Light Mode";
-    });
-
-    render();
+        render();
       });
     });
 
@@ -825,27 +818,13 @@ Wave 8 (LOW-URGENCY) -> Economy | paid=711.1T wei | output_hash=0xe2d58061e56f..
       stopAuto();
       const len = SCENARIOS[currentMode].stages.length;
       currentIdx = (currentIdx + 1) % len;
-      document.getElementById("btnTheme").addEventListener("click", () => {
-      const root = document.documentElement;
-      const isDark = root.getAttribute("data-theme") !== "light";
-      root.setAttribute("data-theme", isDark ? "light" : "dark");
-      document.getElementById("btnTheme").textContent = isDark ? "Dark Mode" : "Light Mode";
-    });
-
-    render();
+      render();
     });
 
     document.getElementById("btnReset").addEventListener("click", () => {
       stopAuto();
       currentIdx = 0;
-      document.getElementById("btnTheme").addEventListener("click", () => {
-      const root = document.documentElement;
-      const isDark = root.getAttribute("data-theme") !== "light";
-      root.setAttribute("data-theme", isDark ? "light" : "dark");
-      document.getElementById("btnTheme").textContent = isDark ? "Dark Mode" : "Light Mode";
-    });
-
-    render();
+      render();
     });
 
     document.getElementById("btnAuto").addEventListener("click", () => {
@@ -856,14 +835,7 @@ Wave 8 (LOW-URGENCY) -> Economy | paid=711.1T wei | output_hash=0xe2d58061e56f..
         autoTimer = setInterval(() => {
           const len = SCENARIOS[currentMode].stages.length;
           currentIdx = (currentIdx + 1) % len;
-          document.getElementById("btnTheme").addEventListener("click", () => {
-      const root = document.documentElement;
-      const isDark = root.getAttribute("data-theme") !== "light";
-      root.setAttribute("data-theme", isDark ? "light" : "dark");
-      document.getElementById("btnTheme").textContent = isDark ? "Dark Mode" : "Light Mode";
-    });
-
-    render();
+          render();
         }, 3200);
       }
     });

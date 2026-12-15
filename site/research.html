@@ -6,8 +6,12 @@
   <title>Research &amp; Benchmarks — Amortia</title>
   <meta name="description" content="Empirical benchmarks, mechanism-design technical notes (HTML &amp; PDF), and reproducible evaluation suites from Amortia Research." />
   <link rel="canonical" href="https://amortia.cloud/research.html" />
-  <link rel="icon" type="image/png" href="brand/png/favicon-32.png" />
-  <link rel="apple-touch-icon" href="brand/png/apple-touch-icon-180.png" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="brand/svg/amortia-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="brand/png/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="brand/png/apple-touch-icon-180.png" />
+  <link rel="manifest" href="site.webmanifest" />
+  <meta name="theme-color" content="#070B16" />
   <meta property="og:site_name" content="Amortia" />
   <meta property="og:title" content="Research &amp; Benchmarks — Amortia" />
   <meta property="og:description" content="1,130x Base L2 gas amortization, 57,600-block Guarded-DP optimal stopping, 7-LLM retry-storm containment, and upcoming Tail-Latency PID &amp; Priority Lane benchmarks." />
@@ -26,9 +30,9 @@
     "publisher": { "@id": "https://amortia.cloud/#organization" }
   }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/space-grotesk-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/inter-latin.woff2" crossorigin />
+  <link rel="stylesheet" href="css/fonts.css" />
   <style>
     :root {
       --bg: #070B16;
@@ -56,6 +60,14 @@
       overflow-x: hidden;
     }
     a { color: inherit; text-decoration: none; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+    .skip-link {
+      position: absolute; left: 16px; top: -64px; z-index: 100;
+      padding: 10px 16px; border-radius: 10px;
+      background: var(--blue); color: #fff; font-weight: 600; font-size: 14px;
+      border: 2px solid var(--sky); transition: top .15s ease;
+    }
+    .skip-link:focus { top: 14px; }
     code {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.86em;
@@ -108,7 +120,7 @@
       background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border-hi);
       color: var(--text); cursor: pointer; flex-shrink: 0;
     }
-    .nav-toggle:hover, .nav-toggle:focus-visible { border-color: var(--sky); outline: none; }
+    .nav-toggle:hover { border-color: var(--sky); }
     .mobile-menu { border-top: 1px solid var(--border); background: rgba(7, 11, 22, 0.98); padding: 12px 20px 18px; }
     .mobile-menu[hidden] { display: none; }
     .mobile-menu-links { display: flex; flex-direction: column; gap: 4px; max-width: 1160px; margin: 0 auto; }
@@ -255,13 +267,18 @@
       .nav-cta .btn-primary { padding: 8px 12px; font-size: 13px; }
       .hero { padding-top: 44px; }
     }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="bg-aura" aria-hidden="true"></div>
 
-  <div class="nav-wrap" id="site-nav-wrap">
+  <div class="nav-wrap" id="site-nav-wrap" data-mobile-breakpoint="820">
     <nav class="nav" aria-label="Primary navigation">
       <a class="brand" href="/">
         <img src="brand/svg/amortia-mark.svg" alt="Amortia Prism Logo" width="32" height="32" />
@@ -297,6 +314,7 @@
     </div>
   </div>
 
+  <main id="main-content">
   <header class="hero">
     <div class="container">
       <div class="pill">
@@ -305,7 +323,7 @@
       </div>
       <h1>Evidence-Backed Economics for <span class="grad-text">Autonomous Agent Networks</span></h1>
       <p class="lead">
-        Every pricing controller, optimal-stopping settler, and Layer-2 settlement rail in Amortia is validated against real Base Mainnet blocks, live open-weights LLMs, and historical DeFi market shocks. Full standalone HTML articles, publication-grade PDFs, and reproducible harnesses are being organized into <code>amortia/amortia-research</code>.
+        Every pricing controller, optimal-stopping settler, and Layer-2 settlement rail in Amortia is validated against real Base Mainnet blocks, live open-weights LLMs, and historical DeFi market shocks. All 8 standalone HTML articles and publication-grade LaTeX PDFs are freely readable below; full reproducible benchmark harnesses live in our private <code>amortia-research</code> repository (available to academic &amp; grant reviewers on request).
       </p>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;">
         <a class="btn btn-primary" href="docs/capabilities/dynamic-pricing/">Read Formal Equations in Docs &rarr;</a>
@@ -351,7 +369,7 @@
           </div>
           <h3><a href="research/guarded-dp-stopping.html" style="color:inherit;">Strictly Causal Guarded-DP Optimal Stopping Under L2 Fee Surges</a></h3>
           <p>
-            Replays real Base Mainnet <code>eth_feeHistory</code> regimes (including the March 26, 2024 29.50&nbsp;gwei surge) showing why naive online DP loses <code>&minus;15.94%</code> during regime shifts&mdash;and how a CV volatility gate + directional Page-CUSUM guard secures strictly non-negative fee savings across every regime.
+            Replays real Base Mainnet <code>eth_feeHistory</code> regimes (including the March 26, 2024 29.50&nbsp;gwei surge) showing why naive online DP loses <code>&minus;15.94%</code> on L2 execution gas during regime shifts&mdash;and how a CV volatility gate + directional Page-CUSUM guard secures strictly non-negative <strong>L2 execution-gas</strong> savings (excluding L1 DA/blob fees) across every regime.
           </p>
           <div class="stat-row">
             <span class="stat-pill"><strong>+6.14%</strong> Burst</span>
@@ -375,7 +393,7 @@
           </p>
           <div class="stat-row">
             <span class="stat-pill"><strong>23.9&times;&ndash;31.2&times;</strong> spend cut</span>
-            <span class="stat-pill"><strong>0.47%</strong> overhead @ 14.8B</span>
+            <span class="stat-pill"><strong>~9 ms</strong> (0.47% @ 14.8B)</span>
             <span class="stat-pill"><strong>100%</strong> routing (56/56)</span>
           </div>
           <div class="paper-actions">
@@ -406,7 +424,7 @@
 
         <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.4);">
           <div class="paper-top">
-            <span class="badge badge-verified">10-SEED G/G/8 GPU BENCHMARK</span>
+            <span class="badge badge-verified">SIMULATED 10-SEED G/G/8 BENCHMARK</span>
             <span class="badge badge-format">TN-05 &middot; PUBLISHED (HTML &amp; PDF)</span>
           </div>
           <h3><a href="research/latency-pid-vs-eip1559.html" style="color:inherit;">Tail-Latency PID vs. Call-Count EIP-1559 on Heavy-Tailed Reasoning Workloads</a></h3>
@@ -426,7 +444,7 @@
 
         <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.4);">
           <div class="paper-top">
-            <span class="badge badge-verified">10-SEED G/G/8 + LIVE ASYNCIO</span>
+            <span class="badge badge-verified">SIMULATED G/G/8 + LIVE ASYNCIO</span>
             <span class="badge badge-format">TN-06 &middot; PUBLISHED (HTML &amp; PDF)</span>
           </div>
           <h3><a href="research/priority-lanes-isolation.html" style="color:inherit;">Priority SLA Lane Isolation &amp; Tip-Spread Equilibrium Under Saturated Fleets</a></h3>
@@ -512,13 +530,14 @@
       </div>
     </div>
   </section>
+  </main>
 
   <footer>
     <div class="container">
       <div class="foot-top">
         <div>
           <a class="brand" href="/" style="margin-bottom:8px;">
-            <img src="brand/svg/amortia-mark.svg" alt="Amortia" />
+            <img src="brand/svg/amortia-mark.svg" alt="Amortia" width="32" height="32" />
             <span class="brand-word">Amort<span class="accent">ia</span></span>
           </a>
           <div style="font-size:13.5px;color:var(--muted);max-width:360px;">
@@ -542,23 +561,6 @@
       </div>
     </div>
   </footer>
-  <script>
-    const navWrap = document.getElementById("site-nav-wrap");
-    const navToggle = document.getElementById("nav-toggle");
-    const mobileMenu = document.getElementById("mobile-menu");
-    const iconOpen = document.getElementById("nav-icon-open");
-    const iconClose = document.getElementById("nav-icon-close");
-    function setMobileMenu(open) {
-      mobileMenu.hidden = !open;
-      navToggle.setAttribute("aria-expanded", open ? "true" : "false");
-      iconOpen.style.display = open ? "none" : "block";
-      iconClose.style.display = open ? "block" : "none";
-    }
-    navToggle.addEventListener("click", () => setMobileMenu(mobileMenu.hidden));
-    mobileMenu.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setMobileMenu(false)));
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !mobileMenu.hidden) { setMobileMenu(false); navToggle.focus(); } });
-    document.addEventListener("click", (e) => { if (!mobileMenu.hidden && !navWrap.contains(e.target)) setMobileMenu(false); });
-    window.addEventListener("resize", () => { if (window.innerWidth > 820 && !mobileMenu.hidden) setMobileMenu(false); });
-  </script>
+  <script src="js/main.js" defer></script>
 </body>
 </html>

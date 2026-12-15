@@ -57,5 +57,5 @@ Any post-hoc modification to a JSONL audit ledger is immediately caught:
 | Deleting, reordering, or truncating middle rows | `index` discontinuity and `prev_record_hash` chain break |
 | Spoofing a provider's `did:erc8004` | Live `--rpc-url` check against ERC-8004 registry `agents(agentId).owner` fails |
 
-!!! tip "Compliance & Audit Exports"
-    Because `AuditLedger` writes standard newline-delimited JSON (`*.jsonl`), ledgers can be shipped directly to immutable WORM object storage (e.g., AWS S3 Object Lock, Cloudflare R2, or SIEM pipelines) for SOC 2, FINMA, and EU AI Act Art. 12 logging requirements.
+!!! tip "Compliance, Revocation & Audit Exports"
+    Because `AuditLedger` writes standard newline-delimited JSON (`*.jsonl`), ledgers can be shipped directly to immutable WORM object storage (e.g., AWS S3 Object Lock, Cloudflare R2, or SIEM pipelines) for SOC 2, FINMA, and EU AI Act Art. 12 logging requirements. Note that halting an agent via a spend firewall or kill-switch prevents *new* vouchers from being signed, while already-signed unexpired vouchers remain valid until `expiry`—see [Pre-Authorization Headroom & Kill-Switch Settlement Semantics](l2-settlement.md#pre-authorization-headroom-kill-switch-settlement-semantics).

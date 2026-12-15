@@ -67,7 +67,7 @@ Amortia ships as a single Python package (`pip install amortia`), a multi-arch c
 
 ## Where to Go Next
 
-- **[Source & Spec Index](architecture/source-map.md)** & **[8-Step Wire Walkthrough](demos/wire-walkthrough.html)** — Jump straight to every spec, code module, and wire payload.
+- **[Source & Spec Index](architecture/source-map.md)** & **[Interactive Wire Walkthrough](demos/wire-walkthrough.html)** — Jump straight to every spec, code module, and wire payload.
 - **[Quickstart](getting-started/quickstart.md)** — Wrap a local MCP/A2A server, scaffold a sidecar with `amortia-proxy init`, or wire Claude Desktop / Cursor in 2 minutes.
 - **[System Architecture](architecture/overview.md)** — Understand how Amortia fits above MCP and A2A across client, proxy, and Base L2 layers.
 - **[Docker Images & Compose](deployment/docker.md)** — Production container setup, multi-stage image targets, and internal network isolation.

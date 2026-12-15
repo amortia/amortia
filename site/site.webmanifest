@@ -1,0 +1,21 @@
+{
+  "name": "Amortia",
+  "short_name": "Amortia",
+  "description": "Open-source economic, spend-firewall, and cryptographic audit layer for autonomous MCP & A2A AI agents.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070B16",
+  "theme_color": "#070B16",
+  "icons": [
+    {
+      "src": "/brand/png/apple-touch-icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/png/amortia-avatar-dark-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -177,6 +177,9 @@ sla_app = wrap_asgi_app(
 )
 ```
 
+!!! note "Syntactic SLA vs. Semantic LLM Correctness"
+    Inline `outcome` metering evaluates **deterministic transport, latency-deadline, and JSON-schema predicates** (`HTTP 200`, JSON-RPC `error == null`, `elapsed_ms <= outcome_deadline_ms`, and required top-level/result keys) in ~`0.34 µs` with zero LLM-as-a-judge overhead. It enforces **syntactic & operational SLAs**—not semantic factual truth of free-form LLM prose. Pair it with domain-specific structured schemas or downstream verification hooks when semantic validation is required.
+
 ---
 
 ## Client Spend Firewall & Urgency-Aware A2A Routing

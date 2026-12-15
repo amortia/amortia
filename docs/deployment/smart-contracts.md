@@ -73,6 +73,11 @@ forge script script/DeployBaseMainnetUSDC.s.sol \
 | `SLA_SLASH_BPS` | `2000` (20%) | Slash percentage in basis points |
 | `SLA_CHALLENGER_BOND_WEI` | `0.0002 ether` on Base Mainnet (`0` on testnet) | Refundable anti-griefing deposit required on `openSLAChallenge()` |
 
+!!! warning "Production Base Mainnet Deployment Caveats"
+    - **ERC-8004 Registry Default (`address(0)`):** `DeployBaseMainnetUSDC.s.sol` defaults `ERC8004_REGISTRY` to `address(0)` (never deploying `MockERC8004Registry` on Mainnet). While `reputationRegistry == address(0)`, `StakeSlashingAdapter` still executes full stake slashing and 50/50 burn/compensation, and skips on-chain reputation feedback calls until a canonical Base Mainnet ERC-8004 registry address is provided at deploy time.
+    - **Native ETH Stake Bonding:** `StakeSlashingAdapter.sol` currently bonds provider collateral, collects `challengerBond`, and pays slash compensation in **native Base ETH**—even when off-chain payment channels settle in Base Circle USDC via `EscrowBatchSettlement.settleBatchToken()`.
+    - **Independent Audit Gate:** Complete a third-party smart-contract security audit before custodying material user USDC on Base Mainnet.
+
 ---
 
 ## 4. Running Security & Fuzz Tests Locally

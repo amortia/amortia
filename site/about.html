@@ -6,8 +6,12 @@
   <title>About — Amortia | Origin, Research &amp; Maintainer</title>
   <meta name="description" content="About Amortia: open-source economic, spend-firewall, and Layer-2 USDC settlement infrastructure for MCP &amp; A2A agents, founded by Julius Lhamo Landes in Zurich from UZH BDLT research." />
   <link rel="canonical" href="https://amortia.cloud/about.html" />
-  <link rel="icon" type="image/png" href="brand/png/favicon-32.png" />
-  <link rel="apple-touch-icon" href="brand/png/apple-touch-icon-180.png" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="brand/svg/amortia-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="brand/png/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="brand/png/apple-touch-icon-180.png" />
+  <link rel="manifest" href="site.webmanifest" />
+  <meta name="theme-color" content="#070B16" />
   <meta property="og:site_name" content="Amortia" />
   <meta property="og:title" content="About — Amortia | Origin, Research &amp; Maintainer" />
   <meta property="og:description" content="From UZH BDLT mechanism-design research to Apache-2.0 production infrastructure for autonomous MCP &amp; A2A agent networks." />
@@ -15,6 +19,8 @@
   <meta property="og:url" content="https://amortia.cloud/about.html" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="About — Amortia | Origin, Research &amp; Maintainer" />
+  <meta name="twitter:description" content="From UZH BDLT mechanism-design research to Apache-2.0 production infrastructure for autonomous MCP &amp; A2A agent networks." />
   <meta name="twitter:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
   <script type="application/ld+json">
   {
@@ -57,9 +63,9 @@
     ]
   }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/space-grotesk-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/inter-latin.woff2" crossorigin />
+  <link rel="stylesheet" href="css/fonts.css" />
   <style>
     :root {
       --bg: #070B16;
@@ -90,6 +96,14 @@
       overflow-x: hidden;
     }
     a { color: inherit; text-decoration: none; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+    .skip-link {
+      position: absolute; left: 16px; top: -64px; z-index: 100;
+      padding: 10px 16px; border-radius: 10px;
+      background: var(--blue); color: #fff; font-weight: 600; font-size: 14px;
+      border: 2px solid var(--sky); transition: top .15s ease;
+    }
+    .skip-link:focus { top: 14px; }
 
     .bg-grid {
       position: fixed; inset: 0; pointer-events: none; z-index: -2;
@@ -138,7 +152,7 @@
       background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border-hi);
       color: var(--text); cursor: pointer; flex-shrink: 0;
     }
-    .nav-toggle:hover, .nav-toggle:focus-visible { border-color: var(--sky); outline: none; }
+    .nav-toggle:hover { border-color: var(--sky); }
     .mobile-menu { border-top: 1px solid var(--border); background: rgba(7, 11, 22, 0.98); padding: 12px 20px 18px; }
     .mobile-menu[hidden] { display: none; }
     .mobile-menu-links { display: flex; flex-direction: column; gap: 4px; max-width: 1120px; margin: 0 auto; }
@@ -344,13 +358,18 @@
     @media (max-width: 520px) {
       .grid-4 { grid-template-columns: 1fr; }
     }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="bg-aura" aria-hidden="true"></div>
 
-  <div class="nav-wrap" id="site-nav-wrap">
+  <div class="nav-wrap" id="site-nav-wrap" data-mobile-breakpoint="860">
     <nav class="nav" aria-label="Primary navigation">
       <a class="brand" href="/">
         <img src="brand/svg/amortia-mark.svg" alt="Amortia Prism Logo" width="32" height="32" />
@@ -399,7 +418,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="main-content">
     <!-- Founder & Maintainer -->
     <section>
       <div class="narrow">
@@ -537,7 +556,7 @@
       <div class="foot-top">
         <div>
           <a class="brand" href="/" style="margin-bottom:8px;">
-            <img src="brand/svg/amortia-mark.svg" alt="Amortia" />
+            <img src="brand/svg/amortia-mark.svg" alt="Amortia" width="32" height="32" />
             <span class="brand-word">Amort<span class="accent">ia</span></span>
           </a>
           <div style="font-size:13.5px;color:var(--muted);max-width:360px;">
@@ -561,23 +580,6 @@
       </div>
     </div>
   </footer>
-  <script>
-    const navWrap = document.getElementById("site-nav-wrap");
-    const navToggle = document.getElementById("nav-toggle");
-    const mobileMenu = document.getElementById("mobile-menu");
-    const iconOpen = document.getElementById("nav-icon-open");
-    const iconClose = document.getElementById("nav-icon-close");
-    function setMobileMenu(open) {
-      mobileMenu.hidden = !open;
-      navToggle.setAttribute("aria-expanded", open ? "true" : "false");
-      iconOpen.style.display = open ? "none" : "block";
-      iconClose.style.display = open ? "block" : "none";
-    }
-    navToggle.addEventListener("click", () => setMobileMenu(mobileMenu.hidden));
-    mobileMenu.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setMobileMenu(false)));
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !mobileMenu.hidden) { setMobileMenu(false); navToggle.focus(); } });
-    document.addEventListener("click", (e) => { if (!mobileMenu.hidden && !navWrap.contains(e.target)) setMobileMenu(false); });
-    window.addEventListener("resize", () => { if (window.innerWidth > 860 && !mobileMenu.hidden) setMobileMenu(false); });
-  </script>
+  <script src="js/main.js" defer></script>
 </body>
 </html>

@@ -4,11 +4,11 @@ Explore Amortia's wire protocol and source architecture directly on `amortia.clo
 
 ---
 
-## 8-Step Wire Protocol Walkthrough
+## Interactive Wire Protocol Walkthrough
 
-Step through live HTTP `402` dynamic pricing challenges, W3C `did:erc8004` resolution, EIP-712 cumulative voucher signing, retry-storm circuit breaking, multi-provider A2A urgency failover, Circle USDC analytics metering, and `settleBatch()` / `settleBatchToken()` Base L2 flushes.
+Step through three interactive end-to-end wire scenarios—**MCP Tool Call & Retry Shield (7 stages)**, **Multi-Provider A2A DID Routing & Failover (6 stages)**, and **Pay-Per-Query Base USDC Gateway (4 stages)**—inspecting exact HTTP `402` quotes, W3C `did:erc8004` resolution, EIP-712 cumulative vouchers, SHA-256 receipts, and Base L2 batch flushes.
 
-[Open 8-Step Wire Walkthrough](wire-walkthrough.html){ .md-button .md-button--primary }
+[Open Interactive Wire Walkthrough](wire-walkthrough.html){ .md-button .md-button--primary }
 
 ---
 

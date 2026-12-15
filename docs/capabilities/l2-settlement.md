@@ -14,8 +14,13 @@ For each `(client, provider, channelId)` tuple, the client signs monotonically i
 
 Because each new voucher supersedes all earlier nonces on that channel, `amortia-proxy` only needs to store and submit **one latest voucher per active client channel** when calling `POST /admin/settle`.
 
-- **Measured L2 compression:** **1,130x** gas compression (**78.8 L2 gas/call** batched across multi-channel Base Sepolia settlement).
+- **Measured L2 compression:** **1,130x** L2 execution-gas compression (**78.8 L2 gas/call** batched across multi-channel Base Sepolia settlement; L1 calldata/blob DA is accounted separately).
 - **Pull-Over-Push Accounting:** `settleBatch()` and `settleBatchToken()` never push ETH or ERC-20 transfers inside the loop. They credit `providerBalance[provider]` / `tokenProviderBalance[token][provider]` in storage, eliminating DoS/griefing vectors. Providers withdraw accrued revenue in $\mathcal{O}(1)$ gas via `claimAllRevenue()` (37,478 gas) or `claimAllTokenRevenue(token)`.
+
+### Pre-Authorization Headroom & Kill-Switch Settlement Semantics
+
+- **Final-Call Headroom Reconciliation:** Before each call, the client signs `cumulativeAuthorized = prior_metered + maxCallCost`. When `POST /admin/settle` calls `settleBatch(vouchers, actualTotals, sigs)` or `settleBatchToken(...)`, the contract requires `actualTotal <= v.cumulativeAuthorized` and debits **only `actualTotal = cumulative_metered_wei`** (the exact sum of signed post-call receipts), never the unused `maxCallCost` headroom on the final call.
+- **Kill-Switch & Revocation Window:** Triggering a client-side budget cutoff or cloud kill-switch immediately halts *new* voucher signing and blocks future proxy calls, but **any already-signed, unexpired EIP-712 voucher remains settleable on-chain until `v.expiry`** (up to its signed `cumulativeAuthorized` cap). For tight blast-radius containment in production, configure short voucher TTLs (`quote_ttl_seconds`, e.g., `60–300s`) and conservative `max_units_per_call` / `maxCallCost` ceilings.
 
 ---
 

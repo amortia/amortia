@@ -35,5 +35,10 @@ When `amortia-proxy` detects an upstream `text/event-stream` response:
 3. **Live Token Metering:** Counts streamed output tokens/events incrementally as frames pass through the proxy.
 4. **Finalization & Persistence:** Upon stream completion, calculates final `actual_cost_wei`, advances the pricing controller (`eip1559` or `amm`), updates Prometheus counters/histograms, and persists the updated `ChannelLedgerRecord` to `VoucherStore`.
 
-!!! note "Multi-Replica Kubernetes Deployments"
-    When running `replicaCount > 1` or enabling `autoscaling` in Kubernetes, configure `AMORTIA_STORAGE_URL` to a shared **PostgreSQL** instance so any replica can validate incoming client nonces and settle the full channel ledger cleanly.
+!!! warning "Multi-Replica Kubernetes Deployments (`replicaCount > 1`)"
+    In `v0.5.0`, `PostgresVoucherStore` uses atomic `ON CONFLICT (client, channel_id) DO UPDATE` persistence so rolling restarts and `POST /admin/settle` share durable channel state, while **live nonce checks and dynamic pricing controllers (`eip1559`, `amm`, `latency_pid`) run in-process inside each pod's `EconProxyState`**.
+
+    When scaling `replicaCount > 1` or enabling Kubernetes HPA today:
+    1. **Enable sticky / consistent-hash routing per channel/client** at your ingress or service mesh (e.g., Envoy `ring_hash` / NGINX `hash` on client IP or session header) so a single `(client, channel_id)` stream does not race concurrent nonces across two pods.
+    2. **Pricing state locality:** Each pod tracks its own local queue utilization / p95 latency window—which is ideal for per-pod GPU sidecars, and converges naturally under balanced ingress traffic.
+    3. **Active-active cross-pod locking:** If you require unpinned multi-writer writes to the exact same `(client, channel_id)` across replicas without sticky routing, wrap channel mutations in transactional row locking (`SELECT ... FOR UPDATE` in PostgreSQL) or run a single gateway writer per tenant shard.

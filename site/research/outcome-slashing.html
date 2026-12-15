@@ -34,9 +34,7 @@
     "image": "https://amortia.cloud/research/assets/outcome-billing-overhead-dark.png"
   }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/fonts.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
@@ -536,7 +534,7 @@
       </div>
 
       <div class="code-wrap">
-        <div class="code-bar"><span>Production CLI &mdash; Amortia v0.4.1 Outcome-Conditional SLA Metering</span></div>
+        <div class="code-bar"><span>Production CLI &mdash; Measured on Amortia v0.4.1 (Hardened in v0.5.0)</span></div>
         <pre class="code-body">amortia-proxy --target http://127.0.0.1:8000 \
   --pricing fixed --metering outcome \
   --outcome-deadline-ms 250 \
