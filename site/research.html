@@ -323,7 +323,7 @@
       </div>
       <h1>Evidence-Backed Economics for <span class="grad-text">Autonomous Agent Networks</span></h1>
       <p class="lead">
-        Every pricing controller, optimal-stopping settler, and Layer-2 settlement rail in Amortia is validated against real Base Mainnet blocks, live open-weights LLMs, historical DeFi shocks, and multi-process OS TCP stress tests. All 10 standalone HTML articles and publication-grade LaTeX PDFs are freely readable below; full reproducible benchmark harnesses live in our private <code>amortia-research</code> repository (available to academic &amp; grant reviewers on request).
+        Every pricing controller, optimal-stopping settler, and Layer-2 settlement rail in Amortia is validated against real Base Mainnet blocks, live open-weights LLMs, live NVIDIA datacenter CUDA <code>vLLM</code> GPUs, historical DeFi shocks, and multi-process OS TCP stress tests. All 11 standalone HTML articles and publication-grade LaTeX PDFs are freely readable below; full reproducible benchmark harnesses live in our private <code>amortia-research</code> repository (available to academic &amp; grant reviewers on request).
       </p>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;">
         <a class="btn btn-primary" href="docs/capabilities/dynamic-pricing/">Read Formal Equations in Docs &rarr;</a>
@@ -338,7 +338,7 @@
       <div class="sec-head">
         <div class="eyebrow">Published Technical Notes &middot; Empirical Benchmarks</div>
         <h2>Measured Results Powering Amortia</h2>
-        <p>Ten empirical benchmark studies published as standalone HTML technical notes (with KaTeX math) and downloadable LaTeX PDF papers.</p>
+        <p>Eleven empirical benchmark studies published as standalone HTML technical notes (with KaTeX math) and downloadable LaTeX PDF papers.</p>
       </div>
 
       <div class="grid-2">
@@ -541,6 +541,26 @@
             <a class="link-live link-live-pdf" href="research/papers/amortia-live-http-sidecar.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
           </div>
         </article>
+
+        <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.5);">
+          <div class="paper-top">
+            <span class="badge badge-verified">LIVE NVIDIA L4 CUDA vLLM &middot; 14B-AWQ</span>
+            <span class="badge badge-format">TN-11 &middot; PUBLISHED (HTML &amp; PDF)</span>
+          </div>
+          <h3><a href="research/live-vllm-gpu.html" style="color:inherit;">Live Datacenter GPU Validation: CUDA <code>vLLM</code> Continuous Batching &amp; AMM Capacity Sizing</a></h3>
+          <p>
+            End-to-end live NVIDIA L4 evaluation of <code>Qwen2.5-14B-Instruct-AWQ</code> behind <code>amortia-proxy</code> across 7 live policy runs and 12 concurrent SSE streams&mdash;measuring <strong>0.014%&ndash;0.034%</strong> sidecar overhead, proving &amp; live-verifying Proposition 2's AMM capacity bound (+60.6&nbsp;pp SLA, &minus;40% GPU latency), and motivating <code>v0.5.3</code>'s 60&nbsp;s LLM timeout.
+          </p>
+          <div class="stat-row">
+            <span class="stat-pill"><strong>1.61&ndash;1.89 ms</strong> (0.014%&ndash;0.034%)</span>
+            <span class="stat-pill"><strong>75.8%</strong> Priority SLA &middot; <strong>&minus;40%</strong> AMM lat</span>
+            <span class="stat-pill"><strong>506/506</strong> audit &middot; <strong>12/12</strong> SSE</span>
+          </div>
+          <div class="paper-actions">
+            <a class="link-live link-live-primary" href="research/live-vllm-gpu.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-live-vllm-gpu.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+          </div>
+        </article>
       </div>
     </div>
   </section>
@@ -566,8 +586,9 @@
 │   ├── tn07_outcome_slashing/   <span class="dim"># 800 ASGI fault calls + Foundry EVM gas</span>
 │   ├── tn08_usdc_smart_wallets/ <span class="dim"># ERC-1271/4337 scaling &amp; GasBomb DoS suite</span>
 │   ├── tn09_pricing_metering_matrix/ <span class="dim"># 6x6 pricing &amp; metering Oracle matrix</span>
-│   └── tn10_live_http_sidecar/  <span class="dim"># 3-process live TCP stress &amp; C libsecp256k1</span>
-├── <span class="dir">papers/tn01..tn10/</span>           <span class="dim"># LaTeX sources &amp; vector PDF figures</span>
+│   ├── tn10_live_http_sidecar/  <span class="dim"># 3-process live TCP stress &amp; C libsecp256k1</span>
+│   └── tn11_live_vllm_a100/     <span class="dim"># Live NVIDIA L4/A100 CUDA vLLM Colab suite</span>
+├── <span class="dir">papers/tn01..tn11/</span>           <span class="dim"># LaTeX sources &amp; vector PDF figures</span>
 └── <span class="dir">scripts/publish_note.py</span>      <span class="dim"># Tectonic PDF build + site asset sync</span></pre>
       </div>
     </div>
