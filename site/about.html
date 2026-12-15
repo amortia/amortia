@@ -130,7 +130,20 @@
     .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 500; color: var(--muted); }
     .nav-links a:hover, .nav-links a.active { color: var(--text); }
     .nav-links a.active { color: var(--sky); }
-    .nav-cta { display: flex; align-items: center; gap: 10px; }
+    .nav-cta { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .nav-cta .btn { white-space: nowrap; }
+    .nav-toggle {
+      display: none; align-items: center; justify-content: center;
+      width: 40px; height: 40px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border-hi);
+      color: var(--text); cursor: pointer; flex-shrink: 0;
+    }
+    .nav-toggle:hover, .nav-toggle:focus-visible { border-color: var(--sky); outline: none; }
+    .mobile-menu { border-top: 1px solid var(--border); background: rgba(7, 11, 22, 0.98); padding: 12px 20px 18px; }
+    .mobile-menu[hidden] { display: none; }
+    .mobile-menu-links { display: flex; flex-direction: column; gap: 4px; max-width: 1120px; margin: 0 auto; }
+    .mobile-menu-links a { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--text-2); }
+    .mobile-menu-links a:hover, .mobile-menu-links a.active { background: var(--surface); color: var(--sky); }
 
     /* Buttons */
     .btn {
@@ -320,7 +333,10 @@
     .foot-legal a { color: var(--muted); }
 
     @media (max-width: 860px) {
+      .nav { padding: 0 16px; gap: 10px; }
       .nav-links { display: none; }
+      .nav-toggle { display: inline-flex; }
+      .nav-cta .btn-primary { padding: 8px 12px; font-size: 13px; }
       .founder-card { grid-template-columns: 1fr; padding: 26px; gap: 20px; }
       .grid-2, .contact-grid { grid-template-columns: 1fr; }
       .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -334,10 +350,10 @@
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="bg-aura" aria-hidden="true"></div>
 
-  <div class="nav-wrap">
+  <div class="nav-wrap" id="site-nav-wrap">
     <nav class="nav" aria-label="Primary navigation">
       <a class="brand" href="/">
-        <img src="brand/svg/amortia-mark.svg" alt="Amortia Prism Logo" />
+        <img src="brand/svg/amortia-mark.svg" alt="Amortia Prism Logo" width="32" height="32" />
         <span class="brand-word">Amort<span class="accent">ia</span></span>
       </a>
       <div class="nav-links">
@@ -347,14 +363,27 @@
         <a href="/#pricing">Pricing</a>
         <a href="research.html">Research</a>
         <a href="docs/">Docs</a>
-        <a href="brand/brand-kit.html">Brand Kit</a>
         <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub</a>
       </div>
       <div class="nav-cta">
-        <a class="btn btn-ghost" href="docs/">Docs</a>
         <a class="btn btn-primary" href="/#book-demo">Book a Demo</a>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
+          <svg id="nav-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
+          <svg id="nav-icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="display:none;"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>
+        </button>
       </div>
     </nav>
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <div class="mobile-menu-links" role="menu">
+        <a href="/#platform" role="menuitem">Platform</a>
+        <a href="about.html" class="active" role="menuitem">About</a>
+        <a href="/#architecture" role="menuitem">Architecture</a>
+        <a href="/#pricing" role="menuitem">Pricing</a>
+        <a href="research.html" role="menuitem">Research</a>
+        <a href="docs/" role="menuitem">Docs</a>
+        <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener" role="menuitem">GitHub</a>
+      </div>
+    </div>
   </div>
 
   <header class="hero">
@@ -532,5 +561,23 @@
       </div>
     </div>
   </footer>
+  <script>
+    const navWrap = document.getElementById("site-nav-wrap");
+    const navToggle = document.getElementById("nav-toggle");
+    const mobileMenu = document.getElementById("mobile-menu");
+    const iconOpen = document.getElementById("nav-icon-open");
+    const iconClose = document.getElementById("nav-icon-close");
+    function setMobileMenu(open) {
+      mobileMenu.hidden = !open;
+      navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      iconOpen.style.display = open ? "none" : "block";
+      iconClose.style.display = open ? "block" : "none";
+    }
+    navToggle.addEventListener("click", () => setMobileMenu(mobileMenu.hidden));
+    mobileMenu.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setMobileMenu(false)));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !mobileMenu.hidden) { setMobileMenu(false); navToggle.focus(); } });
+    document.addEventListener("click", (e) => { if (!mobileMenu.hidden && !navWrap.contains(e.target)) setMobileMenu(false); });
+    window.addEventListener("resize", () => { if (window.innerWidth > 860 && !mobileMenu.hidden) setMobileMenu(false); });
+  </script>
 </body>
 </html>
