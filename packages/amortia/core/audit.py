@@ -406,11 +406,100 @@ def verify_audit_ledger(
     return _verify_record_dicts(source_str, records, identity_resolver=identity_resolver)
 
 
+def summarize_audit_ledger(
+    path: str | Path,
+    *,
+    group_by: str = "agent",
+    s3_client: Any | None = None,
+    gcs_client: Any | None = None,
+) -> dict[str, Any]:
+    """Compute a FinOps spend & token summary grouped by ``agent|model|team|user|session|cost_center|protocol``."""
+    valid_groups = ("agent", "model", "team", "user", "session", "cost_center", "protocol")
+    if group_by not in valid_groups:
+        raise ValueError(f"Unsupported group_by {group_by!r}; choose from {', '.join(valid_groups)}")
+    source_str = str(path).strip()
+    records = load_audit_records(source_str, s3_client=s3_client, gcs_client=gcs_client)
+
+    buckets: dict[str, dict[str, Any]] = {}
+    total_usd = 0.0
+    total_wei = 0
+    total_in = 0
+    total_out = 0
+    total_cached = 0
+
+    for rec in records:
+        meta = rec.get("metadata") if isinstance(rec.get("metadata"), dict) else {}
+        receipt = rec.get("receipt") if isinstance(rec.get("receipt"), dict) else {}
+        voucher = rec.get("voucher") if isinstance(rec.get("voucher"), dict) else {}
+        actual_wei = int(receipt.get("actual_cost", 0) or 0)
+        cost_usd = float(meta.get("cost_usd", 0.0) or 0.0)
+        in_tok = int(meta.get("input_tokens", 0) or 0)
+        out_tok = int(meta.get("output_tokens", 0) or 0)
+        cached_tok = int(meta.get("cached_tokens", 0) or 0)
+
+        if group_by == "agent":
+            key = str(meta.get("agent_id") or voucher.get("client") or receipt.get("client") or "unknown")
+        elif group_by == "model":
+            key = str(meta.get("model") or "unknown")
+        elif group_by == "team":
+            key = str(meta.get("team") or "unassigned")
+        elif group_by == "user":
+            key = str(meta.get("user_id") or "anonymous")
+        elif group_by == "session":
+            key = str(meta.get("session_id") or "none")
+        elif group_by == "cost_center":
+            key = str(meta.get("cost_center") or "unassigned")
+        else:
+            key = str(rec.get("protocol") or "unknown")
+
+        b = buckets.setdefault(
+            key,
+            {
+                "key": key,
+                "calls": 0,
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "cached_tokens": 0,
+                "cost_usd": 0.0,
+                "metered_wei": 0,
+            },
+        )
+        b["calls"] += 1
+        b["input_tokens"] += in_tok
+        b["output_tokens"] += out_tok
+        b["cached_tokens"] += cached_tok
+        b["cost_usd"] = round(b["cost_usd"] + cost_usd, 6)
+        b["metered_wei"] += actual_wei
+
+        total_usd += cost_usd
+        total_wei += actual_wei
+        total_in += in_tok
+        total_out += out_tok
+        total_cached += cached_tok
+
+    groups_sorted = sorted(
+        buckets.values(),
+        key=lambda x: (x["cost_usd"], x["metered_wei"], x["calls"]),
+        reverse=True,
+    )
+    return {
+        "path": source_str,
+        "group_by": group_by,
+        "total_records": len(records),
+        "total_cost_usd": round(total_usd, 6),
+        "total_metered_wei": total_wei,
+        "total_input_tokens": total_in,
+        "total_output_tokens": total_out,
+        "total_cached_tokens": total_cached,
+        "groups": groups_sorted,
+    }
+
+
 def build_cli_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="amortia-audit",
         description=(
-            "Cryptographically verify AI agent execution & payment audit ledgers "
+            "Cryptographically verify and summarize AI agent execution & payment audit ledgers "
             "(local JSONL/Parquet, rolling directories, s3://, or gs://)."
         ),
     )
@@ -430,6 +519,24 @@ def build_cli_parser() -> argparse.ArgumentParser:
         help="Optional L2 JSON-RPC URL to resolve and verify ERC-8004 DID owners on-chain",
     )
     verify_cmd.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON output")
+
+    summary_cmd = sub.add_parser(
+        "summary",
+        help="Print a FinOps spend & token breakdown grouped by agent, model, team, user, session, or cost_center.",
+    )
+    summary_cmd.add_argument(
+        "ledger",
+        type=str,
+        help="Path or URI to audit ledger (JSONL, Parquet, directory, s3://, or gs://)",
+    )
+    summary_cmd.add_argument(
+        "--by",
+        dest="group_by",
+        choices=["agent", "model", "team", "user", "session", "cost_center", "protocol"],
+        default="agent",
+        help="Grouping dimension (default: agent)",
+    )
+    summary_cmd.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON output")
     return parser
 
 
@@ -452,6 +559,26 @@ def main(argv: Sequence[str] | None = None) -> None:
             for err in report.errors:
                 print(f"  ERROR: {err}")
         sys.exit(0 if report.valid else 1)
+    if args.command == "summary":
+        summary = summarize_audit_ledger(args.ledger, group_by=args.group_by)
+        if args.as_json:
+            print(json.dumps(summary, indent=2))
+        else:
+            print(
+                f"[amortia-audit summary] by={summary['group_by']} | records={summary['total_records']} | "
+                f"total_usd=${summary['total_cost_usd']:.6f} | tokens={summary['total_input_tokens']:,} in / "
+                f"{summary['total_output_tokens']:,} out ({summary['total_cached_tokens']:,} cached)"
+            )
+            if summary["groups"]:
+                header = f"{summary['group_by'].upper():<28} {'CALLS':>6} {'IN_TOK':>10} {'OUT_TOK':>10} {'COST_USD':>12}"
+                print(header)
+                print("-" * len(header))
+                for grp in summary["groups"]:
+                    print(
+                        f"{grp['key'][:28]:<28} {grp['calls']:>6} {grp['input_tokens']:>10,} "
+                        f"{grp['output_tokens']:>10,} ${grp['cost_usd']:>11.6f}"
+                    )
+        sys.exit(0)
 
 
 if __name__ == "__main__":

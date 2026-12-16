@@ -116,6 +116,16 @@ def encode_records_parquet(records: Iterable[AuditRecord | Mapping[str, Any]]) -
             pa.field("prev_record_hash", pa.string()),
             pa.field("record_hash", pa.string()),
             pa.field("l2_tx_hash", pa.string()),
+            pa.field("agent_id", pa.string()),
+            pa.field("team", pa.string()),
+            pa.field("cost_center", pa.string()),
+            pa.field("session_id", pa.string()),
+            pa.field("user_id", pa.string()),
+            pa.field("trace_id", pa.string()),
+            pa.field("model", pa.string()),
+            pa.field("cost_usd", pa.float64()),
+            pa.field("input_tokens", pa.int64()),
+            pa.field("output_tokens", pa.int64()),
             pa.field("voucher_json", pa.string()),
             pa.field("receipt_json", pa.string()),
             pa.field("metadata_json", pa.string()),
@@ -126,6 +136,8 @@ def encode_records_parquet(records: Iterable[AuditRecord | Mapping[str, Any]]) -
         raw_voucher = row.get("voucher")
         voucher = raw_voucher if isinstance(raw_voucher, Mapping) else {}
         receipt = row.get("receipt") or {}
+        raw_meta = row.get("metadata")
+        meta = raw_meta if isinstance(raw_meta, Mapping) else {}
         actual_cost = int(receipt.get("actual_cost", 0))
         cum_auth = int(voucher.get("cumulative_authorized", 0))
         cols["index"].append(int(row["index"]))
@@ -147,11 +159,24 @@ def encode_records_parquet(records: Iterable[AuditRecord | Mapping[str, Any]]) -
         cols["prev_record_hash"].append(str(row["prev_record_hash"]))
         cols["record_hash"].append(str(row["record_hash"]))
         cols["l2_tx_hash"].append(None if row.get("l2_tx_hash") is None else str(row["l2_tx_hash"]))
+        cols["agent_id"].append(
+            str(meta["agent_id"])
+            if meta.get("agent_id") is not None
+            else (str(receipt.get("client")) if receipt.get("client") else None)
+        )
+        cols["team"].append(None if meta.get("team") is None else str(meta["team"]))
+        cols["cost_center"].append(None if meta.get("cost_center") is None else str(meta["cost_center"]))
+        cols["session_id"].append(None if meta.get("session_id") is None else str(meta["session_id"]))
+        cols["user_id"].append(None if meta.get("user_id") is None else str(meta["user_id"]))
+        cols["trace_id"].append(None if meta.get("trace_id") is None else str(meta["trace_id"]))
+        cols["model"].append(None if meta.get("model") is None else str(meta["model"]))
+        cols["cost_usd"].append(None if meta.get("cost_usd") is None else float(meta["cost_usd"]))
+        cols["input_tokens"].append(None if meta.get("input_tokens") is None else int(meta["input_tokens"]))
+        cols["output_tokens"].append(None if meta.get("output_tokens") is None else int(meta["output_tokens"]))
         cols["voucher_json"].append(
             "null" if raw_voucher is None else json.dumps(voucher, sort_keys=True, separators=(",", ":"))
         )
         cols["receipt_json"].append(json.dumps(receipt, sort_keys=True, separators=(",", ":")))
-        raw_meta = row.get("metadata")
         cols["metadata_json"].append(
             None if raw_meta is None else json.dumps(raw_meta, sort_keys=True, separators=(",", ":"))
         )

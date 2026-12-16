@@ -16,7 +16,8 @@ Pass a declarative YAML or JSON policy file via `--policy-file ./amortia.yaml` (
 | `admin_token` | `string` \| `null` | `null` | Optional bearer token (supports `${ENV_VAR}`) protecting `GET /admin/policy`, `POST /admin/policy/reload`, and `POST /admin/settle`. |
 | `admin_token_env` | `string` \| `null` | `null` | Environment variable name holding the `/admin/*` bearer token (recommended over plaintext `admin_token`). |
 | `api_keys` | `map` \| `list` | `{}` | Virtual API Key bindings mapping `amk_...`, `${ENV_VAR}`, or `sha256:<hex>` keys to unspoofable `agent_id`, `team`, `cost_center`, `priority_lane`, and optional per-key `allowed_models`. |
-| `upstreams` | `map` | `{}` | Named upstream LLM providers (`openai`, `anthropic`, `gemini`) with model glob patterns (`claude-*`, `gemini-*`, `deepseek-*`, `kimi-*`) and server-side API key injection. |
+| `upstreams` | `map` | `{}` | Named upstream LLM providers (`openai`, `anthropic`, `gemini`, `azure_openai`, `vertex_ai`, `bedrock`) with model glob patterns, automatic `fallbacks:` + circuit breakers, and server-side API key / Cloud IAM auth. |
+| `webhooks` | `list` | `[]` | Async alert destinations (Slack, PagerDuty Events v2, or HMAC-SHA256 generic HTTP) triggered on `50%` / `80%` / `100%` budget thresholds, `kill_switch`, or `shadow_would_block`. |
 | `agents` | `map` | `{}` | Per-agent spend caps, token limits, RPM limits, kill-switches, and tool/model allowlists. Include an agent named `default` to apply a baseline policy to any unlisted agent. |
 
 ---
@@ -45,13 +46,36 @@ Callers can present a Virtual API Key via `Authorization: Bearer <key>`, `x-api-
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `provider` | `"openai"` \| `"anthropic"` \| `"gemini"` | `"openai"` | Wire protocol & auth header convention (`Authorization: Bearer`, `x-api-key`, or `x-goog-api-key`). |
-| `base_url` | `string` | *(required)* | Upstream base URL. Normalized automatically via `join_upstream_url()` so trailing `/v1`, `/api/v1`, `/v1beta/openai`, or `/v1beta` never duplicate. |
+| `provider` | `"openai"` \| `"anthropic"` \| `"gemini"` \| `"azure_openai"` \| `"vertex_ai"` \| `"bedrock"` | `"openai"` | Wire protocol & auth convention (`Bearer`, `x-api-key`, `x-goog-api-key`, Azure `api-key`, GCP OAuth2 Bearer, or stdlib AWS SigV4 Converse). |
+| `base_url` | `string` | `""` | Upstream base URL (auto-computed for `vertex_ai` / `bedrock` when `region` is set; normalized via `join_upstream_url()`). |
 | `api_key_env` | `string` \| `null` | `null` | Env var holding the real upstream provider API key (injected server-side). |
 | `api_key` | `string` \| `null` | `null` | Direct key or `${ENV_VAR}` reference (prefer `api_key_env`). |
 | `models` | `list[string]` | `[]` | Model name glob patterns (e.g., `["kimi-*", "moonshot-*"]`). Longest literal prefix wins on overlap. |
 | `default` | `bool` | `false` | Fallback upstream when no model glob matches. |
 | `extra_headers` | `map[str, str]` | `{}` | Additional static headers forwarded to this upstream (e.g., OpenRouter `HTTP-Referer`). |
+| `fallback` / `fallbacks` | `string` \| `list[string]` | `[]` | Ordered failover upstream name(s) tried automatically on `429`/`5xx`/transport errors or open circuit breaker. |
+| `model_map` | `map[str, str]` | `{}` | Rewrite incoming model IDs to provider-specific IDs (e.g., `{"claude-sonnet-4": "anthropic.claude-sonnet-4-20250514-v1:0"}` or Azure deployment names). |
+| `failover_statuses` | `list[int]` | `[429, 500, 502, 503, 504, 529]` | Upstream HTTP status codes that trigger automatic failover to the next route. |
+| `circuit_breaker_threshold` | `int` | `3` | Consecutive failures before tripping the per-upstream circuit breaker. |
+| `circuit_breaker_cooldown_s` | `float` | `30.0` | Seconds to bypass a tripped upstream before allowing a half-open probe. |
+| `region` | `string` \| `null` | `null` | Cloud region for `vertex_ai` (e.g. `europe-west6`) or `bedrock` (e.g. `eu-central-2`). |
+| `project_id` | `string` \| `null` | `null` | GCP project ID for `vertex_ai` (supports `${ENV_VAR}`). |
+| `deployment` / `api_version` | `string` \| `null` | `null` | Azure OpenAI deployment name (or `model_map`) and `api-version` (default `2024-10-21`). |
+| `aws_access_key_env` / `aws_secret_key_env` / `aws_session_token_env` | `string` \| `null` | `AWS_*` | Env var names for AWS Bedrock SigV4 credentials (defaults to `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`). |
+
+---
+
+## `webhooks` Entry Schema
+
+```yaml
+webhooks:
+  - url: "${SLACK_FINOPS_WEBHOOK}"
+    format: auto                       # auto | slack | pagerduty | generic
+    events: ["budget_warning", "budget_exceeded", "kill_switch", "shadow_would_block"]
+    thresholds: [0.5, 0.8, 1.0]        # Fire at 50%, 80%, 100% of hourly/daily USD or token caps
+    cooldown_seconds: 300              # Deduplicate repeated alerts per (agent, event, threshold)
+    secret_env: AMORTIA_WEBHOOK_SECRET # Optional HMAC-SHA256 X-Amortia-Signature header
+```
 
 ---
 
@@ -70,5 +94,5 @@ Callers can present a Virtual API Key via `Authorization: Bearer <key>`, `x-api-
 | `denied_tools` | `list[string]` | `[]` | `403 BLOCK_TOOL_DENIED` (takes precedence over `allowed_tools`) |
 | `priority_lane` | `string` \| `null` | `null` | Assigns default priority lane (`economy` / `standard` / `urgent`) |
 
-!!! info "Multi-Replica Counter Synchronization"
-    When `amortia-proxy` runs with `--storage-url valkey://...` or `redis://...`, all `max_spend_usd_per_hour`, `max_spend_usd_per_day`, `max_tokens_per_hour`, and `max_calls_per_minute` counters automatically synchronize across replicas via atomic Redis/Valkey Lua sliding windows.
+!!! info "Multi-Replica Counter Synchronization (Valkey/Redis & PostgreSQL)"
+    When `amortia-proxy` runs with `--storage-url valkey://...` (or `redis://...`), all `max_spend_usd_per_hour`, `max_spend_usd_per_day`, `max_tokens_per_hour`, and `max_calls_per_minute` counters synchronize via atomic Lua sliding windows. When run with `--storage-url postgresql://...`, `LocalPolicyEngine.attach_postgres()` automatically synchronizes the exact same windows via PostgreSQL (`amortia_policy_usage` table) with zero extra Redis infrastructure.

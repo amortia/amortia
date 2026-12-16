@@ -12,9 +12,20 @@ Every route exposed by `amortia-proxy` (and `wrap_asgi_app()` / `wrap_fastmcp()`
 | `POST /v1/messages/count_tokens` | Native **Anthropic Token Counting** | Same as `/v1/messages` | Passthrough with Virtual Key & upstream secret injection |
 | `POST /v1beta/models/{model}:generateContent` | Native **Google Gemini API** (`google-genai` SDK) | `x-goog-api-key`, `?key=`, `X-Amortia-Api-Key` | Parses `usageMetadata.{promptTokenCount, candidatesTokenCount, cachedContentTokenCount, thoughtsTokenCount}` |
 | `POST /v1beta/models/{model}:streamGenerateContent` | Native **Google Gemini Streaming** (`?alt=sse` or JSON stream) | Same as `:generateContent` | Zero-buffer streaming + signed SHA-256 stream receipt |
-| `POST /v1/chat/completions` | **OpenAI-Compatible** (OpenAI, DeepSeek, Kimi/Moonshot, OpenRouter, Groq, vLLM, Ollama, LiteLLM) | `Authorization: Bearer`, `X-Amortia-Api-Key` | Auto-injects `stream_options={"include_usage": true}` on SSE; parses `cached_tokens` & `reasoning_tokens` |
+| `POST /v1/chat/completions` | **OpenAI-Compatible + Cloud IAM** (OpenAI, DeepSeek, Kimi/Moonshot, OpenRouter, Groq, vLLM, Azure OpenAI, AWS Bedrock Converse) | `Authorization: Bearer`, `X-Amortia-Api-Key` | Auto-injects `stream_options={"include_usage": true}` on SSE; automatic failover (`X-Amortia-Failover-From`), `cached_tokens` & `reasoning_tokens` |
+| `POST /v1/embeddings` | **OpenAI Embeddings** (LangChain / LlamaIndex / CrewAI RAG) | `Authorization: Bearer`, `X-Amortia-Api-Key` | Exact input-token metering (`output_tokens = 0`) for `text-embedding-3-*`, `gemini-embedding-001`, `voyage-3*` + signed audit |
+| `POST /v1/images/generations` | **OpenAI Image Generation** (`gpt-image-1`, `dall-e-3`) | `Authorization: Bearer`, `X-Amortia-Api-Key` | Policy, Virtual Keys, failover, per-image cost estimation & signed audit |
+| `POST /v1/audio/speech` | **OpenAI Text-to-Speech** (`tts-1`, `tts-1-hd`) | `Authorization: Bearer`, `X-Amortia-Api-Key` | Streams binary audio with SHA-256 binary `output_hash` + signed audit |
+| `POST /v1/audio/transcriptions` / `translations` | **OpenAI Whisper / Audio** (`whisper-1`, `gpt-4o-transcribe`) | `Authorization: Bearer`, `X-Amortia-Api-Key` | Raw `multipart/form-data` passthrough with zero extra parser dependencies |
 | `POST /v1/responses` | **OpenAI Responses API** | `Authorization: Bearer`, `X-Amortia-Api-Key` | JSON + SSE passthrough with policy & signed audit |
 | `GET /v1/models` | **OpenAI Model Listing** | `Authorization: Bearer`, `X-Amortia-Api-Key` | Normalized upstream forwarding (`join_upstream_url`) |
+
+### Attribution, Failover & Trace Headers
+
+Send optional FinOps & distributed tracing headers on any `/v1/*`, `/v1/messages`, `/v1beta/models/*`, `/mcp`, or `/a2a` request:
+
+- **Request headers:** `X-Amortia-Session-Id` (falls back to `Mcp-Session-Id`), `X-Amortia-User-Id`, `X-Amortia-Trace-Id`, and W3C `traceparent` (propagated upstream and parsed into `trace_id`).
+- **Response headers:** `X-Amortia-Agent-Id`, `X-Amortia-Upstream`, `X-Amortia-Failover-From` (when circuit-breaker or 429/5xx failover triggered), `X-Amortia-Session-Id`, `X-Amortia-User-Id`, `X-Amortia-Trace-Id`, `X-Amortia-Cost-Usd`, `X-Amortia-Output-Hash`, and `X-PAYMENT-RESPONSE`.
 
 ---
 
@@ -22,7 +33,9 @@ Every route exposed by `amortia-proxy` (and `wrap_asgi_app()` / `wrap_fastmcp()`
 
 | Method & Path | Purpose | Payment / Policy Behavior |
 |---|---|---|
-| `POST /mcp` | JSON-RPC 2.0 MCP Server Proxy | `tools/list`, `initialize`, `ping` pass through free; `tools/call` enforces `x402` EIP-712 vouchers + `amortia.yaml` tool policies + signed `X-PAYMENT-RESPONSE` receipts. |
+| `POST /mcp` | JSON-RPC 2.0 MCP Streamable HTTP (`2025-03-26`) | `tools/list`, `initialize`, `notifications/initialized` (`202 Accepted`), and `ping` pass through free with bidirectional `Mcp-Session-Id` & `MCP-Protocol-Version` headers; `tools/call` enforces `x402` vouchers + `amortia.yaml` tool policies + signed `X-PAYMENT-RESPONSE` receipts. |
+| `GET /mcp` | MCP Streamable HTTP Server-Initiated SSE | Relays stateful server-to-client SSE events (`Mcp-Session-Id`, `Last-Event-ID`, `MCP-Protocol-Version`) with zero buffering. |
+| `DELETE /mcp` | MCP Streamable HTTP Session Teardown | Forwards `DELETE /mcp` + `Mcp-Session-Id` cleanly to terminate stateful MCP sessions upstream. |
 | `POST /a2a` | JSON-RPC 2.0 A2A Specialist Proxy | `tasks/send`, `tasks/sendSubscribe`, and `message/stream` enforce `x402` pricing, SSE receipt trailers (`event: econ-receipt`), and `AuditLedger` persistence. |
 | `GET /.well-known/did.json` | W3C DID Core v1.0 Document | Publishes `did:erc8004:<chainId>:<registry>:<agentId>` bound to provider's EVM public key. |
 | `GET /.well-known/agent.json` | A2A Agent Card Proxy | Proxies upstream Agent Card and non-invasively injects live `x-econ` pricing, DID, and SLA metadata. |

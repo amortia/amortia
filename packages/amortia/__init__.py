@@ -8,7 +8,7 @@ Top-level convenience facade re-exporting the core symbols from ``amortia.core``
 
 from __future__ import annotations
 
-from amortia.core.audit import AuditLedger, verify_audit_ledger
+from amortia.core.audit import AuditLedger, summarize_audit_ledger, verify_audit_ledger
 from amortia.core.audit_sinks import (
     AuditSink,
     GCSAuditSink,
@@ -17,6 +17,7 @@ from amortia.core.audit_sinks import (
     create_audit_sink,
 )
 from amortia.core.cloud import CloudControlPlaneClient, CloudPolicyBlockedError
+from amortia.core.cloud_auth import sign_aws_sigv4
 from amortia.core.identity import build_did_document, format_agent_did, parse_agent_did
 from amortia.core.metering import (
     DEFAULT_MODEL_RATES_USD_PER_1M,
@@ -32,6 +33,7 @@ from amortia.core.policy import (
     LocalPolicyEngine,
     PolicyConfig,
     PolicyDecision,
+    UpstreamCircuitBreaker,
     UpstreamRoute,
     VirtualKeyBinding,
     join_upstream_url,
@@ -62,12 +64,13 @@ from amortia.core.storage import (
     VoucherStore,
     create_voucher_store,
 )
+from amortia.core.webhooks import WebhookAlert, WebhookConfig, WebhookDispatcher
 from amortia.proxy.app import EconProxyState, create_proxy_app
 from amortia.proxy.middleware import wrap_asgi_app, wrap_fastmcp
 from amortia.router.client import BudgetExceededError, EconomicMCPClient
 from amortia.router.router import MultiProviderA2ARouter
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 __all__ = [
     "DEFAULT_MODEL_RATES_USD_PER_1M",
@@ -104,11 +107,15 @@ __all__ = [
     "S3AuditSink",
     "SQLiteVoucherStore",
     "TieredPricingEngine",
+    "UpstreamCircuitBreaker",
     "UpstreamRoute",
     "UsageBreakdown",
     "VirtualAMMPool",
     "VirtualKeyBinding",
     "VoucherStore",
+    "WebhookAlert",
+    "WebhookConfig",
+    "WebhookDispatcher",
     "__version__",
     "build_did_document",
     "create_audit_sink",
@@ -123,6 +130,8 @@ __all__ = [
     "parse_price_tiers",
     "parse_priority_lanes",
     "parse_tool_map",
+    "sign_aws_sigv4",
+    "summarize_audit_ledger",
     "verify_audit_ledger",
     "wrap_asgi_app",
     "wrap_fastmcp",

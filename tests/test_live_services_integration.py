@@ -216,6 +216,17 @@ async def test_live_postgres_pooled_for_update_concurrent_writers() -> None:
         assert loaded is not None
         assert loaded.latest_voucher.nonce == 11
         assert loaded.cumulative_metered_wei == 11_000
+
+        # REQ-07: Real PostgreSQL 16 distributed policy counters shared across 2 stateless replicas
+        pg_aid = f"pg-live-{chan_id}"
+        pg_cfg = PolicyConfig.from_dict({"agents": {pg_aid: {"max_spend_usd_per_hour": 1.00}}})
+        pg_pol_a = LocalPolicyEngine(pg_cfg, postgres_store=store)
+        pg_pol_b = LocalPolicyEngine(pg_cfg, postgres_store=store)
+        assert pg_pol_a.counter_backend == "postgres"
+        assert pg_pol_a.authorize(pg_aid, estimated_usd=0.75).allowed is True
+        pg_pol_a.record_usage(pg_aid, actual_usd=0.75, actual_tokens=900)
+        dec_pg_b = pg_pol_b.authorize(pg_aid, estimated_usd=0.35)
+        assert dec_pg_b.allowed is False and dec_pg_b.decision == "BLOCK_HOURLY_BUDGET"
     finally:
         store.close()
 

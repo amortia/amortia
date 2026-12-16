@@ -37,11 +37,14 @@ Complete typed signatures, defaults, and docstrings generated directly from the 
       members:
         - __init__
         - attach_redis
+        - attach_postgres
         - reload_if_changed
         - resolve_api_key
         - resolve_upstream
+        - resolve_upstream_chain
         - authorize
         - record_usage
+        - evaluate_threshold_alerts
         - summary
 
 ::: amortia.core.policy.PolicyConfig
@@ -60,11 +63,31 @@ Complete typed signatures, defaults, and docstrings generated directly from the 
     options:
       heading_level: 3
 
+::: amortia.core.policy.UpstreamCircuitBreaker
+    options:
+      heading_level: 3
+
 ::: amortia.core.policy.PolicyDecision
     options:
       heading_level: 3
 
 ::: amortia.core.policy.join_upstream_url
+    options:
+      heading_level: 3
+
+::: amortia.core.webhooks.WebhookConfig
+    options:
+      heading_level: 3
+
+::: amortia.core.webhooks.WebhookAlert
+    options:
+      heading_level: 3
+
+::: amortia.core.webhooks.WebhookDispatcher
+    options:
+      heading_level: 3
+
+::: amortia.core.cloud_auth.sign_aws_sigv4
     options:
       heading_level: 3
 
@@ -133,6 +156,10 @@ Complete typed signatures, defaults, and docstrings generated directly from the 
       heading_level: 3
 
 ::: amortia.core.audit.verify_audit_ledger
+    options:
+      heading_level: 3
+
+::: amortia.core.audit.summarize_audit_ledger
     options:
       heading_level: 3
 

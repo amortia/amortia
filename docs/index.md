@@ -24,7 +24,7 @@ Production multi-agent deployments hit four structural failure modes that neithe
 
 ## Core Components
 
-Amortia ships as a single Python package (`pip install amortia`), a multi-arch container image (`ghcr.io/amortia/amortia/amortia-proxy:0.8.0`), a Helm v3 chart, and audited Solidity `0.8.26` contracts:
+Amortia ships as a single Python package (`pip install amortia`), a multi-arch container image (`ghcr.io/amortia/amortia/amortia-proxy:0.9.0`), a Helm v3 chart, and audited Solidity `0.8.26` contracts:
 
 | Component | Package / Artifact | Role |
 | :--- | :--- | :--- |
@@ -54,7 +54,7 @@ Amortia ships as a single Python package (`pip install amortia`), a multi-arch c
 === "Docker (GHCR Multi-Arch)"
 
     ```bash
-    docker pull ghcr.io/amortia/amortia/amortia-proxy:0.8.0
+    docker pull ghcr.io/amortia/amortia/amortia-proxy:0.9.0
     ```
 
 === "Helm (OCI Registry)"
@@ -62,7 +62,7 @@ Amortia ships as a single Python package (`pip install amortia`), a multi-arch c
     ```bash
     helm upgrade --install my-mcp-amortia \
       oci://ghcr.io/amortia/amortia/charts/amortia-proxy \
-      --version 0.8.0 \
+      --version 0.9.0 \
       -f charts/amortia-proxy/values-enterprise-firewall.yaml
     ```
 
@@ -74,5 +74,5 @@ Amortia ships as a single Python package (`pip install amortia`), a multi-arch c
 - **[Enterprise Rollout Guide](guides/enterprise-rollout.md)** — Roll out safely with `mode: shadow`, Valkey HPA distributed spend caps, GDPR `--audit-hash-only` S3/GCS WORM vaults, and Traefik/NGINX `/authz`.
 - **[LangGraph, CrewAI, FastMCP & IDE Integrations](guides/framework-integrations.md)** — Copy-paste 1-line recipes for popular agent frameworks.
 - **[`amortia.yaml` Schema](reference/amortia-yaml.md)** · **[Python API Reference](reference/python-api.md)** · **[HTTP Headers & Error Codes](reference/error-codes.md)** — Auto-generated typed API docs, YAML schema, and troubleshooting lookup.
-- **[Quickstart (60s)](getting-started/quickstart.md)** & **[Changelog](getting-started/changelog.md)** — Scaffold a sidecar with `amortia-proxy init` or track `v0.4` → `v0.8.0` releases.
+- **[Quickstart (60s)](getting-started/quickstart.md)** & **[Changelog](getting-started/changelog.md)** — Scaffold a sidecar with `amortia-proxy init` or track `v0.4` → `v0.9.0` releases.
 - **[Research (12 Technical Notes)](research/index.md)** & **[Interactive Wire Walkthrough](demos/wire-walkthrough.html)** — Empirical benchmarks, papers, and interactive wire payload explorer.

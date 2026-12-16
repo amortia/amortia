@@ -68,6 +68,38 @@ DEFAULT_MODEL_RATES_USD_PER_1M: dict[str, tuple[float, float]] = {
     "grok-3-mini": (0.30, 0.50),
     "grok-3": (3.00, 15.00),
     "llama-3.3-70b": (0.40, 0.80),
+    # Embeddings (input tokens billed; output = 0)
+    "text-embedding-3-small": (0.02, 0.0),
+    "text-embedding-3-large": (0.13, 0.0),
+    "text-embedding-ada-002": (0.10, 0.0),
+    "gemini-embedding-001": (0.15, 0.0),
+    "voyage-3-large": (0.18, 0.0),
+    "voyage-3-lite": (0.02, 0.0),
+    "voyage-3": (0.06, 0.0),
+    "nomic-embed-text": (0.01, 0.0),
+    "bge-": (0.01, 0.0),
+    # Audio & Image token-billed models
+    "gpt-image-1": (5.00, 40.00),
+    "gpt-4o-transcribe": (2.50, 10.00),
+    "gpt-4o-mini-transcribe": (1.25, 5.00),
+    "gpt-4o-mini-tts": (0.60, 12.00),
+}
+
+# Reference unit pricing for media endpoints when token usage is absent
+DEFAULT_IMAGE_RATES_USD: dict[str, float] = {
+    "gpt-image-1": 0.04,
+    "dall-e-3": 0.04,
+    "dall-e-2": 0.02,
+}
+DEFAULT_TTS_USD_PER_1M_CHARS: dict[str, float] = {
+    "tts-1-hd": 30.0,
+    "tts-1": 15.0,
+    "gpt-4o-mini-tts": 15.0,
+}
+DEFAULT_STT_USD_PER_MIN: dict[str, float] = {
+    "whisper-1": 0.006,
+    "gpt-4o-transcribe": 0.006,
+    "gpt-4o-mini-transcribe": 0.003,
 }
 
 
@@ -333,6 +365,15 @@ def extract_usage(
                     in_tok = max(0, int(blk[k]))
                     explicit = True
                     break
+        # OpenAI /v1/embeddings returns prompt_tokens + total_tokens (with no completion_tokens -> 0 output)
+        if (
+            in_tok is not None
+            and out_tok is None
+            and "total_tokens" in blk
+            and blk["total_tokens"] is not None
+            and int(blk["total_tokens"]) == in_tok
+        ):
+            out_tok = 0
 
         for k in ("cached_tokens", "cache_read_input_tokens", "prompt_cache_hit_tokens", "cachedContentTokenCount"):
             if k in blk and blk[k] is not None:

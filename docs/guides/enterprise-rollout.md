@@ -1,6 +1,6 @@
 # Enterprise Rollout: Shadow Mode, WORM Audit, Valkey HPA & `/authz`
 
-Production engineering teams rarely turn on a blocking spend firewall on Day 1. This guide covers the four enterprise controls built into Amortia `v0.8.0` for zero-downtime, multi-replica, compliance-ready rollouts.
+Production engineering teams rarely turn on a blocking spend firewall on Day 1. This guide covers the enterprise controls built into Amortia `v0.9.0` for zero-downtime, multi-replica, compliance-ready rollouts — including shadow mode, Valkey/PostgreSQL distributed spend budgets, Slack/PagerDuty threshold webhooks, regional Cloud IAM failover, and DuckDB/FinOps chargeback auditing.
 
 ---
 
@@ -30,9 +30,9 @@ When you are confident in your thresholds, change `mode: shadow` to `mode: enfor
 
 ---
 
-## 2. Multi-Replica Kubernetes HPA Spend Budgets (Valkey / Redis Lua)
+## 2. Multi-Replica Kubernetes HPA Spend Budgets (Valkey / Redis or PostgreSQL)
 
-In single-pod deployments, `amortia.yaml` spend counters live in memory. When you pass `--storage-url valkey://...` (or `redis://...`), Amortia automatically attaches **atomic Valkey/Redis Lua sliding-window counters** to `LocalPolicyEngine`:
+In single-pod deployments, `amortia.yaml` spend counters live in memory. When you pass `--storage-url valkey://...` (or `redis://...`), Amortia automatically attaches **atomic Valkey/Redis Lua sliding-window counters** to `LocalPolicyEngine`. If your cluster already runs PostgreSQL and you prefer zero Redis infrastructure, passing `--storage-url postgresql://...` automatically attaches **PostgreSQL distributed policy counters** (`amortia_policy_usage` table):
 
 ```bash
 amortia-proxy \
@@ -122,3 +122,52 @@ Already running an enterprise ingress or API gateway? Keep your existing upstrea
 ## 5. Locking Down `/admin/*` Endpoints
 
 Set `AMORTIA_ADMIN_TOKEN` (CLI `--admin-token` or `admin_token_env` in `amortia.yaml`) in all non-local environments. Without a valid `Authorization: Bearer <token>` or `X-Amortia-Admin-Token: <token>`, `GET /admin/policy`, `POST /admin/policy/reload`, and `POST /admin/settle` return `401 Unauthorized`.
+
+---
+
+## 6. Budget Threshold Webhooks, Regional Cloud IAM Failover & FinOps CLI
+
+Configure proactive Slack / PagerDuty alerts (`50%`, `80%`, `100%`) and automatic failover across regional Swiss/EU cloud IAM endpoints (`azure_openai`, `vertex_ai` in `europe-west6`, `bedrock` in `eu-central-2`) directly in `amortia.yaml`:
+
+```yaml title="amortia.yaml"
+webhooks:
+  - url: "${SLACK_FINOPS_WEBHOOK}"
+    format: auto
+    thresholds: [0.5, 0.8, 1.0]
+    cooldown_seconds: 300
+
+upstreams:
+  azure_ch:
+    provider: azure_openai
+    base_url: "https://my-bank-ch.openai.azure.com"
+    api_key_env: AZURE_OPENAI_API_KEY
+    deployment: gpt-4o-ch
+    models: ["gpt-4o*"]
+    fallbacks: ["bedrock_zh"]
+    circuit_breaker_threshold: 3
+    circuit_breaker_cooldown_s: 30
+
+  bedrock_zh:
+    provider: bedrock
+    region: eu-central-2
+    model_map:
+      gpt-4o: "anthropic.claude-sonnet-4-20250514-v1:0"
+
+  vertex_zh:
+    provider: vertex_ai
+    region: europe-west6
+    project_id: "${GCP_PROJECT_ID}"
+    models: ["gemini-*"]
+```
+
+Generate instant FinOps chargeback breakdowns from any JSONL, Parquet, or S3 WORM ledger via the CLI (or query flat Parquet columns directly in DuckDB / Snowflake / BigQuery):
+
+```bash
+# Instant FinOps breakdown by cost center, team, user, session, or model
+amortia-audit summary audit.parquet --by cost_center
+amortia-audit summary audit.parquet --by user --json
+
+# Or query flat Parquet chargeback columns directly with DuckDB
+duckdb -c "SELECT team, cost_center, user_id, session_id, ROUND(SUM(cost_usd), 4) AS usd
+           FROM 'audit.parquet' GROUP BY 1, 2, 3, 4 ORDER BY usd DESC;"
+```

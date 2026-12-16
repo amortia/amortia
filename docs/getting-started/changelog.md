@@ -4,6 +4,16 @@ All open-source releases of `amortia` on [PyPI](https://pypi.org/project/amortia
 
 ---
 
+## `v0.9.0` — Enterprise Cloud IAM, Failover, Webhooks, MCP `2025-03-26` & Multi-Modal RAG Gateway
+
+- **OpenAI Multi-Modal & RAG Endpoints (REQ-01):** Added native `POST /v1/embeddings`, `POST /v1/images/generations`, `POST /v1/audio/speech`, `POST /v1/audio/transcriptions`, and `POST /v1/audio/translations` passthrough with embedding/media pricing (`text-embedding-3-*`, `gemini-embedding-001`, `voyage-3*`, `gpt-image-1`, `dall-e-3`, `tts-1*`, `whisper-1`), Virtual Keys, policy/shadow mode, binary audio SHA-256 hashing, and signed `AuditLedger` receipts.
+- **Full MCP Streamable HTTP `2025-03-26` (REQ-02):** Bidirectional `Mcp-Session-Id`, `MCP-Protocol-Version`, `Last-Event-ID`, and `traceparent` forwarding across `POST /mcp`, `202 Accepted` empty-body notification support, plus new `GET /mcp` server-initiated SSE stream relay and `DELETE /mcp` session teardown.
+- **Budget Threshold & Kill-Switch Webhooks (REQ-03):** Added async `webhooks:` engine (`WebhookDispatcher`) in `amortia.yaml` supporting Slack Block Kit, PagerDuty Events v2, and generic JSON HTTP (with HMAC-SHA256 `X-Amortia-Signature` and cooldown deduplication) for `50%` / `80%` / `100%` budget thresholds, `kill_switch`, and `shadow_would_block` alerts.
+- **Per-Session / Per-Tenant & W3C `traceparent` Chargeback Attribution (REQ-04):** Extract and forward `X-Amortia-Session-Id` (or `Mcp-Session-Id`), `X-Amortia-User-Id`, and `X-Amortia-Trace-Id` (or W3C `traceparent`), persisted as 10 first-class flat Parquet analytics columns (`agent_id`, `team`, `cost_center`, `session_id`, `user_id`, `trace_id`, `model`, `cost_usd`, `input_tokens`, `output_tokens`).
+- **Automatic Multi-Upstream Failover & Circuit Breaker (REQ-05):** Declarative `fallback:` / `fallbacks:`, `model_map:`, `failover_statuses`, and per-upstream `UpstreamCircuitBreaker` (`circuit_breaker_threshold`, `circuit_breaker_cooldown_s`) across OpenAI, Anthropic, Gemini, and Cloud IAM routes, stamping `X-Amortia-Failover-From`.
+- **Zero-Dependency Enterprise Cloud IAM Upstreams (REQ-06):** Added native `azure_openai`, `vertex_ai` (e.g., `europe-west6` Zurich), and `bedrock` (`eu-central-2` Zurich via stdlib-only AWS4-HMAC-SHA256 SigV4 + OpenAI ↔ Bedrock Converse translation).
+- **FinOps CLI & PostgreSQL Distributed Policy Counters (REQ-07):** Added `amortia-audit summary <ledger> --by agent|model|team|user|session|cost_center|protocol [--json]` and `LocalPolicyEngine.attach_postgres()` so `--storage-url postgresql://...` shares rolling policy budgets across all Kubernetes HPA replicas without requiring Redis/Valkey.
+
 ## `v0.8.0` — Universal Multi-Provider Enterprise Gateway
 
 - **Native Anthropic & Gemini Gateways:** Added `POST /v1/messages` (JSON + SSE + `/v1/messages/count_tokens`) for Claude Code & Anthropic SDKs, and `POST /v1beta/models/{model}:generateContent` / `:streamGenerateContent` for Google Gemini (`google-genai`).
