@@ -24,24 +24,62 @@ from typing import Any
 from amortia.core.schemas import MeteringMode
 
 # Default reference LLM upstream pricing table: model_prefix -> (input_usd_per_1M, output_usd_per_1M)
+# Supports longest-prefix matching (e.g. "claude-sonnet-4-5-20260101" -> "claude-sonnet-4").
+# Cached input tokens are automatically discounted (default 0.25x input rate).
 DEFAULT_MODEL_RATES_USD_PER_1M: dict[str, tuple[float, float]] = {
+    # OpenAI (Chat Completions, Responses & Reasoning)
     "gpt-4o-mini": (0.15, 0.60),
     "gpt-4o": (2.50, 10.00),
-    "claude-3-5-sonnet": (3.00, 15.00),
+    "gpt-4.1-nano": (0.10, 0.40),
+    "gpt-4.1-mini": (0.40, 1.60),
+    "gpt-4.1": (2.00, 8.00),
+    "gpt-5-mini": (0.25, 2.00),
+    "gpt-5": (1.25, 10.00),
+    "o3-mini": (1.10, 4.40),
+    "o3": (2.00, 8.00),
+    "o4-mini": (1.10, 4.40),
+    # Anthropic Claude (3.5 / 3.7 / 4.x)
     "claude-3-5-haiku": (0.80, 4.00),
+    "claude-3-5-sonnet": (3.00, 15.00),
+    "claude-3-7-sonnet": (3.00, 15.00),
+    "claude-haiku-4": (0.80, 4.00),
+    "claude-sonnet-4": (3.00, 15.00),
+    "claude-opus-4": (15.00, 75.00),
+    # Google Gemini (2.0 / 2.5 / 3.x)
+    "gemini-2.0-flash": (0.10, 0.40),
+    "gemini-2.5-flash-lite": (0.10, 0.40),
     "gemini-2.5-flash": (0.15, 0.60),
     "gemini-2.5-pro": (1.25, 10.00),
+    "gemini-3-flash": (0.25, 1.50),
+    "gemini-3-pro": (2.00, 12.00),
+    # DeepSeek (V3 / R1)
+    "deepseek-chat": (0.27, 1.10),
+    "deepseek-v3": (0.27, 1.10),
+    "deepseek-reasoner": (0.55, 2.19),
+    "deepseek-r1": (0.55, 2.19),
+    # Moonshot / Kimi
+    "kimi-k2": (0.60, 2.50),
+    "kimi-k2.5": (0.60, 2.50),
+    "kimi-k3": (0.80, 3.00),
+    "moonshot-v1": (0.60, 2.00),
+    # Qwen / xAI / Meta open weights
+    "qwen3": (0.30, 1.20),
+    "qwen2.5": (0.20, 0.60),
+    "grok-3-mini": (0.30, 0.50),
+    "grok-3": (3.00, 15.00),
+    "llama-3.3-70b": (0.40, 0.80),
 }
 
 
 @dataclass(frozen=True)
 class UsageBreakdown:
-    """Normalized token/call usage extracted from an MCP or A2A request/response pair."""
+    """Normalized token/call usage extracted from an MCP, A2A, OpenAI, Anthropic, or Gemini call."""
 
     input_tokens: int
     output_tokens: int
     cached_tokens: int = 0
     explicit_usage: bool = False
+    reasoning_tokens: int = 0
 
 
 @dataclass(frozen=True)
@@ -193,7 +231,9 @@ def extract_upstream_cost_wei(
                     break
         if matched is not None:
             in_rate, out_rate = matched
-            usd = (usage.input_tokens * in_rate + usage.output_tokens * out_rate) / 1_000_000.0
+            uncached_in = max(0, usage.input_tokens - usage.cached_tokens)
+            effective_in_tokens = uncached_in + usage.cached_tokens * 0.25
+            usd = (effective_in_tokens * in_rate + usage.output_tokens * out_rate) / 1_000_000.0
             return max(0, round(usd * usd_to_wei_rate))
 
     return None
@@ -245,27 +285,32 @@ def extract_usage(
     *,
     estimate_if_missing: bool = False,
 ) -> UsageBreakdown:
-    """Extract normalized ``(input_tokens, output_tokens, cached_tokens)`` from MCP/A2A payloads.
+    """Extract normalized ``(input_tokens, output_tokens, cached_tokens, reasoning_tokens)`` across providers.
 
     Supports MCP (``result.meta``, ``result.usage``), A2A (``result.metadata``),
-    OpenAI (``prompt_tokens``, ``completion_tokens``, ``prompt_tokens_details.cached_tokens``),
-    and Anthropic (``input_tokens``, ``output_tokens``, ``cache_read_input_tokens``) formats.
+    OpenAI Chat/Responses (``prompt_tokens``, ``completion_tokens``, ``prompt_tokens_details.cached_tokens``,
+    ``completion_tokens_details.reasoning_tokens``), DeepSeek (``prompt_cache_hit_tokens``),
+    Anthropic (``input_tokens``, ``output_tokens``, ``cache_read_input_tokens``, ``cache_creation_input_tokens``),
+    and Google Gemini (``usageMetadata.promptTokenCount``, ``candidatesTokenCount``,
+    ``cachedContentTokenCount``, ``thoughtsTokenCount``).
     """
     resp = resp_json or {}
     result = resp.get("result")
     candidate_blocks: list[dict[str, Any]] = []
     if isinstance(result, dict):
-        for key in ("usage", "meta", "metadata"):
+        for key in ("usage", "meta", "metadata", "usageMetadata"):
             blk = result.get(key)
             if isinstance(blk, dict):
                 candidate_blocks.append(blk)
-    top_usage = resp.get("usage")
-    if isinstance(top_usage, dict):
-        candidate_blocks.append(top_usage)
+    for top_key in ("usage", "usageMetadata"):
+        top_blk = resp.get(top_key)
+        if isinstance(top_blk, dict):
+            candidate_blocks.append(top_blk)
 
     in_tok: int | None = None
     out_tok: int | None = None
     cached_tok: int = 0
+    reasoning_tok: int = 0
     explicit = False
 
     for blk in candidate_blocks:
@@ -275,18 +320,33 @@ def extract_usage(
                     out_tok = max(0, int(blk[k]))
                     explicit = True
                     break
+            if out_tok is None and "candidatesTokenCount" in blk and blk["candidatesTokenCount"] is not None:
+                cand_tok = max(0, int(blk["candidatesTokenCount"]))
+                thoughts_tok = max(0, int(blk.get("thoughtsTokenCount") or 0))
+                # Gemini bills thoughtsTokenCount as output tokens separately from candidatesTokenCount
+                out_tok = cand_tok + thoughts_tok
+                reasoning_tok = max(reasoning_tok, thoughts_tok)
+                explicit = True
         if in_tok is None:
-            for k in ("input_tokens", "prompt_tokens"):
+            for k in ("input_tokens", "prompt_tokens", "promptTokenCount"):
                 if k in blk and blk[k] is not None:
                     in_tok = max(0, int(blk[k]))
                     explicit = True
                     break
-        for k in ("cached_tokens", "cache_read_input_tokens"):
+
+        for k in ("cached_tokens", "cache_read_input_tokens", "prompt_cache_hit_tokens", "cachedContentTokenCount"):
             if k in blk and blk[k] is not None:
                 cached_tok = max(cached_tok, int(blk[k]))
-        details = blk.get("prompt_tokens_details")
-        if isinstance(details, dict) and details.get("cached_tokens") is not None:
-            cached_tok = max(cached_tok, int(details["cached_tokens"]))
+        for details_key in ("prompt_tokens_details", "input_tokens_details"):
+            details = blk.get(details_key)
+            if isinstance(details, dict) and details.get("cached_tokens") is not None:
+                cached_tok = max(cached_tok, int(details["cached_tokens"]))
+        for out_details_key in ("completion_tokens_details", "output_tokens_details"):
+            out_details = blk.get(out_details_key)
+            if isinstance(out_details, dict) and out_details.get("reasoning_tokens") is not None:
+                reasoning_tok = max(reasoning_tok, int(out_details["reasoning_tokens"]))
+        if blk.get("thoughtsTokenCount") is not None:
+            reasoning_tok = max(reasoning_tok, int(blk["thoughtsTokenCount"]))
 
     if estimate_if_missing:
         if in_tok is None:
@@ -306,6 +366,7 @@ def extract_usage(
         output_tokens=out_tok,
         cached_tokens=cached_tok,
         explicit_usage=explicit,
+        reasoning_tokens=reasoning_tok,
     )
 
 

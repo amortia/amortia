@@ -32,6 +32,9 @@ from amortia.core.policy import (
     LocalPolicyEngine,
     PolicyConfig,
     PolicyDecision,
+    UpstreamRoute,
+    VirtualKeyBinding,
+    join_upstream_url,
     load_policy_file,
 )
 from amortia.core.pricing import (
@@ -64,7 +67,7 @@ from amortia.proxy.middleware import wrap_asgi_app, wrap_fastmcp
 from amortia.router.client import BudgetExceededError, EconomicMCPClient
 from amortia.router.router import MultiProviderA2ARouter
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 __all__ = [
     "DEFAULT_MODEL_RATES_USD_PER_1M",
@@ -101,8 +104,10 @@ __all__ = [
     "S3AuditSink",
     "SQLiteVoucherStore",
     "TieredPricingEngine",
+    "UpstreamRoute",
     "UsageBreakdown",
     "VirtualAMMPool",
+    "VirtualKeyBinding",
     "VoucherStore",
     "__version__",
     "build_did_document",
@@ -112,6 +117,7 @@ __all__ = [
     "evaluate_outcome",
     "extract_upstream_cost_wei",
     "format_agent_did",
+    "join_upstream_url",
     "load_policy_file",
     "parse_agent_did",
     "parse_price_tiers",

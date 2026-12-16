@@ -22,6 +22,7 @@ from eth_account import Account
 from fastapi import FastAPI
 
 from amortia.core.audit import AuditLedger, verify_audit_ledger
+from amortia.core.policy import LocalPolicyEngine, PolicyConfig
 from amortia.core.schemas import CumulativeVoucher
 from amortia.core.storage import (
     ChannelConflictError,
@@ -164,6 +165,19 @@ async def test_live_valkey_uint256_lua_cas_and_ttl_leased_shared_amm() -> None:
             assert (await cb.post("/mcp", json=payload, headers={"X-PAYMENT": encode_payment_header(va)})).status_code == 402
             vb = _voucher(channel_id=live_ch, nonce=2, cumulative_authorized=50_000, max_call_cost=5_000)
             assert (await cb.post("/mcp", json=payload, headers={"X-PAYMENT": encode_payment_header(vb)})).status_code == 200
+
+        # 4. Real Valkey Lua distributed policy spend counters shared across 2 stateless replicas
+        pol_cfg = PolicyConfig.from_dict(
+            {"agents": {"shared-agent": {"max_spend_usd_per_hour": 1.00, "max_calls_per_minute": 3}}}
+        )
+        pol_a = LocalPolicyEngine(pol_cfg, redis_client=store._client, redis_key_prefix=prefix)
+        pol_b = LocalPolicyEngine(pol_cfg, redis_client=store._client, redis_key_prefix=prefix)
+        assert pol_a.authorize("shared-agent", estimated_usd=0.70).allowed is True
+        pol_a.record_usage("shared-agent", actual_usd=0.70, actual_tokens=1500)
+        # Pod B immediately sees Pod A's $0.70 spend in real Valkey and blocks a $0.40 call!
+        dec_b = pol_b.authorize("shared-agent", estimated_usd=0.40)
+        assert dec_b.allowed is False and dec_b.decision == "BLOCK_HOURLY_BUDGET"
+        assert dec_b.remaining_hour_usd == pytest.approx(0.30, abs=1e-3)
     finally:
         store.close()
 

@@ -118,11 +118,13 @@ def encode_records_parquet(records: Iterable[AuditRecord | Mapping[str, Any]]) -
             pa.field("l2_tx_hash", pa.string()),
             pa.field("voucher_json", pa.string()),
             pa.field("receipt_json", pa.string()),
+            pa.field("metadata_json", pa.string()),
         ]
     )
     cols: dict[str, list[Any]] = {field.name: [] for field in schema}
     for row in rows:
-        voucher = row.get("voucher") or {}
+        raw_voucher = row.get("voucher")
+        voucher = raw_voucher if isinstance(raw_voucher, Mapping) else {}
         receipt = row.get("receipt") or {}
         actual_cost = int(receipt.get("actual_cost", 0))
         cum_auth = int(voucher.get("cumulative_authorized", 0))
@@ -135,8 +137,8 @@ def encode_records_parquet(records: Iterable[AuditRecord | Mapping[str, Any]]) -
         cols["settlement_contract"].append(str(row["settlement_contract"]))
         cols["task_hash"].append(str(row["task_hash"]))
         cols["output_hash"].append(str(row["output_hash"]))
-        cols["client"].append(str(voucher.get("client", "")))
-        cols["provider"].append(str(voucher.get("provider", "")))
+        cols["client"].append(str(voucher.get("client") or receipt.get("client") or ""))
+        cols["provider"].append(str(voucher.get("provider") or receipt.get("provider") or ""))
         cols["channel_id"].append(int(voucher.get("channel_id", 0)))
         cols["nonce"].append(int(voucher.get("nonce", 0)))
         cols["actual_cost_wei"].append(str(actual_cost))
@@ -145,8 +147,14 @@ def encode_records_parquet(records: Iterable[AuditRecord | Mapping[str, Any]]) -
         cols["prev_record_hash"].append(str(row["prev_record_hash"]))
         cols["record_hash"].append(str(row["record_hash"]))
         cols["l2_tx_hash"].append(None if row.get("l2_tx_hash") is None else str(row["l2_tx_hash"]))
-        cols["voucher_json"].append(json.dumps(voucher, sort_keys=True, separators=(",", ":")))
+        cols["voucher_json"].append(
+            "null" if raw_voucher is None else json.dumps(voucher, sort_keys=True, separators=(",", ":"))
+        )
         cols["receipt_json"].append(json.dumps(receipt, sort_keys=True, separators=(",", ":")))
+        raw_meta = row.get("metadata")
+        cols["metadata_json"].append(
+            None if raw_meta is None else json.dumps(raw_meta, sort_keys=True, separators=(",", ":"))
+        )
 
     table = pa.Table.from_pydict(cols, schema=schema)
     buf = io.BytesIO()
@@ -161,24 +169,27 @@ def decode_records_parquet(payload: bytes) -> list[dict[str, Any]]:
     py_rows = table.to_pylist()
     out: list[dict[str, Any]] = []
     for row in py_rows:
-        out.append(
-            {
-                "index": int(row["index"]),
-                "recorded_at": int(row["recorded_at"]),
-                "protocol": str(row["protocol"]),
-                "endpoint": str(row["endpoint"]),
-                "agent_did": row["agent_did"],
-                "chain_id": int(row["chain_id"]),
-                "settlement_contract": str(row["settlement_contract"]),
-                "task_hash": str(row["task_hash"]),
-                "output_hash": str(row["output_hash"]),
-                "voucher": json.loads(row["voucher_json"]),
-                "receipt": json.loads(row["receipt_json"]),
-                "prev_record_hash": str(row["prev_record_hash"]),
-                "record_hash": str(row["record_hash"]),
-                "l2_tx_hash": row["l2_tx_hash"],
-            }
-        )
+        rec: dict[str, Any] = {
+            "index": int(row["index"]),
+            "recorded_at": int(row["recorded_at"]),
+            "protocol": str(row["protocol"]),
+            "endpoint": str(row["endpoint"]),
+            "agent_did": row["agent_did"],
+            "chain_id": int(row["chain_id"]),
+            "settlement_contract": str(row["settlement_contract"]),
+            "task_hash": str(row["task_hash"]),
+            "output_hash": str(row["output_hash"]),
+            "voucher": json.loads(row["voucher_json"]),
+            "receipt": json.loads(row["receipt_json"]),
+            "prev_record_hash": str(row["prev_record_hash"]),
+            "record_hash": str(row["record_hash"]),
+            "l2_tx_hash": row["l2_tx_hash"],
+        }
+        if "metadata_json" in row:
+            rec["metadata"] = (
+                None if row["metadata_json"] is None else json.loads(row["metadata_json"])
+            )
+        out.append(rec)
     return out
 
 

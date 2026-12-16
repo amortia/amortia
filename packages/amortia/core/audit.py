@@ -47,22 +47,23 @@ GENESIS_RECORD_HASH = "0x" + "0" * 64
 
 @dataclass(frozen=True)
 class AuditRecord:
-    """Single hash-chained audit entry binding task, DID, signed voucher, receipt, and L2 tx."""
+    """Single hash-chained audit entry binding task, DID, optional voucher, signed receipt, and L2 tx."""
 
     index: int
     recorded_at: int
-    protocol: str  # "mcp" | "a2a"
+    protocol: str  # "mcp" | "a2a" | "openai" | "anthropic" | "gemini"
     endpoint: str
     agent_did: str | None
     chain_id: int
     settlement_contract: str
     task_hash: str
     output_hash: str
-    voucher: dict[str, Any]
+    voucher: dict[str, Any] | None
     receipt: dict[str, Any]
     prev_record_hash: str
     record_hash: str
     l2_tx_hash: str | None = None
+    metadata: dict[str, Any] | None = None
 
 
 @dataclass
@@ -147,10 +148,12 @@ class AuditLedger:
         settlement_contract: str,
         request_payload: dict[str, Any],
         response_payload: dict[str, Any],
-        voucher: CumulativeVoucher,
+        voucher: CumulativeVoucher | None,
         receipt: MeteredReceipt,
         l2_tx_hash: str | None = None,
         output_hash_override: str | None = None,
+        task_hash_override: str | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> AuditRecord:
         with self._lock:
             body: dict[str, Any] = {
@@ -161,16 +164,21 @@ class AuditLedger:
                 "agent_did": agent_did,
                 "chain_id": int(chain_id),
                 "settlement_contract": Web3.to_checksum_address(settlement_contract),
-                "task_hash": compute_canonical_json_hash(request_payload),
+                "task_hash": (
+                    task_hash_override
+                    if task_hash_override is not None
+                    else compute_canonical_json_hash(request_payload)
+                ),
                 "output_hash": (
                     output_hash_override
                     if output_hash_override is not None
                     else compute_canonical_json_hash(response_payload)
                 ),
-                "voucher": asdict(voucher),
+                "voucher": asdict(voucher) if voucher is not None else None,
                 "receipt": asdict(receipt),
                 "prev_record_hash": self._last_hash,
                 "l2_tx_hash": l2_tx_hash,
+                "metadata": metadata,
             }
             record_hash = _compute_record_hash(body)
             record = AuditRecord(**body, record_hash=record_hash)
@@ -249,24 +257,27 @@ def _verify_record_dicts(
             )
         prev_hash = str(stored_hash)
 
-        # 1. Verify EIP-712 client voucher signature
-        try:
-            voucher = CumulativeVoucher(**data["voucher"])
-            chain_id = int(data["chain_id"])
-            settlement_contract = Web3.to_checksum_address(data["settlement_contract"])
-            voucher_signer = Web3.to_checksum_address(
-                recover_voucher_signer(voucher, chain_id, settlement_contract)
-            )
-            voucher_client = Web3.to_checksum_address(voucher.client)
-            if voucher_signer != voucher_client:
-                errors.append(
-                    f"Line {line_no}: voucher signer {voucher_signer} != voucher.client {voucher_client}"
+        # 1. Verify optional EIP-712 client voucher signature (present in x402 mode; None in zero-crypto policy mode)
+        voucher: CumulativeVoucher | None = None
+        chain_id = int(data["chain_id"])
+        raw_voucher = data.get("voucher")
+        if raw_voucher is not None:
+            try:
+                voucher = CumulativeVoucher(**raw_voucher)
+                settlement_contract = Web3.to_checksum_address(data["settlement_contract"])
+                voucher_signer = Web3.to_checksum_address(
+                    recover_voucher_signer(voucher, chain_id, settlement_contract)
                 )
-            else:
-                verified_vouchers += 1
-        except Exception as exc:  # noqa: BLE001
-            errors.append(f"Line {line_no}: voucher verification failed ({exc})")
-            continue
+                voucher_client = Web3.to_checksum_address(voucher.client)
+                if voucher_signer != voucher_client:
+                    errors.append(
+                        f"Line {line_no}: voucher signer {voucher_signer} != voucher.client {voucher_client}"
+                    )
+                else:
+                    verified_vouchers += 1
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"Line {line_no}: voucher verification failed ({exc})")
+                continue
 
         # 2. Verify EIP-191 provider receipt signature, output_hash binding, and non-overcharge
         try:
@@ -274,9 +285,9 @@ def _verify_record_dicts(
             verify_metered_receipt(
                 receipt,
                 response_json=None,
-                expected_provider=voucher.provider,
-                expected_client=voucher.client,
-                max_call_cost=voucher.max_call_cost,
+                expected_provider=voucher.provider if voucher is not None else receipt.provider,
+                expected_client=voucher.client if voucher is not None else None,
+                max_call_cost=voucher.max_call_cost if voucher is not None else None,
             )
             if receipt.output_hash != data.get("output_hash"):
                 errors.append(
@@ -289,24 +300,25 @@ def _verify_record_dicts(
             errors.append(f"Line {line_no}: receipt verification failed ({exc})")
             continue
 
-        # 3. Verify channel monotonicity & cumulative authorization solvency
-        chan_key = (
-            Web3.to_checksum_address(voucher.client),
-            Web3.to_checksum_address(voucher.provider),
-            voucher.channel_id,
-        )
-        prev_nonce, prev_metered = channel_state.get(chan_key, (0, 0))
-        if voucher.nonce <= prev_nonce:
-            errors.append(
-                f"Line {line_no}: non-monotonic voucher nonce {voucher.nonce} <= {prev_nonce}"
+        # 3. Verify channel monotonicity & cumulative authorization solvency (when x402 voucher present)
+        if voucher is not None:
+            chan_key = (
+                Web3.to_checksum_address(voucher.client),
+                Web3.to_checksum_address(voucher.provider),
+                voucher.channel_id,
             )
-        new_metered = prev_metered + receipt.actual_cost
-        if new_metered > voucher.cumulative_authorized:
-            errors.append(
-                f"Line {line_no}: cumulative metered {new_metered} > voucher.cumulative_authorized "
-                f"{voucher.cumulative_authorized}"
-            )
-        channel_state[chan_key] = (voucher.nonce, new_metered)
+            prev_nonce, prev_metered = channel_state.get(chan_key, (0, 0))
+            if voucher.nonce <= prev_nonce:
+                errors.append(
+                    f"Line {line_no}: non-monotonic voucher nonce {voucher.nonce} <= {prev_nonce}"
+                )
+            new_metered = prev_metered + receipt.actual_cost
+            if new_metered > voucher.cumulative_authorized:
+                errors.append(
+                    f"Line {line_no}: cumulative metered {new_metered} > voucher.cumulative_authorized "
+                    f"{voucher.cumulative_authorized}"
+                )
+            channel_state[chan_key] = (voucher.nonce, new_metered)
         total_metered += receipt.actual_cost
 
         # 4. Verify decentralized identity DID syntax (+ on-chain/resolver owner binding if provided)
@@ -321,7 +333,9 @@ def _verify_record_dicts(
                     )
                 elif identity_resolver is not None:
                     identity_resolver.verify_provider_identity(
-                        str(did), voucher.provider, expected_chain_id=chain_id
+                        str(did),
+                        voucher.provider if voucher is not None else receipt.provider,
+                        expected_chain_id=chain_id,
                     )
                     verified_identities += 1
                 else:

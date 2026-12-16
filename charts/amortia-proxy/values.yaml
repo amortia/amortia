@@ -9,7 +9,7 @@ replicaCount: 1
 image:
   repository: ghcr.io/amortia/amortia/amortia-proxy
   pullPolicy: IfNotPresent
-  # Overrides the image tag whose default is the chart appVersion ("0.7.0").
+  # Overrides the image tag whose default is the chart appVersion ("0.8.0").
   tag: ""
 
 # Required only if using a private registry mirror:

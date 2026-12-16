@@ -331,6 +331,23 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--audit-hash-only",
+        action="store_true",
+        default=(get_env("AMORTIA_AUDIT_HASH_ONLY", "").lower() in ("1", "true", "yes")),
+        help=(
+            "GDPR/FADP privacy mode: emit cryptographic SHA-256 request/output hashes + signed receipts "
+            "and FinOps metadata without storing raw prompt/response payloads (env AMORTIA_AUDIT_HASH_ONLY)"
+        ),
+    )
+    parser.add_argument(
+        "--admin-token",
+        default=get_env("AMORTIA_ADMIN_TOKEN"),
+        help=(
+            "Optional bearer token protecting GET /admin/policy, POST /admin/policy/reload, and "
+            "POST /admin/settle (env AMORTIA_ADMIN_TOKEN)"
+        ),
+    )
+    parser.add_argument(
         "--policy-file",
         default=get_env("AMORTIA_POLICY_FILE"),
         help="Optional path to declarative amortia.yaml / amortia.json spend policy file (env AMORTIA_POLICY_FILE)",
@@ -645,9 +662,51 @@ def run_init(argv: Sequence[str]) -> list[Path]:
     if getattr(args, "policy", False):
         policy_path = out_dir / "data" / "amortia.yaml"
         policy_path.write_text(
-            "# Amortia Declarative Spend Firewall Policy (hot-reloaded automatically)\n"
+            "# Amortia Declarative Spend Firewall, Virtual Keys & Multi-Provider Routing\n"
+            "# Hot-reloaded automatically on file edit (zero restart required)\n"
+            "mode: enforce           # switch to 'shadow' for dry-run rollout observation\n"
             "default_action: allow\n"
             "global_kill_switch: false\n"
+            "require_api_key: false  # set true to require Virtual API Keys (amk_...)\n"
+            "audit_hash_only: true   # GDPR/FADP mode: SHA-256 hashes + signed receipts only\n"
+            "# admin_token_env: AMORTIA_ADMIN_TOKEN\n"
+            "\n"
+            "# Optional Virtual API Keys (supports plaintext, ${ENV_VAR}, or sha256:<hex>)\n"
+            "# api_keys:\n"
+            "#   amk_live_eng_01:\n"
+            "#     agent_id: claude-code-eng\n"
+            "#     team: platform\n"
+            "#     cost_center: cc-420\n"
+            "\n"
+            "# Optional multi-provider model-prefix routing (1 gateway for Claude, Gemini, OpenAI, DeepSeek, Kimi)\n"
+            "# upstreams:\n"
+            "#   anthropic:\n"
+            "#     provider: anthropic\n"
+            "#     base_url: https://api.anthropic.com\n"
+            "#     api_key_env: ANTHROPIC_API_KEY\n"
+            "#     models: ['claude-*']\n"
+            "#   gemini:\n"
+            "#     provider: gemini\n"
+            "#     base_url: https://generativelanguage.googleapis.com\n"
+            "#     api_key_env: GEMINI_API_KEY\n"
+            "#     models: ['gemini-*']\n"
+            "#   deepseek:\n"
+            "#     provider: openai\n"
+            "#     base_url: https://api.deepseek.com/v1\n"
+            "#     api_key_env: DEEPSEEK_API_KEY\n"
+            "#     models: ['deepseek-*']\n"
+            "#   moonshot:\n"
+            "#     provider: openai\n"
+            "#     base_url: https://api.moonshot.ai/v1\n"
+            "#     api_key_env: MOONSHOT_API_KEY\n"
+            "#     models: ['kimi-*', 'moonshot-*']\n"
+            "#   openai:\n"
+            "#     provider: openai\n"
+            "#     base_url: https://api.openai.com/v1\n"
+            "#     api_key_env: OPENAI_API_KEY\n"
+            "#     models: ['gpt-*', 'o1*', 'o3*', 'o4*']\n"
+            "#     default: true\n"
+            "\n"
             "agents:\n"
             "  default:\n"
             "    max_spend_usd_per_hour: 10.0\n"
@@ -710,6 +769,8 @@ def build_app_from_args(argv: Sequence[str] | None = None) -> tuple[argparse.Nam
         sla_contract=args.sla_contract,
         storage_url=args.storage_url,
         audit_sink_url=args.audit_sink,
+        audit_hash_only=args.audit_hash_only,
+        admin_token=args.admin_token,
         policy_file=args.policy_file,
         openai_allow_policy_only=(True if args.openai_allow_policy_only else None),
         settlement_token=args.settlement_token,
