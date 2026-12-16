@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "amortia"
-version = "0.5.3"
+version = "0.6.0"
 description = "Amortia: Open-source W3C DID identity (did:erc8004), EIP-1559/Virtual-AMM dynamic pricing, cryptographic receipt auditing, and amortized Layer-2 USDC/ETH batch settlement for unmodified MCP servers and A2A agents"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -42,6 +42,27 @@ mlflow = [
 ]
 postgres = [
     "psycopg[binary]>=3.2.0",
+    "psycopg-pool>=3.2.0",
+]
+redis = [
+    "redis>=5.0.0",
+]
+s3 = [
+    "boto3>=1.35.0",
+]
+gcs = [
+    "google-cloud-storage>=2.18.0",
+]
+parquet = [
+    "pyarrow>=17.0.0",
+]
+enterprise = [
+    "redis>=5.0.0",
+    "psycopg[binary]>=3.2.0",
+    "psycopg-pool>=3.2.0",
+    "boto3>=1.35.0",
+    "google-cloud-storage>=2.18.0",
+    "pyarrow>=17.0.0",
 ]
 dev = [
     "pytest>=8.3.0",

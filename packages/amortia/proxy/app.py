@@ -6,8 +6,8 @@ import asyncio
 import hashlib
 import json
 import time
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, nullcontext
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager, nullcontext
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
@@ -17,6 +17,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from web3 import Web3
 
+from amortia.core.audit import AuditLedger
 from amortia.core.cloud import CloudControlPlaneClient
 from amortia.core.identity import (
     BASE_SEPOLIA_ERC8004_REGISTRY,
@@ -46,7 +47,13 @@ from amortia.core.schemas import (
     SLACommitment,
     TokenCumulativeVoucher,
 )
-from amortia.core.storage import ChannelLedgerRecord, VoucherStore, create_voucher_store
+from amortia.core.storage import (
+    ChannelConflictError,
+    ChannelLedgerRecord,
+    PostgresVoucherStore,
+    VoucherStore,
+    create_voucher_store,
+)
 from amortia.core.vouchers import (
     decode_payment_header,
     encode_receipt_header,
@@ -174,6 +181,9 @@ class EconProxyState:
         outcome_required_keys: list[str] | None = None,
         upstream_timeout_s: float = 30.0,
         amm_slot_units: float = 1.0,
+        amm_lease_ttl_s: float = 60.0,
+        audit_sink_url: str | None = None,
+        audit_ledger: AuditLedger | None = None,
     ) -> None:
         self.upstream_url = upstream_url.rstrip("/")
         self.provider_private_key = provider_private_key
@@ -251,6 +261,8 @@ class EconProxyState:
         )
         self.upstream_timeout_s = max(0.05, float(upstream_timeout_s))
         self.amm_slot_units = max(1e-6, float(amm_slot_units))
+        self.amm_lease_ttl_s = max(1.0, float(amm_lease_ttl_s))
+        self._amm_pool_key = f"{self.provider_address}:{self.chain_id}"
 
         self.metering: MeteringSchedule = (
             metering_schedule
@@ -279,6 +291,11 @@ class EconProxyState:
         self.metrics = ProxyMetricsRegistry()
         self.cloud_client: CloudControlPlaneClient | None = (
             cloud_client if cloud_client is not None else CloudControlPlaneClient.from_env()
+        )
+        self.audit_ledger: AuditLedger | None = (
+            audit_ledger
+            if audit_ledger is not None
+            else (AuditLedger(audit_sink_url) if audit_sink_url else None)
         )
         self._hydrate_channels_from_store()
 
@@ -313,12 +330,61 @@ class EconProxyState:
             entry.last_settled_wei = max(entry.last_settled_wei, int(settled_wei))
         self.store.mark_settled(chan_key[0], chan_key[1], int(settled_wei))
 
+    async def get_channel_entry(self, chan_key: tuple[str, int]) -> ChannelLedgerEntry | None:
+        """Fetch channel ledger entry (live store read when distributed, local cache otherwise)."""
+        if self.store.is_distributed:
+            rec = await self.store.async_get(chan_key[0], chan_key[1])
+            if rec is None:
+                return None
+            entry = ChannelLedgerEntry(
+                latest_voucher=rec.latest_voucher,
+                cumulative_metered_wei=rec.cumulative_metered_wei,
+                last_settled_wei=rec.last_settled_wei,
+            )
+            self.channels[chan_key] = entry
+            return entry
+        return self.channels.get(chan_key)
+
+    async def commit_channel_call(
+        self,
+        chan_key: tuple[str, int],
+        voucher: CumulativeVoucher,
+        actual_cost_wei: int,
+        existing: ChannelLedgerEntry | None,
+    ) -> ChannelLedgerEntry:
+        """Commit a metered call atomically (server-side CAS when distributed, local upsert otherwise)."""
+        if self.store.is_distributed:
+            rec = await self.store.async_commit_call(
+                voucher,
+                actual_cost_wei,
+                token_address=self.settlement_token or "",
+            )
+            entry = ChannelLedgerEntry(
+                latest_voucher=rec.latest_voucher,
+                cumulative_metered_wei=rec.cumulative_metered_wei,
+                last_settled_wei=rec.last_settled_wei,
+            )
+            self.channels[chan_key] = entry
+            return entry
+
+        prev_metered = existing.cumulative_metered_wei if existing else 0
+        entry = ChannelLedgerEntry(
+            latest_voucher=voucher,
+            cumulative_metered_wei=prev_metered + int(actual_cost_wei),
+            last_settled_wei=existing.last_settled_wei if existing else 0,
+        )
+        self.save_channel_entry(chan_key, entry)
+        return entry
+
     def base_unit_price_wei(
         self,
         *,
         client_id: str | None = None,
         priority_lane: str | None = None,
     ) -> int:
+        if isinstance(self.pricing_engine, VirtualAMMPool) and self.store.supports_shared_amm:
+            cluster_in_flight = self.store.get_amm_in_flight(self._amm_pool_key)
+            self.pricing_engine.set_external_in_flight(cluster_in_flight)
         if isinstance(self.pricing_engine, PriorityLaneController):
             raw = self.pricing_engine.quote_unit_price(
                 token_usd_price=self.token_usd_price,
@@ -354,11 +420,36 @@ class EconProxyState:
         return self.metering.effective_unit_price_wei(base, tool_name)
 
     def amm_capacity_slot(self, units: float | None = None) -> Any:
-        """Return a context manager that reserves & replenishes in-flight VirtualAMMPool capacity."""
+        """Return a context manager that reserves & replenishes in-flight VirtualAMMPool capacity.
+
+        When backed by a shared coordinator (e.g. :class:`RedisVoucherStore`), acquires and
+        releases a TTL-leased cluster slot so all stateless HPA replicas quote the identical
+        Little's-Law curve and crashed pods cannot leak slots.
+        """
         if isinstance(self.pricing_engine, VirtualAMMPool):
-            return self.pricing_engine.hold_capacity(
-                self.amm_slot_units if units is None else units
-            )
+            slot_units = self.amm_slot_units if units is None else units
+            if self.store.supports_shared_amm:
+                pool = self.pricing_engine
+                store = self.store
+                pool_key = self._amm_pool_key
+                ttl_s = self.amm_lease_ttl_s
+
+                @contextmanager
+                def _distributed_slot() -> Iterator[float]:
+                    lease_id, cluster_n = store.acquire_amm_slot(
+                        pool_key,
+                        slot_units,
+                        lease_ttl_s=ttl_s,
+                    )
+                    spot = pool.set_external_in_flight(cluster_n)
+                    try:
+                        yield spot
+                    finally:
+                        after_n = store.release_amm_slot(pool_key, lease_id)
+                        pool.set_external_in_flight(after_n)
+
+                return _distributed_slot()
+            return self.pricing_engine.hold_capacity(slot_units)
         return nullcontext(None)
 
     def build_x_econ_metadata(
@@ -548,6 +639,8 @@ def create_proxy_app(
                 await _pooled_upstream.aclose()
             if _stream_upstream is not None and not _stream_upstream.is_closed:
                 await _stream_upstream.aclose()
+            if state.audit_ledger is not None:
+                state.audit_ledger.flush()
 
     app = FastAPI(title="Amortia Dynamic Pricing Sidecar", lifespan=_lifespan)
     obs = telemetry or ProxyTelemetry()
@@ -671,7 +764,18 @@ def create_proxy_app(
                     )
 
                 chan_key = (client_addr, voucher.channel_id)
-                existing = state.channels.get(chan_key)
+                existing = await state.get_channel_entry(chan_key)
+                if (
+                    state.store.is_distributed
+                    and existing is not None
+                    and voucher.nonce <= existing.latest_voucher.nonce
+                ):
+                    return _reject_402(
+                        root_span,
+                        verify_span,
+                        "stale voucher nonce",
+                        client_id=client_addr,
+                    )
                 prev_metered = existing.cumulative_metered_wei if existing else 0
                 if voucher.cumulative_authorized < prev_metered + voucher.max_call_cost:
                     return _reject_402(
@@ -782,15 +886,7 @@ def create_proxy_app(
                     )
                     stream_units = stream_metered.billable_units
                     stream_cost = stream_metered.actual_cost_wei
-                    new_stream_metered = prev_metered + stream_cost
-                    state.save_channel_entry(
-                        chan_key,
-                        ChannelLedgerEntry(
-                            latest_voucher=voucher,
-                            cumulative_metered_wei=new_stream_metered,
-                            last_settled_wei=existing.last_settled_wei if existing else 0,
-                        ),
-                    )
+                    await state.commit_channel_call(chan_key, voucher, stream_cost, existing)
                     state.record_call_utilization(
                         float(stream_units),
                         elapsed_stream_s,
@@ -809,6 +905,19 @@ def create_proxy_app(
                         ),
                         state.provider_private_key,
                     )
+                    if state.audit_ledger is not None:
+                        state.audit_ledger.append(
+                            protocol="mcp" if upstream_path == "/mcp" else "a2a",
+                            endpoint=f"{state.upstream_url}{upstream_path}",
+                            agent_did=state.agent_did,
+                            chain_id=state.chain_id,
+                            settlement_contract=state.settlement_contract,
+                            request_payload=body,
+                            response_payload={"stream_output_hash": stream_hash},
+                            voucher=voucher,
+                            receipt=stream_receipt,
+                            output_hash_override=stream_hash,
+                        )
                     trailer = {
                         **asdict(stream_receipt),
                         "output_tokens": final_tokens,
@@ -965,15 +1074,22 @@ def create_proxy_app(
             with obs.start_span("amortia.proxy.receipt.sign") as sign_span:
                 actual_cost = metered.actual_cost_wei
 
-                new_metered = prev_metered + actual_cost
-                state.save_channel_entry(
-                    chan_key,
-                    ChannelLedgerEntry(
-                        latest_voucher=voucher,
-                        cumulative_metered_wei=new_metered,
-                        last_settled_wei=existing.last_settled_wei if existing else 0,
-                    ),
-                )
+                try:
+                    committed_entry = await state.commit_channel_call(
+                        chan_key, voucher, actual_cost, existing
+                    )
+                except ChannelConflictError as exc:
+                    state.metrics.record_request(upstream_path, method, 402, "402_conflict")
+                    return JSONResponse(
+                        status_code=402,
+                        content=state.build_402_payload(
+                            f"channel conflict ({exc.code}): {exc}",
+                            client_id=client_addr,
+                            tool_name=tool_name,
+                            priority_lane=priority_lane,
+                        ),
+                    )
+                new_metered = committed_entry.cumulative_metered_wei
                 state.record_call_utilization(
                     float(metered_units),
                     elapsed_s,
@@ -994,6 +1110,18 @@ def create_proxy_app(
                     ),
                     state.provider_private_key,
                 )
+                if state.audit_ledger is not None:
+                    state.audit_ledger.append(
+                        protocol="mcp" if upstream_path == "/mcp" else "a2a",
+                        endpoint=f"{state.upstream_url}{upstream_path}",
+                        agent_did=state.agent_did,
+                        chain_id=state.chain_id,
+                        settlement_contract=state.settlement_contract,
+                        request_payload=body,
+                        response_payload=resp_json,
+                        voucher=voucher,
+                        receipt=receipt,
+                    )
 
                 resp_headers = {"X-PAYMENT-RESPONSE": encode_receipt_header(receipt)}
                 if metered.outcome is not None:
@@ -1108,7 +1236,10 @@ def create_proxy_app(
             "chain_id": state.chain_id,
             "unit_price_wei": state.current_unit_price_wei(),
             "storage_backend": state.store.backend_name,
+            "distributed_storage": state.store.is_distributed,
+            "shared_amm_coordination": state.store.supports_shared_amm,
             "settlement_token": state.settlement_token or "native",
+            "audit_sink": state.audit_ledger.uri if state.audit_ledger is not None else None,
         }
 
     @app.get("/metrics")
@@ -1135,6 +1266,12 @@ def create_proxy_app(
         return {
             **state.build_x_econ_metadata(),
             "storage_backend": state.store.backend_name,
+            "distributed_storage": state.store.is_distributed,
+            "shared_amm_coordination": state.store.supports_shared_amm,
+            "postgres_pooled": (
+                state.store.pooled if isinstance(state.store, PostgresVoucherStore) else False
+            ),
+            "audit_sink": state.audit_ledger.uri if state.audit_ledger is not None else None,
             "active_channels": len(state.channels),
             "total_metered_wei": sum(c.cumulative_metered_wei for c in state.channels.values()),
             "total_settled_wei": sum(c.last_settled_wei for c in state.channels.values()),

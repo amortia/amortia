@@ -1,8 +1,10 @@
 """Cryptographic Audit Ledger & Verifier linking DID -> task_hash -> voucher -> receipt -> L2 tx.
 
-Each call is persisted as a hash-chained JSONL entry (`prev_record_hash` -> `record_hash`)
-so any tampering, truncation, overcharge, or forged client/provider signature is detected
-offline by `verify_audit_ledger()` or the `amortia-audit verify` CLI.
+Each call is persisted as a hash-chained entry (``prev_record_hash`` -> ``record_hash``) to a local
+JSONL file, local Apache Parquet file/directory, Amazon S3 / Cloudflare R2 (with S3 Object Lock
+WORM), or Google Cloud Storage (with GCS Object Retention Lock WORM), so any tampering, truncation,
+overcharge, or forged client/provider signature is detected offline by :func:`verify_audit_ledger`
+or the ``amortia-audit verify`` CLI.
 """
 
 from __future__ import annotations
@@ -11,14 +13,22 @@ import argparse
 import hashlib
 import json
 import sys
+import threading
 import time
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
+from urllib.parse import urlparse
 
 from web3 import Web3
 
+from amortia.core.audit_sinks import (
+    AuditSink,
+    LocalFileAuditSink,
+    create_audit_sink,
+    load_audit_records,
+)
 from amortia.core.identity import (
     ERC8004IdentityResolver,
     IdentityVerificationError,
@@ -57,7 +67,7 @@ class AuditRecord:
 
 @dataclass
 class AuditVerificationReport:
-    """Result of cryptographically auditing a JSONL receipt ledger."""
+    """Result of cryptographically auditing a JSONL, Parquet, S3, or GCS receipt ledger."""
 
     path: str
     valid: bool
@@ -75,27 +85,57 @@ def _compute_record_hash(record_body: dict[str, Any]) -> str:
     return "0x" + hashlib.sha256(encoded).hexdigest()
 
 
-class AuditLedger:
-    """Append-only, hash-chained JSONL audit log for client-side verifiable agent calls."""
+def _is_remote_uri(target: str | Path) -> bool:
+    scheme = urlparse(str(target).strip()).scheme
+    return scheme in ("s3", "gs")
 
-    def __init__(self, path: str | Path) -> None:
-        self.path = Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+
+class AuditLedger:
+    """Thread-safe, append-only, hash-chained audit ledger for client or proxy verifiable calls.
+
+    Accepts a local ``.jsonl`` path, local ``.parquet`` path, rolling local directory,
+    ``s3://bucket/prefix?...`` (WORM Object Lock), ``gs://bucket/prefix?...`` (WORM Bucket Lock),
+    or an explicit :class:`AuditSink` instance (including dual-write to local + cloud).
+    """
+
+    def __init__(
+        self,
+        path: str | Path | None = None,
+        *,
+        sink: AuditSink | None = None,
+        s3_client: Any | None = None,
+        gcs_client: Any | None = None,
+    ) -> None:
+        if path is None and sink is None:
+            raise ValueError("Provide either 'path' (local path or s3:///gs:// URI) or 'sink'")
+
+        self._lock = threading.RLock()
+        self._sinks: list[AuditSink] = []
+        self.uri: str = str(path) if path is not None else f"{sink.sink_type}://custom"  # type: ignore[union-attr]
+
+        if path is not None:
+            primary = create_audit_sink(path, s3_client=s3_client, gcs_client=gcs_client)
+            self._sinks.append(primary)
+            if isinstance(primary, LocalFileAuditSink):
+                self.path: Path | None = primary.path
+            else:
+                self.path = None
+        else:
+            self.path = None
+
+        if sink is not None:
+            self._sinks.append(sink)
+
         self._index = 0
         self._last_hash = GENESIS_RECORD_HASH
         self._hydrate_tail()
 
     def _hydrate_tail(self) -> None:
-        if not self.path.exists():
-            return
-        with self.path.open("r", encoding="utf-8") as fh:
-            for line in fh:
-                stripped = line.strip()
-                if not stripped:
-                    continue
-                data = json.loads(stripped)
-                self._index = int(data["index"]) + 1
-                self._last_hash = str(data["record_hash"])
+        for sink in self._sinks:
+            tail = sink.load_tail_state()
+            if tail is not None:
+                self._index, self._last_hash = tail
+                return
 
     def append(
         self,
@@ -110,50 +150,66 @@ class AuditLedger:
         voucher: CumulativeVoucher,
         receipt: MeteredReceipt,
         l2_tx_hash: str | None = None,
+        output_hash_override: str | None = None,
     ) -> AuditRecord:
-        body: dict[str, Any] = {
-            "index": self._index,
-            "recorded_at": int(time.time()),
-            "protocol": protocol,
-            "endpoint": endpoint,
-            "agent_did": agent_did,
-            "chain_id": int(chain_id),
-            "settlement_contract": Web3.to_checksum_address(settlement_contract),
-            "task_hash": compute_canonical_json_hash(request_payload),
-            "output_hash": compute_canonical_json_hash(response_payload),
-            "voucher": asdict(voucher),
-            "receipt": asdict(receipt),
-            "prev_record_hash": self._last_hash,
-            "l2_tx_hash": l2_tx_hash,
-        }
-        record_hash = _compute_record_hash(body)
-        record = AuditRecord(**body, record_hash=record_hash)
-        with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(asdict(record), sort_keys=True, separators=(",", ":")) + "\n")
-        self._index += 1
-        self._last_hash = record_hash
-        return record
+        with self._lock:
+            body: dict[str, Any] = {
+                "index": self._index,
+                "recorded_at": int(time.time()),
+                "protocol": protocol,
+                "endpoint": endpoint,
+                "agent_did": agent_did,
+                "chain_id": int(chain_id),
+                "settlement_contract": Web3.to_checksum_address(settlement_contract),
+                "task_hash": compute_canonical_json_hash(request_payload),
+                "output_hash": (
+                    output_hash_override
+                    if output_hash_override is not None
+                    else compute_canonical_json_hash(response_payload)
+                ),
+                "voucher": asdict(voucher),
+                "receipt": asdict(receipt),
+                "prev_record_hash": self._last_hash,
+                "l2_tx_hash": l2_tx_hash,
+            }
+            record_hash = _compute_record_hash(body)
+            record = AuditRecord(**body, record_hash=record_hash)
+            for sink in self._sinks:
+                sink.write_record(record)
+            self._index += 1
+            self._last_hash = record_hash
+            return record
+
+    def flush(self) -> list[str]:
+        """Force-flush all attached sinks and return the list of written segment URIs/paths."""
+        with self._lock:
+            flushed: list[str] = []
+            for sink in self._sinks:
+                res = sink.flush()
+                if res is not None:
+                    flushed.append(res)
+            return flushed
+
+    def close(self) -> None:
+        """Flush buffered segments and close all attached sinks."""
+        with self._lock:
+            for sink in self._sinks:
+                sink.close()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()
 
 
-def verify_audit_ledger(
-    path: str | Path,
+def _verify_record_dicts(
+    source_label: str,
+    records: list[dict[str, Any] | str],
+    *,
     identity_resolver: ERC8004IdentityResolver | None = None,
 ) -> AuditVerificationReport:
-    """Replay and cryptographically verify every record in a JSONL audit ledger."""
-    ledger_path = Path(path)
     errors: list[str] = []
-    if not ledger_path.exists():
-        return AuditVerificationReport(
-            path=str(ledger_path),
-            valid=False,
-            total_records=0,
-            verified_vouchers=0,
-            verified_receipts=0,
-            verified_identities=0,
-            total_metered_wei=0,
-            errors=[f"Ledger file not found: {ledger_path}"],
-        )
-
     prev_hash = GENESIS_RECORD_HASH
     expected_index = 0
     verified_vouchers = 0
@@ -163,13 +219,15 @@ def verify_audit_ledger(
     seen_dids: set[str] = set()
     channel_state: dict[tuple[str, str, int], tuple[int, int]] = {}  # (client, provider, chan) -> (nonce, metered)
 
-    lines = [ln.strip() for ln in ledger_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
-    for line_no, raw_line in enumerate(lines, start=1):
-        try:
-            data = json.loads(raw_line)
-        except json.JSONDecodeError as exc:
-            errors.append(f"Line {line_no}: invalid JSON ({exc})")
-            continue
+    for line_no, item in enumerate(records, start=1):
+        if isinstance(item, str):
+            try:
+                data = json.loads(item)
+            except json.JSONDecodeError as exc:
+                errors.append(f"Line {line_no}: invalid JSON ({exc})")
+                continue
+        else:
+            data = item
 
         idx = data.get("index")
         if idx != expected_index:
@@ -272,9 +330,9 @@ def verify_audit_ledger(
                 errors.append(f"Line {line_no}: identity verification failed ({exc})")
 
     return AuditVerificationReport(
-        path=str(ledger_path),
+        path=source_label,
         valid=len(errors) == 0,
-        total_records=len(lines),
+        total_records=len(records),
         verified_vouchers=verified_vouchers,
         verified_receipts=verified_receipts,
         verified_identities=verified_identities,
@@ -284,14 +342,74 @@ def verify_audit_ledger(
     )
 
 
+def verify_audit_ledger(
+    path: str | Path,
+    identity_resolver: ERC8004IdentityResolver | None = None,
+    *,
+    s3_client: Any | None = None,
+    gcs_client: Any | None = None,
+) -> AuditVerificationReport:
+    """Replay and cryptographically verify every record in a JSONL, Parquet, S3, or GCS audit ledger."""
+    source_str = str(path).strip()
+    if not _is_remote_uri(source_str):
+        local_path = Path(urlparse(source_str).path if source_str.startswith("file://") else source_str)
+        if not local_path.exists():
+            return AuditVerificationReport(
+                path=str(local_path),
+                valid=False,
+                total_records=0,
+                verified_vouchers=0,
+                verified_receipts=0,
+                verified_identities=0,
+                total_metered_wei=0,
+                errors=[f"Ledger file not found: {local_path}"],
+            )
+        if local_path.is_file() and local_path.suffix.lower() != ".parquet":
+            # Keep raw line-by-line JSON parsing for local JSONL so partial corruption reports line numbers
+            raw_lines = [
+                ln.strip()
+                for ln in local_path.read_text(encoding="utf-8").splitlines()
+                if ln.strip()
+            ]
+            return _verify_record_dicts(
+                str(local_path), raw_lines, identity_resolver=identity_resolver
+            )
+
+    try:
+        records = load_audit_records(source_str, s3_client=s3_client, gcs_client=gcs_client)
+    except Exception as exc:  # noqa: BLE001
+        return AuditVerificationReport(
+            path=source_str,
+            valid=False,
+            total_records=0,
+            verified_vouchers=0,
+            verified_receipts=0,
+            verified_identities=0,
+            total_metered_wei=0,
+            errors=[f"Failed to load audit ledger {source_str}: {exc}"],
+        )
+
+    return _verify_record_dicts(source_str, records, identity_resolver=identity_resolver)
+
+
 def build_cli_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="amortia-audit",
-        description="Cryptographically verify client-side AI agent execution & payment audit ledgers.",
+        description=(
+            "Cryptographically verify AI agent execution & payment audit ledgers "
+            "(local JSONL/Parquet, rolling directories, s3://, or gs://)."
+        ),
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    verify_cmd = sub.add_parser("verify", help="Verify a hash-chained JSONL audit ledger.")
-    verify_cmd.add_argument("ledger", type=Path, help="Path to JSONL audit ledger file")
+    verify_cmd = sub.add_parser(
+        "verify",
+        help="Verify a hash-chained JSONL, Parquet, S3, or GCS audit ledger.",
+    )
+    verify_cmd.add_argument(
+        "ledger",
+        type=str,
+        help="Path or URI to audit ledger (e.g. audit.jsonl, audit.parquet, s3://bucket/prefix, gs://bucket/prefix)",
+    )
     verify_cmd.add_argument(
         "--rpc-url",
         default=None,

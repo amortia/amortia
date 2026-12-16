@@ -1,44 +1,70 @@
-# Durable Storage & SSE Streaming
+# Durable Storage, Audit Sinks & SSE Streaming
 
-Production sidecars must survive container restarts without losing unsettled EIP-712 vouchers, and must meter real-time streaming responses without buffering entire LLM outputs in memory.
+Production sidecars must survive container restarts without losing unsettled EIP-712 vouchers, scale across stateless Kubernetes replicas without nonce races, stream immutable audit receipts to compliance vaults, and meter real-time SSE responses without buffering entire LLM outputs in memory.
 
 ---
 
 ## 1. Durable Voucher Persistence (`AMORTIA_STORAGE_URL`)
 
-`amortia.core.storage` implements a `VoucherStore` abstraction with three backends configured via `--storage-url` / `AMORTIA_STORAGE_URL`:
+`amortia.core.storage` implements a `VoucherStore` abstraction with four backends configured via `--storage-url` / `AMORTIA_STORAGE_URL` (or `amortia-proxy init --storage <backend>`):
 
-| Backend | URL Format | Best For | Notes |
+| Backend | URL Format | Best For | Multi-Replica HPA Safety |
 | :--- | :--- | :--- | :--- |
-| **In-Memory** | `memory://` *(default)* | Ephemeral dev, unit tests, zero-crypto firewalls | Fast `RLock`-protected dict; state resets on container restart. |
-| **SQLite WAL** | `sqlite:///./data/vouchers.db` or `sqlite:////data/vouchers.db` | Single-replica Docker Compose & Pod sidecars | Zero extra dependencies; WAL mode for concurrent reads/writes; mount a persistent volume at `/data`. |
-| **PostgreSQL** | `postgresql://user:pass@host:5432/amortia` | Multi-replica Kubernetes deployments (`HPA >= 2`) | Requires `pip install "amortia[postgres]"` (`psycopg[binary]>=3.2.0`); shares live channel state across replicas. |
+| **In-Memory** | `memory://` *(default)* | Ephemeral dev, unit tests, zero-crypto firewalls | Single-process only (`RLock`). |
+| **SQLite WAL** | `sqlite:///./data/vouchers.db` or `sqlite:////data/vouchers.db` | Single-replica Docker Compose & Pod sidecars | Crash-safe WAL + `BEGIN IMMEDIATE` serialization; mount `/data`. |
+| **PostgreSQL** | `postgresql://user:pass@host:5432/amortia` | Multi-replica K8s (`HPA >= 2`), RDS, Cloud SQL, Neon, Supabase | True multi-writer `SELECT ... FOR UPDATE` row locking + `psycopg_pool.ConnectionPool` + non-blocking async offload (`pip install "amortia[postgres]"`). |
+| **Redis / Valkey** | `redis://host:6379/0`, `rediss://...`, `valkey://...`, `valkeys://...` | Stateless K8s HPA fleets + shared `VirtualAMMPool` pricing | Atomic arbitrary-precision `uint256` Lua CAS + **TTL-leased ZSET shared AMM capacity slots** (`pip install "amortia[redis]"`). |
 
 ### Safe `uint256` Serialization
 
-Both SQLite and PostgreSQL schemas store wei / token balances (`cumulative_authorized`, `max_call_cost`, `cumulative_metered_wei`, `last_settled_wei`, `channel_id`) as `TEXT` columns rather than signed 64-bit integers. This prevents integer overflow when cumulative channel values exceed `2^63 - 1` (~9.22 ETH).
+All SQL and Redis/Valkey backends store wei / token base units (`cumulative_authorized`, `max_call_cost`, `cumulative_metered_wei`, `last_settled_wei`, `channel_id`) as decimal `TEXT` strings. In `RedisVoucherStore`, the atomic Lua `commit_call` and `mark_settled` scripts implement pure-Lua arbitrary-precision decimal addition and comparison so `uint256` balances never suffer 64-bit integer overflow (`> 2^63 - 1`) or Lua 53-bit IEEE-754 float truncation (`> 9.007e15`).
 
-### Restart Recovery
+### Stateless Multi-Replica Scaling (`HPA >= 2`)
 
-On startup, `EconProxyState` automatically hydrates all persisted `ChannelLedgerRecord` rows from the configured store into memory, restoring exact `nonce`, `cumulative_metered_wei`, `last_settled_wei`, and latest signed vouchers so pending revenue is never lost during rolling deployments.
+- **Redis / Valkey (`--storage redis` / `valkey`):**
+  1. Every paid call runs a live pre-check + atomic server-side Lua CAS (`commit_call`) rejecting stale/replayed nonces and over-authorized concurrent races with a clean `402` quote refresh—no sticky ingress routing required.
+  2. When running `pricing_mode="amm"`, active slots are leased in a Redis Sorted Set (`ZSET`) with millisecond expiration scores (`ZREMRANGEBYSCORE` reaps expired leases on every acquire/release/quote). Every stateless pod quotes the exact same cluster-wide Little's-Law curve $p(t) = p_0 (R_0 / (R_0 - N_{\text{cluster}}(t)))^2$, and an OOMKilled pod can never permanently leak capacity slots.
+- **PostgreSQL (`--storage postgres`):**
+  1. Automatically enables `psycopg_pool.ConnectionPool` (`min_size=2`, `max_size=16`) when `psycopg-pool` is installed (included in `amortia[postgres]`), offloading remote DB RTTs from FastAPI's event loop via `asyncio.to_thread`.
+  2. Executes `SELECT ... FOR UPDATE` row-level locking on every channel commit (with automatic `UniqueViolation` retry on first-call concurrent inserts) so multiple replicas can write the same `(client, channel_id)` stream safely without sticky routing.
+  3. Note that with PostgreSQL, dynamic pricing state (`eip1559`, `latency_pid`, `amm`) remains local to each pod; use **Redis / Valkey** when you also want cluster-synchronized `VirtualAMMPool` spot pricing.
 
 ---
 
-## 2. Server-Sent Events (SSE) Streaming Metering
+## 2. Enterprise Audit Sinks (`--audit-sink` / `AMORTIA_AUDIT_SINK`)
+
+Beyond client-side local `audit.jsonl`, both `AuditLedger` and `amortia-proxy --audit-sink` support columnar **Apache Parquet** and immutable **WORM** cloud vaults:
+
+| Sink | URI Format | Extra | Compliance & FinOps Capabilities |
+| :--- | :--- | :--- | :--- |
+| **Local JSONL** | `audit.jsonl` | *(core)* | Zero-dep append-only hash-chained JSONL. |
+| **Local Parquet** | `audit.parquet` or `file:///var/log/audit/?format=parquet&batch_size=500` | `amortia[parquet]` | Snappy-compressed columnar Parquet queryable directly in DuckDB / BigQuery / ClickHouse, with lossless `voucher_json` + `receipt_json`. |
+| **Amazon S3 / R2 / MinIO** | `s3://bucket/prefix/?format=parquet&worm=compliance&retention_days=2555` | `amortia[s3,parquet]` | Batched segments with **S3 Object Lock (`COMPLIANCE` / `GOVERNANCE`)**, `ChecksumSHA256`, and optional `endpoint_url` for Cloudflare R2 / MinIO. |
+| **Google Cloud Storage** | `gs://bucket/prefix/?format=parquet&worm=locked&retention_days=2555` | `amortia[gcs,parquet]` | Batched segments with **GCS Object Retention Lock (`Locked` / `Unlocked`)** for EU AI Act / FINMA WORM archives. |
+
+Install all enterprise storage & audit extras at once with:
+
+```bash
+pip install "amortia[enterprise]"
+```
+
+Verify any local file, rolling segment directory, S3 WORM prefix, or GCS WORM prefix offline with the exact same CLI:
+
+```bash
+amortia-audit verify audit.parquet
+amortia-audit verify s3://compliance-vault/eu-ai-act/
+amortia-audit verify gs://finma-audit-bucket/amortia/
+```
+
+---
+
+## 3. Server-Sent Events (SSE) Streaming Metering
 
 Both MCP Streamable HTTP (`text/event-stream`) and A2A streaming (`message/stream`) return incremental SSE chunks rather than a single JSON body.
 
 When `amortia-proxy` detects an upstream `text/event-stream` response:
 
-1. **Pre-Authorization:** Validates the client's `X-PAYMENT` EIP-712 voucher headroom before opening the upstream stream.
-2. **Real-Time Passthrough:** Yields each SSE chunk directly to the client as it arrives (zero full-response buffering latency).
+1. **Pre-Authorization:** Validates the client's `X-PAYMENT` EIP-712 voucher headroom (and live distributed channel state) before opening the upstream stream.
+2. **Real-Time Passthrough:** Yields each SSE chunk directly to the client as it arrives (zero full-response buffering latency) while holding a local or Redis-leased AMM capacity slot.
 3. **Live Token Metering:** Counts streamed output tokens/events incrementally as frames pass through the proxy.
-4. **Finalization & Persistence:** Upon stream completion, calculates final `actual_cost_wei`, advances the pricing controller (`eip1559` or `amm`), updates Prometheus counters/histograms, and persists the updated `ChannelLedgerRecord` to `VoucherStore`.
-
-!!! warning "Multi-Replica Kubernetes Deployments (`replicaCount > 1`)"
-    In `v0.5.0`, `PostgresVoucherStore` uses atomic `ON CONFLICT (client, channel_id) DO UPDATE` persistence so rolling restarts and `POST /admin/settle` share durable channel state, while **live nonce checks and dynamic pricing controllers (`eip1559`, `amm`, `latency_pid`) run in-process inside each pod's `EconProxyState`**.
-
-    When scaling `replicaCount > 1` or enabling Kubernetes HPA today:
-    1. **Enable sticky / consistent-hash routing per channel/client** at your ingress or service mesh (e.g., Envoy `ring_hash` / NGINX `hash` on client IP or session header) so a single `(client, channel_id)` stream does not race concurrent nonces across two pods.
-    2. **Pricing state locality:** Each pod tracks its own local queue utilization / p95 latency window—which is ideal for per-pod GPU sidecars, and converges naturally under balanced ingress traffic.
-    3. **Active-active cross-pod locking:** If you require unpinned multi-writer writes to the exact same `(client, channel_id)` across replicas without sticky routing, wrap channel mutations in transactional row locking (`SELECT ... FOR UPDATE` in PostgreSQL) or run a single gateway writer per tenant shard.
+4. **Finalization, Audit & Persistence:** Upon stream completion, computes final `actual_cost_wei`, commits atomically to `VoucherStore`, appends a signed hash-chained `AuditRecord` if `--audit-sink` is enabled, emits the signed `event: econ-receipt` trailer, and updates Prometheus counters/histograms.

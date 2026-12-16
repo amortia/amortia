@@ -14,14 +14,14 @@ Production multi-agent deployments hit four structural failure modes that neithe
 | :--- | :--- | :--- |
 | **Unbounded Retry Storms** | Malfunctioning LLM loops hammer paid tools or GPU backends until quotas or credit cards drain. | Client-side hard per-session budget caps (`BudgetExceededError`) and retry-storm circuit breakers halt runaway loops (**23.9x–31.2x** spend cutoff). |
 | **Congestion & Naive Pricing** | Static API pricing collapses under burst load; naive per-call on-chain payments incur prohibitive gas and latency. | Composable **6 Pricing Engines** (`fixed`, `tiered`, **EIP-1559** $0 < \delta \le 0.25$, **Virtual-AMM** $V \cdot R = k$, **Tail-Latency PID** $\mathrm{p95}_t \le L^*$, **Priority Lanes**) $\times$ **6 Metering Schedules** (`per_call`, `per_tool`, `token_asymmetric`, `cost_plus`, `outcome`, `legacy_output`), paired with off-chain **EIP-712** cumulative channels. |
-| **Unverified Agent Identity & Outputs** | Calling remote A2A/MCP endpoints offers no cryptographic proof of operator identity or response integrity. | W3C DID Core v1.0 (`did:erc8004`) served at `/.well-known/did.json`, plus provider-signed **SHA-256 `output_hash`** receipts verified into a hash-chained JSONL ledger (`amortia-audit`). |
+| **Unverified Agent Identity & Outputs** | Calling remote A2A/MCP endpoints offers no cryptographic proof of operator identity or response integrity. | W3C DID Core v1.0 (`did:erc8004`) served at `/.well-known/did.json`, plus provider-signed **SHA-256 `output_hash`** receipts verified across JSONL, Parquet, S3 WORM, or GCS WORM ledgers (`amortia-audit verify`). |
 | **Settlement Gas Overhead** | Settling every sub-cent tool call on-chain makes micro-payments economically unviable. | Cumulative channel vouchers amortize hundreds of calls into a single Base Layer-2 `settleBatch()` / `settleBatchToken()` call (**1,130x** L2 gas compression; **78.8 gas/call**). |
 
 ---
 
 ## Core Components
 
-Amortia ships as a single Python package (`pip install amortia`), a multi-arch container image (`ghcr.io/amortia/amortia/amortia-proxy:0.5.3`), a Helm v3 chart, and audited Solidity `0.8.26` contracts:
+Amortia ships as a single Python package (`pip install amortia`), a multi-arch container image (`ghcr.io/amortia/amortia/amortia-proxy:0.6.0`), a Helm v3 chart, and audited Solidity `0.8.26` contracts:
 
 | Component | Package / Artifact | Role |
 | :--- | :--- | :--- |
@@ -44,14 +44,14 @@ Amortia ships as a single Python package (`pip install amortia`), a multi-arch c
     Optional extras:
 
     ```bash
-    # OpenTelemetry OTLP exporter, MLflow 3 tracing, and PostgreSQL persistence
-    pip install "amortia[observability,mlflow,postgres]"
+    # Enterprise extras: Redis/Valkey, pooled PostgreSQL, Parquet, S3 & GCS WORM, OpenTelemetry
+    pip install "amortia[enterprise,observability]"
     ```
 
 === "Docker (GHCR Multi-Arch)"
 
     ```bash
-    docker pull ghcr.io/amortia/amortia/amortia-proxy:0.5.3
+    docker pull ghcr.io/amortia/amortia/amortia-proxy:0.6.0
     ```
 
 === "Helm (OCI Registry)"
@@ -59,7 +59,7 @@ Amortia ships as a single Python package (`pip install amortia`), a multi-arch c
     ```bash
     helm upgrade --install my-mcp-amortia \
       oci://ghcr.io/amortia/amortia/charts/amortia-proxy \
-      --version 0.5.3 \
+      --version 0.6.0 \
       -f charts/amortia-proxy/values-enterprise-firewall.yaml
     ```
 

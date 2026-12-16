@@ -18,13 +18,13 @@
       html:
         '<span class="c-dim"># Install CLI &amp; SDK from PyPI</span>\n' +
         '<span class="c-kw">pip install</span> amortia\n\n' +
-        '<span class="c-dim"># Scaffold a zero-mod sidecar with Base USDC + SQLite WAL persistence</span>\n' +
+        '<span class="c-dim"># Scaffold a sidecar (sqlite | postgres | redis | valkey) + Base USDC</span>\n' +
         'amortia-proxy <span class="c-str">init</span> \\\n' +
         "  --target http://localhost:8000 \\\n" +
         "  --network base-sepolia \\\n" +
         "  --asset usdc \\\n" +
         "  --storage sqlite\n\n" +
-        '<span class="c-dim"># Cryptographically verify signed SHA-256 receipts offline</span>\n' +
+        '<span class="c-dim"># Verify signed receipts offline (JSONL, Parquet, s3://, or gs:// WORM)</span>\n' +
         'amortia-audit <span class="c-str">verify</span> audit.jsonl',
     },
     middleware: {

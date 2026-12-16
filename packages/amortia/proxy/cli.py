@@ -316,7 +316,18 @@ def build_parser() -> argparse.ArgumentParser:
         default=get_env("AMORTIA_STORAGE_URL"),
         help=(
             "Durable voucher store URL: memory:// (default), sqlite:///./data/vouchers.db, "
-            "or postgresql://user:pass@host/db (env AMORTIA_STORAGE_URL)"
+            "postgresql://user:pass@host/db, or redis://host:6379/0 (valkey://...) "
+            "(env AMORTIA_STORAGE_URL)"
+        ),
+    )
+    parser.add_argument(
+        "--audit-sink",
+        default=get_env("AMORTIA_AUDIT_SINK"),
+        help=(
+            "Optional tamper-evident audit sink URI: local .jsonl/.parquet, "
+            "s3://bucket/prefix?format=parquet&worm=compliance&retention_days=2555, "
+            "or gs://bucket/prefix?format=parquet&worm=locked&retention_days=2555 "
+            "(env AMORTIA_AUDIT_SINK)"
         ),
     )
     parser.add_argument(
@@ -426,9 +437,18 @@ def build_init_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--storage",
-        choices=["sqlite", "postgres", "memory"],
+        choices=["sqlite", "postgres", "redis", "valkey", "memory"],
         default="sqlite",
-        help="Voucher persistence backend (default: sqlite WAL in mounted ./data volume)",
+        help="Voucher persistence backend: sqlite | postgres | redis | valkey | memory (default: sqlite WAL)",
+    )
+    parser.add_argument(
+        "--audit-sink",
+        default=None,
+        help=(
+            "Optional audit sink URI to wire into .env.amortia "
+            "(e.g. /data/audit.parquet, s3://bucket/audit?format=parquet&worm=compliance&retention_days=2555, "
+            "or gs://bucket/audit?format=parquet&worm=locked&retention_days=2555)"
+        ),
     )
     parser.add_argument(
         "--port",
@@ -474,6 +494,10 @@ def run_init(argv: Sequence[str]) -> list[Path]:
         storage_dsn = "sqlite:////data/vouchers.db"
     elif args.storage == "postgres":
         storage_dsn = "postgresql://amortia:change_me@postgres:5432/amortia"
+    elif args.storage == "redis":
+        storage_dsn = "redis://redis:6379/0"
+    elif args.storage == "valkey":
+        storage_dsn = "valkey://valkey:6379/0"
     else:
         storage_dsn = "memory://"
 
@@ -491,6 +515,7 @@ def run_init(argv: Sequence[str]) -> list[Path]:
                 "Pass --force to overwrite."
             )
 
+    audit_line = f"AMORTIA_AUDIT_SINK={args.audit_sink}\n" if args.audit_sink else ""
     env_content = (
         "# Amortia Sidecar Configuration\n"
         "# NEVER commit real private keys to version control.\n"
@@ -501,6 +526,7 @@ def run_init(argv: Sequence[str]) -> list[Path]:
         f"AMORTIA_AGENT_ID={args.agent_id}\n"
         f"AMORTIA_SETTLEMENT_TOKEN={token_val}\n"
         f"AMORTIA_STORAGE_URL={storage_dsn}\n"
+        f"{audit_line}"
         f"AMORTIA_HOST=0.0.0.0\n"
         f"AMORTIA_PORT={args.port}\n"
         "AMORTIA_LOG_FORMAT=json\n"
@@ -521,6 +547,24 @@ def run_init(argv: Sequence[str]) -> list[Path]:
             "      POSTGRES_DB: amortia\n"
             "    volumes:\n"
             "      - ./data/pgdata:/var/lib/postgresql/data\n"
+        )
+    elif args.storage == "redis":
+        pg_depends = "    depends_on:\n      - redis\n"
+        pg_service = (
+            "\n  redis:\n"
+            "    image: redis:7-alpine\n"
+            '    command: ["redis-server", "--appendonly", "yes"]\n'
+            "    volumes:\n"
+            "      - ./data/redis:/data\n"
+        )
+    elif args.storage == "valkey":
+        pg_depends = "    depends_on:\n      - valkey\n"
+        pg_service = (
+            "\n  valkey:\n"
+            "    image: valkey/valkey:8-alpine\n"
+            '    command: ["valkey-server", "--appendonly", "yes"]\n'
+            "    volumes:\n"
+            "      - ./data/valkey:/data\n"
         )
 
     compose_content = (
@@ -627,6 +671,7 @@ def build_app_from_args(argv: Sequence[str] | None = None) -> tuple[argparse.Nam
         erc8004_registry=str(args.erc8004_registry),
         sla_contract=args.sla_contract,
         storage_url=args.storage_url,
+        audit_sink_url=args.audit_sink,
         settlement_token=args.settlement_token,
         cloud_client=cloud_client,
         tiers=args.tiers,

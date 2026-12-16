@@ -46,7 +46,7 @@ class TestEconCoreAndRouter(unittest.TestCase):
         from amortia.router.client import EconomicMCPClient
         from amortia.router.router import MultiProviderA2ARouter
 
-        self.assertEqual(amortia.__version__, "0.5.3")
+        self.assertEqual(amortia.__version__, "0.6.0")
         self.assertTrue(callable(amortia.wrap_asgi_app))
         self.assertTrue(callable(amortia.verify_audit_ledger))
 

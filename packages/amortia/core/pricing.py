@@ -357,6 +357,15 @@ class VirtualAMMPool:
         self.capacity_reserve = new_r
         self.virtual_usd_reserve = self._invariant_k / new_r
 
+    def set_external_in_flight(self, units: float) -> float:
+        """Synchronize pool reserves from a cluster-wide shared coordinator (e.g. Redis/Valkey).
+
+        Returns the resulting instantaneous marginal spot price ``V / R``.
+        """
+        self.in_flight_units = max(0.0, float(units))
+        self._sync_reserves_from_in_flight()
+        return self.marginal_price
+
     def quote_cost(self, units: float, token_usd_price: float = 1.0) -> float:
         """Return exact USD cost to purchase `units` of capacity along V * R = k."""
         if units <= 0:

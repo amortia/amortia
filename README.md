@@ -33,7 +33,7 @@ The **Model Context Protocol (MCP)** standardizes how AI agents call tools, and 
 
 1. **Verifiable Decentralized Identity (`did:erc8004`):** Serves W3C DID Documents (`/.well-known/did.json`) and verifies on-chain ERC-8004 ownership and staked collateral before a single request is sent.
 2. **Composable Pricing Engines & Metering (`x402`):** Combines 6 pricing engines (`fixed`, `tiered`, `eip1559`, `amm`, `latency_pid` p95 SLA control, `priority_lanes`) with 6 metering schedules (`per_call`, `per_tool`, 4× `token_asymmetric`, `cost_plus` margin pass-through, `outcome` SLA billing, `legacy_output`) and hard client-side EIP-712 budget caps (`24×–31×` retry-storm cutoff).
-3. **Cryptographic Auditability (`amortia-audit`):** Every response returns a provider-signed SHA-256 `output_hash` receipt verified client-side and appended to a tamper-evident hash-chained JSONL ledger (`amortia-audit verify`), alongside native **Prometheus `/metrics`**, **Grafana dashboards**, and **OpenTelemetry / MLflow 3** spans.
+3. **Cryptographic Auditability (`amortia-audit`):** Every response returns a provider-signed SHA-256 `output_hash` receipt verified offline across **JSONL, Apache Parquet, S3 Object Lock (WORM), or GCS Bucket Lock (WORM)** (`amortia-audit verify`), alongside native **Prometheus `/metrics`**, **Grafana dashboards**, and **OpenTelemetry / MLflow 3** spans.
 4. **Layer-2 ETH & ERC-20 USDC Batch Settlement (`EscrowBatchSettlement.sol` v2):** Off-chain cumulative EIP-712 payment vouchers settle asynchronously on Base L2 with `settleBatch()` / `settleBatchToken()` and fault-isolated `settleBatchSafe()` / `settleBatchTokenSafe()` (`1,130×` L2 gas compression — `78.8` L2 gas/call), supporting both **EOA and gas-bounded ERC-1271 smart wallets** (`staticcall{gas: 50_000}`), **$O(1)$ Pull-Over-Push** payouts, sponsored Paymaster funding (`depositTokenFor()`), refundable challenger-bond SLA slashing (`StakeSlashingAdapter.sol` v2), and an autonomous **Guarded-DP `amortia-settler`** daemon.
 
 <p align="center">
@@ -48,8 +48,8 @@ The **Model Context Protocol (MCP)** standardizes how AI agents call tools, and 
 
 ```bash
 pip install amortia
-# Optional extras:
-pip install "amortia[observability,postgres]"
+# Optional extras (redis, postgres, parquet, s3, gcs, observability, mlflow, or enterprise):
+pip install "amortia[enterprise,observability]"
 ```
 
 This installs four production CLIs:
@@ -101,8 +101,8 @@ Add `amortia-bridge` to your `claude_desktop_config.json` or `.cursor/mcp.json` 
 ### 4. Sidecar + Pre-Built Prometheus & Grafana Stack
 
 ```bash
-# Scaffold a production docker-compose + .env in the current folder
-amortia-proxy init --target http://host.docker.internal:8000 --network base-sepolia --storage sqlite
+# Scaffold a production docker-compose + .env (storage: sqlite | postgres | redis | valkey)
+amortia-proxy init --target http://host.docker.internal:8000 --network base-sepolia --storage redis --pricing amm
 
 # Or launch the live dual-provider A2A marketplace + Prometheus & Grafana (:3000)
 docker compose -f examples/02_defi_risk_a2a/docker-compose.yml up -d --build --wait
@@ -117,7 +117,7 @@ amortia-audit verify /tmp/defi_risk_a2a_audit.jsonl
 
 | Path | Description |
 | :--- | :--- |
-| [`packages/amortia/core/`](packages/amortia/core/) | EIP-712 voucher & receipt cryptography, W3C `did:erc8004`, composable `PricingEngine` (`fixed`, `tiered`, `eip1559`, `amm`, `latency_pid`, `priority_lanes`) & `MeteringSchedule` (`per_call`, `per_tool`, `token_asymmetric`, `cost_plus`, `outcome`), SQLite/PostgreSQL `VoucherStore`, `amortia-audit` CLI |
+| [`packages/amortia/core/`](packages/amortia/core/) | EIP-712 voucher & receipt cryptography, W3C `did:erc8004`, composable `PricingEngine` (`fixed`, `tiered`, `eip1559`, `amm`, `latency_pid`, `priority_lanes`) & `MeteringSchedule` (`per_call`, `per_tool`, `token_asymmetric`, `cost_plus`, `outcome`), SQLite / pooled PostgreSQL (`FOR UPDATE`) / Redis & Valkey (Lua CAS + shared AMM) `VoucherStore`, Parquet / S3 & GCS WORM `audit_sinks`, `amortia-audit` CLI |
 | [`packages/amortia/proxy/`](packages/amortia/proxy/) | FastAPI reverse proxy sidecar, 1-line `wrap_asgi_app` / `wrap_fastmcp` middleware, SSE streaming token metering, `GET /metrics` Prometheus exporter, `amortia-settler` Guarded-DP daemon |
 | [`packages/amortia/router/`](packages/amortia/router/) | `EconomicMCPClient`, `EconomicA2ARouter` (urgency-aware routing + failover + budget circuit breaker), and `amortia-bridge` stdio CLI |
 | [`contracts/`](contracts/) | Solidity `0.8.26` Foundry suite: `EscrowBatchSettlement.sol` v2 (ETH + ERC-20 USDC, gas-bounded ERC-1271, `settleBatchTokenSafe`, `depositTokenFor`, $O(1)$ Pull-Over-Push), `StakeSlashingAdapter.sol` v2 (refundable `challengerBond`), `MockERC8004Registry.sol`, `DeployBaseMainnetUSDC.s.sol` (20/20 unit + 1,000-run fuzz tests) |
