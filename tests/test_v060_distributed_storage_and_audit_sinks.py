@@ -21,7 +21,6 @@ from pathlib import Path
 from typing import Any, Self
 
 import httpx
-import pyarrow.parquet as pq
 import pytest
 from eth_account import Account
 from fastapi import FastAPI
@@ -572,6 +571,8 @@ class _FakeGCSClient:
 
 @pytest.mark.asyncio
 async def test_proxy_parquet_audit_sink_and_offline_verification(tmp_path: Path) -> None:
+    pa = pytest.importorskip("pyarrow")
+    pq = pytest.importorskip("pyarrow.parquet")
     parquet_path = tmp_path / "proxy_audit.parquet"
     upstream = _make_stub_mcp_server()
     state = EconProxyState(
@@ -629,8 +630,6 @@ async def test_proxy_parquet_audit_sink_and_offline_verification(tmp_path: Path)
     tampered_path = tmp_path / "tampered.parquet"
     rows = table.to_pylist()
     rows[1]["output_hash"] = "0x" + "f" * 64
-    import pyarrow as pa
-
     pq.write_table(pa.Table.from_pylist(rows, schema=table.schema), tampered_path)
     bad_report = verify_audit_ledger(tampered_path)
     assert bad_report.valid is False
@@ -639,6 +638,7 @@ async def test_proxy_parquet_audit_sink_and_offline_verification(tmp_path: Path)
 
 @pytest.mark.asyncio
 async def test_s3_worm_and_gcs_worm_parquet_audit_sinks_verify_across_segments() -> None:
+    pytest.importorskip("pyarrow.parquet")
     fake_s3 = _FakeS3Client()
     fake_gcs = _FakeGCSClient()
 
