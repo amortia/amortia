@@ -1,8 +1,11 @@
 # What is Amortia?
 
-**Amortia** is an open-source (**Apache-2.0**) economic, identity, and cryptographic audit middleware for unmodified **Model Context Protocol (MCP)** tool servers and **Agent2Agent (A2A)** specialist agents.
+**Amortia** is an open-source (**Apache-2.0**) spend-firewall, multi-provider LLM gateway, W3C DID identity, and cryptographic audit middleware for unmodified **Anthropic Claude (Claude Code)**, **Google Gemini**, **OpenAI / DeepSeek / Kimi / vLLM**, **Model Context Protocol (MCP)** tool servers, and **Agent2Agent (A2A)** specialist agents.
 
-It wraps existing MCP and A2A HTTP endpoints—either as an out-of-process Docker/Kubernetes reverse-proxy sidecar (`amortia-proxy`) or as a 1-line in-process ASGI wrapper (`wrap_fastmcp` / `wrap_asgi_app`)—without changing a single line of upstream agent code.
+It runs with **zero upstream code changes** — either as a multi-provider Docker/Kubernetes reverse-proxy sidecar (`amortia-proxy`) or as a 1-line in-process ASGI wrapper (`wrap_fastmcp` / `wrap_asgi_app`) — starting with zero crypto required and optionally scaling to Base L2 USDC batch settlement.
+
+!!! tip "Using Cursor, Claude Code, or Windsurf?"
+    Paste **`https://amortia.cloud/llms.txt`** (structured index) or **`https://amortia.cloud/llms-full.txt`** (complete Markdown docs) directly into your AI coding agent for accurate 1-prompt integration.
 
 ---
 
@@ -25,7 +28,7 @@ Amortia ships as a single Python package (`pip install amortia`), a multi-arch c
 
 | Component | Package / Artifact | Role |
 | :--- | :--- | :--- |
-| **`amortia-proxy`** (`amortia.proxy`) | Sidecar CLI, Docker image, Helm chart, `wrap_fastmcp()` | Non-invasive reverse proxy sitting in front of `/mcp`, `/a2a`, and OpenAI-compatible `/v1/chat/completions` & `/v1/responses` (`vLLM`/Ollama/LiteLLM), plus `/authz` (`ForwardAuth` / Envoy `ext_authz`), declarative `amortia.yaml` spend policies, `/readyz` graceful draining, `/.well-known/did.json`, `x402` quotes, signed receipts, and `/metrics` + OTLP traces. |
+| **`amortia-proxy`** (`amortia.proxy`) | Sidecar CLI, Docker image, Helm chart, `wrap_fastmcp()` | Non-invasive reverse proxy sitting in front of `/v1/messages` (Anthropic / Claude Code), `/v1beta/models/*` (Gemini), `/v1/chat/completions` & `/v1/responses` (OpenAI, DeepSeek, Kimi/Moonshot, OpenRouter, `vLLM`/Ollama/LiteLLM), `/mcp`, and `/a2a`, plus `/authz` (`ForwardAuth` / Envoy `ext_authz`), Virtual API Keys (`amk_...`), `mode: shadow`, Redis/Valkey distributed `amortia.yaml` spend budgets, GDPR `--audit-hash-only` signed WORM receipts, `/readyz` graceful draining, `/.well-known/did.json`, `x402` quotes, and `/metrics` + OTLP traces. |
 | **`amortia.router`** | `EconomicMCPClient`, `MultiProviderA2ARouter`, `amortia-bridge` | Client-side economic router and stdio bridge for Claude Desktop / Cursor. Enforces budget ceilings, verifies `did:erc8004` owners, routes by $J_i(j) = c_j + \alpha_i \hat{\ell}_j + \gamma_i r_j$, verifies `SHA-256` receipts, and writes append-only audit logs. |
 | **`amortia.core`** | `amortia-audit`, `PricingEngine`, `MeteringSchedule`, `VoucherStore` | Composable pricing engines (`Fixed`, `Tiered`, `EIP1559`, `VirtualAMM`, `LatencyPID`, `PriorityLanes`), metering schedules (`per_call`, `per_tool`, `token_asymmetric`, `cost_plus`, `outcome`), EIP-712 voucher codecs, W3C DID parser/resolver, and offline/on-chain audit verifier. |
 | **`amortia-settler`** | `amortia.proxy.settler` daemon | Strictly causal **Guarded L2 Optimal Stopping** daemon (volatility CV gate + OOD/Page-CUSUM guard + expanding-window Markov DP) that triggers `POST /admin/settle` when Base L2 gas is favorable. |
@@ -67,10 +70,9 @@ Amortia ships as a single Python package (`pip install amortia`), a multi-arch c
 
 ## Where to Go Next
 
-- **[Source & Spec Index](architecture/source-map.md)** & **[Interactive Wire Walkthrough](demos/wire-walkthrough.html)** — Jump straight to every spec, code module, and wire payload.
-- **[Quickstart](getting-started/quickstart.md)** — Wrap a local MCP/A2A server, scaffold a sidecar with `amortia-proxy init`, or wire Claude Desktop / Cursor in 2 minutes.
-- **[System Architecture](architecture/overview.md)** — Understand how Amortia fits above MCP and A2A across client, proxy, and Base L2 layers.
-- **[Docker Images & Compose](deployment/docker.md)** — Production container setup, multi-stage image targets, and internal network isolation.
-- **[Kubernetes Sidecars & Helm](deployment/kubernetes.md)** — Standalone gateway vs. co-located Pod sidecar topologies, HPA, Ingress hardening, and `ServiceMonitor`.
-- **[Capabilities](capabilities/identity-and-did.md)** — Deep dive into `did:erc8004`, composable pricing engines & metering schedules, `amortia-audit`, and Base L2 USDC settlement.
-- **[Amortia Cloud (Enterprise)](cloud/index.md)** — Multi-tenant Spend Firewall, Global Kill-Switch, Traefik/NGINX `ext_authz`, WORM Audit Vault, and EU AI Act / FINMA / SOC2 exports.
+- **[Multi-Provider LLM Gateway Guide](guides/multi-provider-gateway.md)** — Route Claude Code, Gemini, OpenAI, DeepSeek, Kimi K3 & vLLM through one gateway with Virtual API Keys (`amk_...`).
+- **[Enterprise Rollout Guide](guides/enterprise-rollout.md)** — Roll out safely with `mode: shadow`, Valkey HPA distributed spend caps, GDPR `--audit-hash-only` S3/GCS WORM vaults, and Traefik/NGINX `/authz`.
+- **[LangGraph, CrewAI, FastMCP & IDE Integrations](guides/framework-integrations.md)** — Copy-paste 1-line recipes for popular agent frameworks.
+- **[`amortia.yaml` Schema](reference/amortia-yaml.md)** · **[Python API Reference](reference/python-api.md)** · **[HTTP Headers & Error Codes](reference/error-codes.md)** — Auto-generated typed API docs, YAML schema, and troubleshooting lookup.
+- **[Quickstart (60s)](getting-started/quickstart.md)** & **[Changelog](getting-started/changelog.md)** — Scaffold a sidecar with `amortia-proxy init` or track `v0.4` → `v0.8.0` releases.
+- **[Research (12 Technical Notes)](research/index.md)** & **[Interactive Wire Walkthrough](demos/wire-walkthrough.html)** — Empirical benchmarks, papers, and interactive wire payload explorer.

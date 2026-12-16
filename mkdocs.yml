@@ -102,34 +102,55 @@ markdown_extensions:
   - pymdownx.tasklist:
       custom_checkbox: true
 
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [packages]
+          options:
+            docstring_style: google
+            show_source: true
+            show_root_heading: true
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            members_order: source
+            separate_signature: true
+            show_signature_annotations: true
+            merge_init_into_class: true
+
 nav:
-  - Overview:
+  - Get Started:
       - What is Amortia?: index.md
-      - Quickstart: getting-started/quickstart.md
+      - Quickstart (60s): getting-started/quickstart.md
+      - Changelog & Releases: getting-started/changelog.md
+  - Guides & Integrations:
+      - Multi-Provider Gateway (Claude · Gemini · OpenAI · DeepSeek · Kimi): guides/multi-provider-gateway.md
+      - Enterprise Rollout (Shadow · WORM · Valkey · /authz): guides/enterprise-rollout.md
+      - LangGraph, CrewAI, FastMCP & IDE Bridges: guides/framework-integrations.md
+      - Claude Desktop & Cursor MCP Bridge: sdk/ide-bridge.md
+      - Docker Images & Compose Sidecars: deployment/docker.md
+      - Kubernetes Sidecars & Helm Chart: deployment/kubernetes.md
+      - Smart Contracts & Base L2: deployment/smart-contracts.md
   - Architecture:
       - System & Agent Stack: architecture/overview.md
-      - 8-Step Request Lifecycle: architecture/request-lifecycle.md
-      - Source & Spec Index: architecture/source-map.md
-  - Capabilities:
+      - Request Lifecycle & Wire Spec: architecture/request-lifecycle.md
       - W3C DID Identity (did:erc8004): capabilities/identity-and-did.md
       - Dynamic Pricing & Spend Firewall: capabilities/dynamic-pricing.md
       - Cryptographic Receipts & Audit: capabilities/cryptographic-audit.md
       - L2 Batch Settlement & Settler: capabilities/l2-settlement.md
       - Storage & SSE Streaming: capabilities/storage-and-streaming.md
       - Prometheus, Grafana & MLflow 3: capabilities/observability.md
-  - SDK & CLI:
+      - Source & Spec Index: architecture/source-map.md
+  - Reference:
+      - amortia.yaml Policy & Routing Schema: reference/amortia-yaml.md
+      - Python API Reference (Auto-Generated): reference/python-api.md
+      - Python SDK & Middleware Overview: sdk/python-sdk.md
       - CLI Reference: sdk/cli-reference.md
-      - Python SDK & FastMCP Middleware: sdk/python-sdk.md
-      - IDE & Desktop Bridge (Claude / Cursor): sdk/ide-bridge.md
-  - Deployment:
-      - Docker Images & Compose Sidecars: deployment/docker.md
-      - Kubernetes Sidecars & Helm Chart: deployment/kubernetes.md
-      - Configuration & Env Reference: deployment/configuration.md
-      - Smart Contracts & Base L2: deployment/smart-contracts.md
-  - Examples & Demos:
+      - Environment Variables: deployment/configuration.md
+      - HTTP Headers & Error Codes: reference/error-codes.md
       - Interactive Demos: demos/index.md
       - Runnable Blueprints: reference/examples.md
-  - Research:
-      - Benchmarks & Papers: research/index.md
-  - Amortia Cloud:
       - Enterprise Control Plane: cloud/index.md
+  - Research:
+      - Benchmarks & 12 Technical Notes: research/index.md

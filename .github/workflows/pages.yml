@@ -6,6 +6,8 @@ on:
     paths:
       - "site/**"
       - "docs/**"
+      - "packages/**"
+      - "scripts/generate_llms_txt.py"
       - "mkdocs.yml"
       - "brand/**"
       - ".github/workflows/pages.yml"
@@ -32,21 +34,22 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install MkDocs Material
-        run: pip install --no-cache-dir "mkdocs-material>=9.6,<10"
+      - name: Install MkDocs Material & mkdocstrings
+        run: pip install --no-cache-dir "mkdocs-material>=9.6,<10" "mkdocstrings[python]>=0.29" "pyyaml>=6.0.0"
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
 
-      - name: Assemble static site and build MkDocs Material docs
+      - name: Assemble static site, generate llms.txt, and build MkDocs Material docs
         run: |
           mkdir -p _site/brand
           cp -r site/* _site/
           cp -r brand/* _site/brand/
           cp brand/png/favicon.ico _site/favicon.ico
-          mkdocs build --strict -d _site/docs
+          python scripts/generate_llms_txt.py --repo-root . --out-dir _site
+          PYTHONPATH=packages mkdocs build --strict -d _site/docs
           touch _site/.nojekyll
           chmod -R a+rX _site
           ls -la _site _site/docs _site/docs/demos
