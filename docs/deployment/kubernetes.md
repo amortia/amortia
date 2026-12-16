@@ -35,7 +35,7 @@ kubectl create secret generic amortia-proxy-secret \
     ```bash
     helm upgrade --install my-mcp-econ \
       oci://ghcr.io/amortia/amortia/charts/amortia-proxy \
-      --version 0.6.0 \
+      --version 0.7.0 \
       -f charts/amortia-proxy/values-base-sepolia.yaml \
       --set upstreamSidecar.image.repository=ghcr.io/your-org/your-mcp-server \
       --set upstreamSidecar.image.tag=v1.0.0
@@ -46,7 +46,7 @@ kubectl create secret generic amortia-proxy-secret \
     ```bash
     helm upgrade --install my-mcp-econ \
       oci://ghcr.io/amortia/amortia/charts/amortia-proxy \
-      --version 0.6.0 \
+      --version 0.7.0 \
       --set econ.target=http://my-mcp-server.default.svc.cluster.local:8000 \
       --set econ.network=base-sepolia \
       --set econ.pricing=eip1559 \
@@ -60,7 +60,7 @@ kubectl create secret generic amortia-proxy-secret \
     ```bash
     helm upgrade --install corp-mcp-guard \
       oci://ghcr.io/amortia/amortia/charts/amortia-proxy \
-      --version 0.6.0 \
+      --version 0.7.0 \
       -f charts/amortia-proxy/values-enterprise-firewall.yaml \
       --set econ.target=http://warehouse-mcp.data.svc.cluster.local:8000
     ```
@@ -92,7 +92,7 @@ Key hardened defaults included in `deploy/k8s-sidecar.yaml`:
 | :--- | :--- | :--- |
 | `replicaCount` | `1` | Number of `amortia-proxy` Pods |
 | `image.repository` | `ghcr.io/amortia/amortia/amortia-proxy` | Container image repository |
-| `image.tag` | `""` *(defaults to `appVersion` `0.6.0`)* | Container image tag override |
+| `image.tag` | `""` *(defaults to `appVersion` `0.7.0`)* | Container image tag override |
 | `econ.target` | `http://my-mcp-server:8000` | Upstream Service URL (overridden to `127.0.0.1:<port>` when `upstreamSidecar.enabled=true`) |
 | `econ.network` | `base-sepolia` | Preset: `base-sepolia`, `base-mainnet`, or `anvil` |
 | `econ.pricing` | `eip1559` | Pricing engine: `eip1559` or `amm` |

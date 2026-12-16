@@ -331,6 +331,20 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--policy-file",
+        default=get_env("AMORTIA_POLICY_FILE"),
+        help="Optional path to declarative amortia.yaml / amortia.json spend policy file (env AMORTIA_POLICY_FILE)",
+    )
+    parser.add_argument(
+        "--openai-allow-policy-only",
+        action="store_true",
+        default=(get_env("AMORTIA_OPENAI_ALLOW_POLICY_ONLY", "").lower() in ("1", "true", "yes")),
+        help=(
+            "Allow /v1/chat/completions and /v1/responses without X-PAYMENT header under local "
+            "amortia.yaml policy firewall (defaults to True automatically when --policy-file is set)"
+        ),
+    )
+    parser.add_argument(
         "--sla-contract",
         default=get_env("AMORTIA_SLA_CONTRACT"),
         help="Override optional StakeSlashingAdapter address (or env AMORTIA_SLA_CONTRACT)",
@@ -451,6 +465,11 @@ def build_init_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--policy",
+        action="store_true",
+        help="Scaffold a starter ./data/amortia.yaml declarative spend firewall & kill-switch policy",
+    )
+    parser.add_argument(
         "--port",
         type=int,
         default=8080,
@@ -516,6 +535,7 @@ def run_init(argv: Sequence[str]) -> list[Path]:
             )
 
     audit_line = f"AMORTIA_AUDIT_SINK={args.audit_sink}\n" if args.audit_sink else ""
+    policy_line = "AMORTIA_POLICY_FILE=/data/amortia.yaml\n" if getattr(args, "policy", False) else ""
     env_content = (
         "# Amortia Sidecar Configuration\n"
         "# NEVER commit real private keys to version control.\n"
@@ -527,6 +547,7 @@ def run_init(argv: Sequence[str]) -> list[Path]:
         f"AMORTIA_SETTLEMENT_TOKEN={token_val}\n"
         f"AMORTIA_STORAGE_URL={storage_dsn}\n"
         f"{audit_line}"
+        f"{policy_line}"
         f"AMORTIA_HOST=0.0.0.0\n"
         f"AMORTIA_PORT={args.port}\n"
         "AMORTIA_LOG_FORMAT=json\n"
@@ -621,6 +642,23 @@ def run_init(argv: Sequence[str]) -> list[Path]:
     verify_path.write_text(verify_content, encoding="utf-8")
     verify_path.chmod(verify_path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     readme_path.write_text(readme_content, encoding="utf-8")
+    if getattr(args, "policy", False):
+        policy_path = out_dir / "data" / "amortia.yaml"
+        policy_path.write_text(
+            "# Amortia Declarative Spend Firewall Policy (hot-reloaded automatically)\n"
+            "default_action: allow\n"
+            "global_kill_switch: false\n"
+            "agents:\n"
+            "  default:\n"
+            "    max_spend_usd_per_hour: 10.0\n"
+            "    max_spend_usd_per_day: 50.0\n"
+            "    max_tokens_per_hour: 500000\n"
+            "    max_calls_per_minute: 120\n"
+            "    denied_tools:\n"
+            "      - delete_database\n",
+            encoding="utf-8",
+        )
+        targets.append(policy_path)
 
     print(
         f"[amortia-proxy init] Scaffolded Amortia sidecar bundle in {out_dir}\n"
@@ -672,6 +710,8 @@ def build_app_from_args(argv: Sequence[str] | None = None) -> tuple[argparse.Nam
         sla_contract=args.sla_contract,
         storage_url=args.storage_url,
         audit_sink_url=args.audit_sink,
+        policy_file=args.policy_file,
+        openai_allow_policy_only=(True if args.openai_allow_policy_only else None),
         settlement_token=args.settlement_token,
         cloud_client=cloud_client,
         tiers=args.tiers,

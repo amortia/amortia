@@ -29,7 +29,7 @@
 
 The **Model Context Protocol (MCP)** standardizes how AI agents call tools, and the **Agent2Agent (A2A)** protocol standardizes how agents collaborate—yet neither answers **who you are paying**, **how congestion is priced**, **how runaway retry loops are stopped**, or **how outputs are cryptographically audited**.
 
-**Amortia** wraps any unmodified MCP server or A2A agent with **zero upstream code changes** (either as a 1-line Python ASGI middleware, a Docker/Kubernetes sidecar, or a local stdio bridge for Claude Desktop & Cursor):
+**Amortia** wraps any unmodified **MCP server**, **A2A agent**, or **OpenAI-compatible LLM endpoint (`/v1/chat/completions`, `/v1/responses` for `vLLM`, Ollama & LiteLLM)** with **zero upstream code changes** — as 1-line Python ASGI middleware, a Docker/Kubernetes sidecar (with `/authz` for Traefik/NGINX/Envoy & hot-reloaded `amortia.yaml` spend policies), or a local stdio bridge for Claude Desktop & Cursor:
 
 1. **Verifiable Decentralized Identity (`did:erc8004`):** Serves W3C DID Documents (`/.well-known/did.json`) and verifies on-chain ERC-8004 ownership and staked collateral before a single request is sent.
 2. **Composable Pricing Engines & Metering (`x402`):** Combines 6 pricing engines (`fixed`, `tiered`, `eip1559`, `amm`, `latency_pid` p95 SLA control, `priority_lanes`) with 6 metering schedules (`per_call`, `per_tool`, 4× `token_asymmetric`, `cost_plus` margin pass-through, `outcome` SLA billing, `legacy_output`) and hard client-side EIP-712 budget caps (`24×–31×` retry-storm cutoff).
@@ -101,8 +101,8 @@ Add `amortia-bridge` to your `claude_desktop_config.json` or `.cursor/mcp.json` 
 ### 4. Sidecar + Pre-Built Prometheus & Grafana Stack
 
 ```bash
-# Scaffold a production docker-compose + .env (storage: sqlite | postgres | redis | valkey)
-amortia-proxy init --target http://host.docker.internal:8000 --network base-sepolia --storage redis --pricing amm
+# Scaffold a production docker-compose + .env + starter amortia.yaml policy (sqlite | postgres | redis | valkey)
+amortia-proxy init --target http://host.docker.internal:8000 --network base-sepolia --storage valkey --pricing amm --policy
 
 # Or launch the live dual-provider A2A marketplace + Prometheus & Grafana (:3000)
 docker compose -f examples/02_defi_risk_a2a/docker-compose.yml up -d --build --wait

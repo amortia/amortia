@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import threading
 import time
 from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager, contextmanager, nullcontext
+from contextlib import asynccontextmanager, contextmanager, nullcontext, suppress
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
@@ -25,7 +26,8 @@ from amortia.core.identity import (
     build_did_document,
     format_agent_did,
 )
-from amortia.core.metering import MeteringSchedule
+from amortia.core.metering import MeteringSchedule, UsageBreakdown, extract_upstream_cost_wei
+from amortia.core.policy import LocalPolicyEngine, PolicyDecision
 from amortia.core.pricing import (
     AsyncPriorityGate,
     EIP1559Controller,
@@ -184,6 +186,9 @@ class EconProxyState:
         amm_lease_ttl_s: float = 60.0,
         audit_sink_url: str | None = None,
         audit_ledger: AuditLedger | None = None,
+        policy_file: str | None = None,
+        policy_engine: LocalPolicyEngine | None = None,
+        openai_allow_policy_only: bool | None = None,
     ) -> None:
         self.upstream_url = upstream_url.rstrip("/")
         self.provider_private_key = provider_private_key
@@ -287,6 +292,10 @@ class EconProxyState:
         self.store: VoucherStore = (
             voucher_store if voucher_store is not None else create_voucher_store(storage_url)
         )
+        self._owns_store: bool = voucher_store is None
+        self._lease_lock = threading.RLock()
+        self._active_amm_leases: set[str] = set()
+        self.draining: bool = False
         self.channels: dict[tuple[str, int], ChannelLedgerEntry] = {}
         self.metrics = ProxyMetricsRegistry()
         self.cloud_client: CloudControlPlaneClient | None = (
@@ -297,7 +306,90 @@ class EconProxyState:
             if audit_ledger is not None
             else (AuditLedger(audit_sink_url) if audit_sink_url else None)
         )
+        self.policy_engine: LocalPolicyEngine | None = (
+            policy_engine
+            if policy_engine is not None
+            else (LocalPolicyEngine(policy_path=policy_file) if policy_file else None)
+        )
+        self.openai_allow_policy_only: bool = (
+            bool(openai_allow_policy_only)
+            if openai_allow_policy_only is not None
+            else (self.policy_engine is not None)
+        )
         self._hydrate_channels_from_store()
+
+    def estimate_call_usd(
+        self,
+        *,
+        raw_amount_wei: int = 0,
+        metered_units: float = 1.0,
+        model: str = "",
+        input_tokens: int = 0,
+        output_tokens: int = 0,
+    ) -> float:
+        """Estimate USD cost for local policy budget enforcement (supports model rates, USDC, or unit fallback)."""
+        if model and (input_tokens > 0 or output_tokens > 0):
+            usage_obj = UsageBreakdown(
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+            )
+            model_wei = extract_upstream_cost_wei(
+                resp_json={
+                    "model": model,
+                    "usage": {"prompt_tokens": input_tokens, "completion_tokens": output_tokens},
+                },
+                upstream_headers={},
+                usage=usage_obj,
+                usd_to_wei_rate=self.metering.usd_to_wei_rate,
+                model_rates_usd_per_1m=self.metering.model_rates_usd_per_1m,
+            )
+            if model_wei is not None and self.metering.usd_to_wei_rate > 0:
+                return float(model_wei) / float(self.metering.usd_to_wei_rate)
+        if self.settlement_token is not None and raw_amount_wei > 0:
+            return float(raw_amount_wei) / 1_000_000.0
+        if self.cloud_client is not None:
+            return self.cloud_client.estimate_usd(
+                metered_units=metered_units,
+                raw_amount=raw_amount_wei,
+                is_usdc_token=self.settlement_token is not None,
+            )
+        if self.metering.usd_to_wei_rate > 0 and raw_amount_wei > 0:
+            return float(raw_amount_wei) / float(self.metering.usd_to_wei_rate)
+        return max(0.0, float(metered_units) * 0.01)
+
+    def graceful_shutdown(self) -> dict[str, Any]:
+        """Drain active distributed AMM leases, flush WORM/Parquet audit buffers, and close owned store.
+
+        Invoked automatically on FastAPI lifespan shutdown (``SIGTERM`` / ``SIGINT``) so
+        Kubernetes rolling updates release shared capacity immediately without waiting for lease TTL.
+        """
+        self.draining = True
+        released_leases = 0
+        with self._lease_lock:
+            active = list(self._active_amm_leases)
+            self._active_amm_leases.clear()
+        if active and self.store.supports_shared_amm:
+            for lid in active:
+                with suppress(Exception):
+                    after_n = self.store.release_amm_slot(self._amm_pool_key, lid)
+                    if isinstance(self.pricing_engine, VirtualAMMPool):
+                        self.pricing_engine.set_external_in_flight(after_n)
+                    released_leases += 1
+
+        flushed_segments: list[str] = []
+        if self.audit_ledger is not None:
+            flushed_segments = self.audit_ledger.flush()
+            self.audit_ledger.close()
+
+        if self._owns_store:
+            with suppress(Exception):
+                self.store.close()
+
+        return {
+            "draining": True,
+            "released_amm_leases": released_leases,
+            "flushed_audit_segments": flushed_segments,
+        }
 
     def _hydrate_channels_from_store(self) -> None:
         """Reload persisted channel voucher records on process startup."""
@@ -441,12 +533,18 @@ class EconProxyState:
                         slot_units,
                         lease_ttl_s=ttl_s,
                     )
+                    with self._lease_lock:
+                        self._active_amm_leases.add(lease_id)
                     spot = pool.set_external_in_flight(cluster_n)
                     try:
                         yield spot
                     finally:
-                        after_n = store.release_amm_slot(pool_key, lease_id)
-                        pool.set_external_in_flight(after_n)
+                        with self._lease_lock:
+                            still_active = lease_id in self._active_amm_leases
+                            self._active_amm_leases.discard(lease_id)
+                        if still_active:
+                            after_n = store.release_amm_slot(pool_key, lease_id)
+                            pool.set_external_in_flight(after_n)
 
                 return _distributed_slot()
             return self.pricing_engine.hold_capacity(slot_units)
@@ -639,12 +737,34 @@ def create_proxy_app(
                 await _pooled_upstream.aclose()
             if _stream_upstream is not None and not _stream_upstream.is_closed:
                 await _stream_upstream.aclose()
-            if state.audit_ledger is not None:
-                state.audit_ledger.flush()
+            state.graceful_shutdown()
 
     app = FastAPI(title="Amortia Dynamic Pricing Sidecar", lifespan=_lifespan)
     obs = telemetry or ProxyTelemetry()
     app.state.telemetry = obs
+
+    def _policy_block_response(decision: PolicyDecision) -> JSONResponse:
+        headers: dict[str, str] = {
+            "X-Amortia-Decision": decision.decision,
+            "X-Amortia-Agent-Id": decision.agent_id,
+            "X-Amortia-Reason": decision.reason,
+        }
+        if decision.remaining_day_usd is not None:
+            headers["X-Amortia-Remaining-Day-Usd"] = f"{decision.remaining_day_usd:.6f}"
+        if decision.remaining_hour_usd is not None:
+            headers["X-Amortia-Remaining-Hour-Usd"] = f"{decision.remaining_hour_usd:.6f}"
+        if decision.http_status == 429:
+            headers["Retry-After"] = "60"
+        return JSONResponse(
+            status_code=decision.http_status,
+            content={
+                "error": "amortia_policy_blocked",
+                "decision": decision.decision,
+                "reason": decision.reason,
+                "agent_id": decision.agent_id,
+            },
+            headers=headers,
+        )
 
     async def _proxy_paid_jsonrpc(request: Request, upstream_path: str) -> Response:
         req_t0 = time.perf_counter()
@@ -795,8 +915,25 @@ def create_proxy_app(
                     }
                 )
 
-            # Optional Amortia Cloud Spend Firewall & Global Kill-Switch pre-call check
+            # Optional local declarative policy firewall (amortia.yaml)
             cloud_agent_id = request.headers.get("X-Agent-Id") or None
+            if state.policy_engine is not None:
+                est_policy_usd = state.estimate_call_usd(
+                    raw_amount_wei=voucher.max_call_cost,
+                    metered_units=max(1.0, voucher.max_call_cost / max(1, unit_price)),
+                )
+                local_dec = state.policy_engine.authorize(
+                    cloud_agent_id or client_addr,
+                    tool_name=tool_name,
+                    estimated_usd=est_policy_usd,
+                )
+                if not local_dec.allowed:
+                    state.metrics.record_request(
+                        upstream_path, method, local_dec.http_status, local_dec.decision.lower()
+                    )
+                    return _policy_block_response(local_dec)
+
+            # Optional Amortia Cloud Spend Firewall & Global Kill-Switch pre-call check
             if state.cloud_client is not None:
                 est_usd = state.cloud_client.estimate_usd(
                     metered_units=max(1.0, voucher.max_call_cost / max(1, unit_price)),
@@ -1162,6 +1299,19 @@ def create_proxy_app(
                     }
                 )
 
+            if state.policy_engine is not None:
+                actual_policy_usd = state.estimate_call_usd(
+                    raw_amount_wei=actual_cost,
+                    metered_units=float(metered_units),
+                    input_tokens=input_tokens,
+                    output_tokens=output_tokens,
+                )
+                state.policy_engine.record_usage(
+                    cloud_agent_id or client_addr,
+                    actual_usd=actual_policy_usd,
+                    actual_tokens=input_tokens + output_tokens,
+                )
+
             if state.cloud_client is not None:
                 actual_usd = state.cloud_client.estimate_usd(
                     metered_units=float(metered_units),
@@ -1228,7 +1378,8 @@ def create_proxy_app(
     @app.get("/healthz")
     async def healthz() -> dict[str, Any]:
         return {
-            "status": "ok",
+            "status": "draining" if state.draining else "ok",
+            "draining": state.draining,
             "pricing_mode": state.pricing_mode,
             "metering_mode": state.metering.mode,
             "provider": state.provider_address,
@@ -1240,7 +1391,495 @@ def create_proxy_app(
             "shared_amm_coordination": state.store.supports_shared_amm,
             "settlement_token": state.settlement_token or "native",
             "audit_sink": state.audit_ledger.uri if state.audit_ledger is not None else None,
+            "policy_enabled": state.policy_engine is not None,
         }
+
+    @app.get("/readyz")
+    async def readyz() -> JSONResponse:
+        """Kubernetes readiness probe — immediately flips to 503 during SIGTERM draining."""
+        if state.draining:
+            return JSONResponse(status_code=503, content={"ready": False, "draining": True})
+        return JSONResponse(status_code=200, content={"ready": True, "draining": False})
+
+    @app.get("/admin/policy")
+    async def get_policy_status() -> dict[str, Any]:
+        if state.policy_engine is None:
+            return {"enabled": False}
+        return {"enabled": True, **state.policy_engine.summary()}
+
+    @app.post("/admin/policy/reload")
+    async def reload_policy() -> dict[str, Any]:
+        if state.policy_engine is None:
+            return {"enabled": False, "reloaded": False}
+        reloaded = state.policy_engine.reload_if_changed(force=True)
+        return {"enabled": True, "reloaded": reloaded, **state.policy_engine.summary()}
+
+    @app.post("/authz/report")
+    async def gateway_authz_report(request: Request) -> JSONResponse:
+        """Optional post-call usage callback for external gateways (Traefik / NGINX / LiteLLM)."""
+        payload: dict[str, Any] = await request.json()
+        agent_id = str(payload.get("agent_id") or request.headers.get("X-Agent-Id") or "default")
+        actual_usd = float(payload.get("actual_usd", 0.0) or 0.0)
+        actual_tokens = int(payload.get("actual_tokens", 0) or 0)
+        if state.policy_engine is not None:
+            state.policy_engine.record_usage(
+                agent_id, actual_usd=actual_usd, actual_tokens=actual_tokens
+            )
+        return JSONResponse(
+            status_code=200,
+            content={"recorded": True, "agent_id": agent_id, "actual_usd": actual_usd, "actual_tokens": actual_tokens},
+        )
+
+    @app.api_route("/authz", methods=["GET", "POST", "HEAD"])
+    @app.api_route("/authz/{rest:path}", methods=["GET", "POST", "HEAD"])
+    async def gateway_authz(request: Request, rest: str = "") -> Response:
+        """Universal gateway hook for Traefik ForwardAuth, NGINX auth_request, and Envoy ext_authz."""
+        if state.draining:
+            return JSONResponse(status_code=503, content={"error": "draining"})
+        agent_id = (
+            request.headers.get("X-Agent-Id")
+            or request.headers.get("X-Amortia-Agent-Id")
+            or request.headers.get("X-Forwarded-User")
+            or "default"
+        )
+        tool_name = request.headers.get("X-Amortia-Tool", "")
+        model_name = request.headers.get("X-Amortia-Model", "")
+        forwarded_uri = (
+            request.headers.get("X-Forwarded-Uri")
+            or request.headers.get("X-Original-URI")
+            or (f"/{rest}" if rest else "/authz")
+        )
+        try:
+            est_usd = float(request.headers.get("X-Amortia-Est-Usd", "0") or "0")
+        except ValueError:
+            est_usd = 0.0
+        try:
+            est_tokens = int(request.headers.get("X-Amortia-Est-Tokens", "0") or "0")
+        except ValueError:
+            est_tokens = 0
+
+        resp_headers: dict[str, str] = {
+            "X-Amortia-Decision": "ALLOW",
+            "X-Amortia-Agent-Id": agent_id,
+            "X-Amortia-Provider-Did": state.agent_did,
+            "X-Amortia-Unit-Price-Wei": str(state.current_unit_price_wei(client_id=agent_id, tool_name=tool_name)),
+        }
+
+        if state.policy_engine is not None:
+            dec = state.policy_engine.authorize(
+                agent_id,
+                tool_name=tool_name,
+                model=model_name,
+                estimated_usd=est_usd,
+                estimated_tokens=est_tokens,
+            )
+            if not dec.allowed:
+                state.metrics.record_request("/authz", "authz", dec.http_status, dec.decision.lower())
+                return _policy_block_response(dec)
+            if dec.remaining_day_usd is not None:
+                resp_headers["X-Amortia-Remaining-Day-Usd"] = f"{dec.remaining_day_usd:.6f}"
+            if dec.remaining_hour_usd is not None:
+                resp_headers["X-Amortia-Remaining-Hour-Usd"] = f"{dec.remaining_hour_usd:.6f}"
+            if dec.priority_lane:
+                resp_headers["X-Amortia-Priority-Lane"] = dec.priority_lane
+
+        if state.cloud_client is not None:
+            c_dec = await state.cloud_client.authorize(
+                provider_did=state.agent_did,
+                endpoint=forwarded_uri,
+                requested_usd=est_usd,
+                agent_id=agent_id,
+            )
+            if not c_dec.allowed:
+                state.metrics.record_request("/authz", "authz", c_dec.http_status, c_dec.decision.lower())
+                hdrs = {"X-Amortia-Decision": c_dec.decision, "X-Amortia-Reason": c_dec.reason}
+                if c_dec.http_status == 429:
+                    hdrs["Retry-After"] = "60"
+                return JSONResponse(
+                    status_code=c_dec.http_status,
+                    content={"error": "amortia_cloud_blocked", "decision": c_dec.decision, "reason": c_dec.reason},
+                    headers=hdrs,
+                )
+
+        state.metrics.record_request("/authz", "authz", 200, "allow")
+        if request.method == "HEAD":
+            return Response(status_code=200, headers=resp_headers)
+        return JSONResponse(
+            status_code=200,
+            content={"allowed": True, "decision": "ALLOW", "agent_id": agent_id},
+            headers=resp_headers,
+        )
+
+    async def _proxy_openai_endpoint(request: Request, upstream_path: str) -> Response:
+        """Native OpenAI-compatible passthrough (/v1/chat/completions & /v1/responses).
+
+        Works seamlessly with ``vLLM``, Ollama, SGLang, LiteLLM, and OpenAI SDKs in both:
+        - **x402 Paid Mode** (``X-PAYMENT`` header present): EIP-712 voucher check, atomic channel
+          commit, signed ``X-PAYMENT-RESPONSE`` receipt, and ``AuditLedger`` persistence.
+        - **Zero-Crypto Policy Firewall Mode** (when ``policy_engine`` / ``openai_allow_policy_only``
+          is enabled and no ``X-PAYMENT`` is sent): enforces ``amortia.yaml`` kill-switches, model
+          allowlists, rate/token/USD budgets, shared AMM/PriorityGate slots, and returns cost headers.
+        """
+        req_t0 = time.perf_counter()
+        body: dict[str, Any] = await request.json()
+        model_name = str(body.get("model") or "")
+        wants_stream = bool(body.get("stream", False))
+        agent_id = (
+            request.headers.get("X-Agent-Id")
+            or request.headers.get("X-Amortia-Agent-Id")
+            or (str(body.get("user")) if body.get("user") else None)
+            or "default"
+        )
+        priority_lane = request.headers.get("X-Amortia-Priority") or None
+        payment_hdr = request.headers.get("X-PAYMENT")
+
+        # 1. Local declarative policy check (kill-switch, allowed_models, rate/token/USD budgets)
+        if state.policy_engine is not None:
+            est_max_tok = int(body.get("max_tokens") or body.get("max_completion_tokens") or body.get("max_output_tokens") or 0)
+            est_usd = state.estimate_call_usd(
+                model=model_name,
+                input_tokens=0,
+                output_tokens=est_max_tok,
+                raw_amount_wei=state.current_unit_price_wei(client_id=agent_id, tool_name=model_name),
+            )
+            local_dec = state.policy_engine.authorize(
+                agent_id,
+                tool_name=model_name,
+                model=model_name,
+                estimated_usd=est_usd,
+                estimated_tokens=est_max_tok,
+            )
+            if not local_dec.allowed:
+                state.metrics.record_request(upstream_path, model_name or "openai", local_dec.http_status, local_dec.decision.lower())
+                return _policy_block_response(local_dec)
+            if priority_lane is None and local_dec.priority_lane:
+                priority_lane = local_dec.priority_lane
+
+        # 2. Optional x402 EIP-712 voucher verification (required unless policy-only mode is active)
+        voucher: CumulativeVoucher | None = None
+        chan_key: tuple[str, int] | None = None
+        existing: ChannelLedgerEntry | None = None
+        client_addr = agent_id
+        now = int(time.time())
+        base_unit_price = state.base_unit_price_wei(client_id=client_addr, priority_lane=priority_lane)
+        unit_price = state.metering.effective_unit_price_wei(base_unit_price, model_name)
+
+        if payment_hdr:
+            try:
+                voucher = decode_payment_header(payment_hdr)
+            except Exception as exc:  # noqa: BLE001
+                return JSONResponse(status_code=402, content=state.build_402_payload(f"malformed voucher: {exc}", tool_name=model_name))
+            if voucher.expiry < now:
+                return JSONResponse(status_code=402, content=state.build_402_payload("voucher expired", tool_name=model_name))
+            if Web3.to_checksum_address(voucher.provider) != state.provider_address:
+                return JSONResponse(status_code=402, content=state.build_402_payload("provider mismatch", tool_name=model_name))
+            if state.settlement_token:
+                tok_v = TokenCumulativeVoucher(
+                    client=voucher.client,
+                    provider=voucher.provider,
+                    token=state.settlement_token,
+                    channel_id=voucher.channel_id,
+                    cumulative_authorized=voucher.cumulative_authorized,
+                    max_call_cost=voucher.max_call_cost,
+                    nonce=voucher.nonce,
+                    expiry=voucher.expiry,
+                    signature=voucher.signature,
+                )
+                recovered = recover_token_voucher_signer(tok_v, state.chain_id, state.settlement_contract)
+            else:
+                recovered = recover_voucher_signer(voucher, state.chain_id, state.settlement_contract)
+            client_addr = Web3.to_checksum_address(voucher.client)
+            if Web3.to_checksum_address(recovered) != client_addr:
+                return JSONResponse(status_code=402, content=state.build_402_payload("invalid EIP-712 signature", tool_name=model_name))
+            base_unit_price = state.base_unit_price_wei(client_id=client_addr, priority_lane=priority_lane)
+            unit_price = state.metering.effective_unit_price_wei(base_unit_price, model_name)
+            if voucher.max_call_cost < unit_price:
+                return JSONResponse(
+                    status_code=402,
+                    content=state.build_402_payload("max_call_cost below current dynamic unit price", client_id=client_addr, tool_name=model_name),
+                )
+            chan_key = (client_addr, voucher.channel_id)
+            existing = await state.get_channel_entry(chan_key)
+            if state.store.is_distributed and existing is not None and voucher.nonce <= existing.latest_voucher.nonce:
+                return JSONResponse(
+                    status_code=402,
+                    content=state.build_402_payload("stale voucher nonce", client_id=client_addr, tool_name=model_name),
+                )
+            prev_metered = existing.cumulative_metered_wei if existing else 0
+            if voucher.cumulative_authorized < prev_metered + voucher.max_call_cost:
+                return JSONResponse(
+                    status_code=402,
+                    content=state.build_402_payload("insufficient cumulative authorization", client_id=client_addr, tool_name=model_name),
+                )
+        elif not state.openai_allow_policy_only:
+            state.metrics.record_request(upstream_path, model_name or "openai", 402, "402_rejected")
+            return JSONResponse(
+                status_code=402,
+                content=state.build_402_payload("missing X-PAYMENT header", tool_name=model_name, priority_lane=priority_lane),
+            )
+
+        # Forward Authorization header cleanly to upstream vLLM / OpenAI / LiteLLM
+        fwd_headers: dict[str, str] = {}
+        auth_hdr = request.headers.get("authorization")
+        if auth_hdr:
+            fwd_headers["Authorization"] = auth_hdr
+
+        if state.priority_gate is not None:
+            if isinstance(state.pricing_engine, PriorityLaneController):
+                resolved_lane = state.pricing_engine.resolve_lane(priority_lane)
+                gate_cm: Any = state.priority_gate.acquire(
+                    rank=resolved_lane.rank,
+                    tip_wei=state.current_min_tip_wei(priority_lane=priority_lane),
+                )
+            else:
+                gate_cm = state.priority_gate.acquire(rank=1, tip_wei=0)
+        else:
+            gate_cm = nullcontext()
+
+        # 3a. Streaming SSE OpenAI passthrough (vLLM / OpenAI stream=true)
+        if wants_stream:
+            upstream_body = dict(body)
+            if upstream_path == "/v1/chat/completions" and "stream_options" not in upstream_body:
+                upstream_body["stream_options"] = {"include_usage": True}
+
+            async def _stream_openai() -> AsyncIterator[bytes]:
+                st0 = time.perf_counter()
+                hasher = hashlib.sha256()
+                in_tok = 0
+                out_tok = 0
+                est_chunks = 0
+                status_code = 200
+                s_headers: dict[str, str] = {}
+                with state.amm_capacity_slot():
+                    async with gate_cm:
+                        sc = _get_upstream_client(streaming=True)
+                        async with sc.stream(
+                            "POST",
+                            f"{state.upstream_url}{upstream_path}",
+                            json=upstream_body,
+                            headers={**fwd_headers, "Accept": "text/event-stream"},
+                        ) as up_stream:
+                            status_code = up_stream.status_code
+                            s_headers = dict(up_stream.headers)
+                            async for chunk in up_stream.aiter_bytes():
+                                if not chunk:
+                                    continue
+                                hasher.update(chunk)
+                                for raw_ln in chunk.decode("utf-8", errors="ignore").splitlines():
+                                    ln = raw_ln.strip()
+                                    if not ln.startswith("data:"):
+                                        continue
+                                    data_s = ln[5:].strip()
+                                    if not data_s or data_s == "[DONE]":
+                                        continue
+                                    try:
+                                        obj = json.loads(data_s)
+                                    except json.JSONDecodeError:
+                                        continue
+                                    usage = obj.get("usage")
+                                    if isinstance(usage, dict):
+                                        in_tok = max(in_tok, int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0))
+                                        out_tok = max(out_tok, int(usage.get("completion_tokens") or usage.get("output_tokens") or 0))
+                                    elif obj.get("choices"):
+                                        est_chunks += 1
+                                yield chunk
+
+                elapsed_s = time.perf_counter() - st0
+                eff_out = out_tok if out_tok > 0 else max(1, est_chunks)
+                eff_max = voucher.max_call_cost if voucher is not None else max(unit_price * 1000, 10**18)
+                metered = state.metering.meter_call(
+                    base_unit_price_wei=base_unit_price,
+                    max_call_cost_wei=eff_max,
+                    tool_name=model_name,
+                    req_body=body,
+                    resp_json={
+                        "model": model_name,
+                        "usage": {"prompt_tokens": in_tok, "completion_tokens": eff_out},
+                    },
+                    upstream_headers=s_headers,
+                    upstream_status=status_code,
+                    observed_latency_ms=elapsed_s * 1000.0,
+                    explicit_output_tokens=eff_out,
+                    is_sse=True,
+                )
+                actual_cost = metered.actual_cost_wei
+                state.record_call_utilization(float(metered.billable_units), elapsed_s, client_id=client_addr)
+                if state.policy_engine is not None:
+                    act_usd = state.estimate_call_usd(
+                        raw_amount_wei=actual_cost,
+                        metered_units=float(metered.billable_units),
+                        model=model_name,
+                        input_tokens=in_tok,
+                        output_tokens=eff_out,
+                    )
+                    state.policy_engine.record_usage(
+                        agent_id, actual_usd=act_usd, actual_tokens=in_tok + eff_out
+                    )
+
+                stream_hash = "0x" + hasher.hexdigest()
+                if voucher is not None and chan_key is not None:
+                    await state.commit_channel_call(chan_key, voucher, actual_cost, existing)
+                    s_receipt = sign_metered_receipt(
+                        MeteredReceipt(
+                            request_id=str(body.get("id") or f"oai-{now}"),
+                            client=client_addr,
+                            provider=state.provider_address,
+                            actual_cost=actual_cost,
+                            completed_at=int(time.time()),
+                            output_hash=stream_hash,
+                        ),
+                        state.provider_private_key,
+                    )
+                    if state.audit_ledger is not None:
+                        state.audit_ledger.append(
+                            protocol="openai",
+                            endpoint=f"{state.upstream_url}{upstream_path}",
+                            agent_did=state.agent_did,
+                            chain_id=state.chain_id,
+                            settlement_contract=state.settlement_contract,
+                            request_payload=body,
+                            response_payload={"stream_output_hash": stream_hash},
+                            voucher=voucher,
+                            receipt=s_receipt,
+                            output_hash_override=stream_hash,
+                        )
+                    trailer = {
+                        **asdict(s_receipt),
+                        "input_tokens": in_tok,
+                        "output_tokens": eff_out,
+                        "metered_units": metered.billable_units,
+                        "encoded": encode_receipt_header(s_receipt),
+                    }
+                    yield (
+                        "event: econ-receipt\n"
+                        f"data: {json.dumps(trailer, sort_keys=True, separators=(',', ':'))}\n\n"
+                    ).encode()
+
+                state.metrics.record_request(upstream_path, model_name or "openai", status_code, "stream_ok")
+
+            return StreamingResponse(
+                _stream_openai(),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache", "X-Amortia-Streaming": "openai-sse-v1"},
+            )
+
+        # 3b. Non-streaming OpenAI JSON passthrough
+        t0 = time.perf_counter()
+        with state.amm_capacity_slot():
+            async with gate_cm:
+                up_resp = await _get_upstream_client(streaming=False).post(
+                    f"{state.upstream_url}{upstream_path}",
+                    json=body,
+                    headers=fwd_headers,
+                )
+        elapsed_s = time.perf_counter() - t0
+        try:
+            resp_json = up_resp.json()
+        except ValueError:
+            resp_json = {"error": {"message": up_resp.text[:200], "type": "upstream_error"}}
+
+        eff_max = voucher.max_call_cost if voucher is not None else max(unit_price * 1000, 10**18)
+        metered = state.metering.meter_call(
+            base_unit_price_wei=base_unit_price,
+            max_call_cost_wei=eff_max,
+            tool_name=model_name,
+            req_body=body,
+            resp_json=resp_json,
+            upstream_headers=dict(up_resp.headers),
+            upstream_status=up_resp.status_code,
+            observed_latency_ms=elapsed_s * 1000.0,
+        )
+        in_tok = metered.usage.input_tokens
+        out_tok = metered.usage.output_tokens
+        actual_cost = metered.actual_cost_wei
+        actual_usd = state.estimate_call_usd(
+            raw_amount_wei=actual_cost,
+            metered_units=float(metered.billable_units),
+            model=model_name,
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+        )
+
+        state.record_call_utilization(float(metered.billable_units), elapsed_s, client_id=client_addr)
+        if state.policy_engine is not None:
+            state.policy_engine.record_usage(
+                agent_id, actual_usd=actual_usd, actual_tokens=in_tok + out_tok
+            )
+
+        output_hash = "0x" + hashlib.sha256(
+            json.dumps(resp_json, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        resp_headers: dict[str, str] = {
+            "X-Amortia-Model": model_name or str(resp_json.get("model") or ""),
+            "X-Amortia-Input-Tokens": str(in_tok),
+            "X-Amortia-Output-Tokens": str(out_tok),
+            "X-Amortia-Cost-Usd": f"{actual_usd:.6f}",
+            "X-Amortia-Output-Hash": output_hash,
+        }
+
+        if voucher is not None and chan_key is not None:
+            try:
+                await state.commit_channel_call(chan_key, voucher, actual_cost, existing)
+            except ChannelConflictError as exc:
+                state.metrics.record_request(upstream_path, model_name or "openai", 402, "402_conflict")
+                return JSONResponse(
+                    status_code=402,
+                    content=state.build_402_payload(f"channel conflict ({exc.code}): {exc}", client_id=client_addr, tool_name=model_name),
+                )
+            receipt = sign_metered_receipt(
+                MeteredReceipt(
+                    request_id=str(resp_json.get("id") or f"oai-{now}"),
+                    client=client_addr,
+                    provider=state.provider_address,
+                    actual_cost=actual_cost,
+                    completed_at=int(time.time()),
+                    output_hash=output_hash,
+                ),
+                state.provider_private_key,
+            )
+            resp_headers["X-PAYMENT-RESPONSE"] = encode_receipt_header(receipt)
+            if state.audit_ledger is not None:
+                state.audit_ledger.append(
+                    protocol="openai",
+                    endpoint=f"{state.upstream_url}{upstream_path}",
+                    agent_did=state.agent_did,
+                    chain_id=state.chain_id,
+                    settlement_contract=state.settlement_contract,
+                    request_payload=body,
+                    response_payload=resp_json,
+                    voucher=voucher,
+                    receipt=receipt,
+                )
+
+        total_ms = (time.perf_counter() - req_t0) * 1000.0
+        upstream_ms = elapsed_s * 1000.0
+        state.metrics.record_request(upstream_path, model_name or "openai", up_resp.status_code, "ok")
+        state.metrics.record_paid_call(
+            path=upstream_path,
+            pricing_mode=state.pricing_mode,
+            settlement_token=state.settlement_token or "native",
+            actual_cost_wei=actual_cost,
+            output_tokens=out_tok,
+            overhead_ms=max(0.0, total_ms - upstream_ms),
+            upstream_ms=upstream_ms,
+        )
+        return JSONResponse(status_code=up_resp.status_code, content=resp_json, headers=resp_headers)
+
+    @app.get("/v1/models")
+    async def proxy_openai_models(request: Request) -> Response:
+        fwd_headers = {}
+        if request.headers.get("authorization"):
+            fwd_headers["Authorization"] = request.headers["authorization"]
+        up_resp = await _get_upstream_client().get(f"{state.upstream_url}/v1/models", headers=fwd_headers)
+        return JSONResponse(status_code=up_resp.status_code, content=up_resp.json())
+
+    @app.post("/v1/chat/completions")
+    async def proxy_openai_chat_completions(request: Request) -> Response:
+        return await _proxy_openai_endpoint(request, "/v1/chat/completions")
+
+    @app.post("/v1/responses")
+    async def proxy_openai_responses(request: Request) -> Response:
+        return await _proxy_openai_endpoint(request, "/v1/responses")
 
     @app.get("/metrics")
     async def prometheus_metrics() -> PlainTextResponse:

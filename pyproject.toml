@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "amortia"
-version = "0.6.0"
+version = "0.7.0"
 description = "Amortia: Open-source W3C DID identity (did:erc8004), EIP-1559/Virtual-AMM dynamic pricing, cryptographic receipt auditing, and amortized Layer-2 USDC/ETH batch settlement for unmodified MCP servers and A2A agents"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -25,6 +25,7 @@ dependencies = [
     "uvicorn[standard]>=0.30.0",
     "httpx>=0.27.0",
     "pydantic>=2.8.0",
+    "pyyaml>=6.0.0",
     "eth-account>=0.13.0",
     "coincurve>=20.0.0; python_version < '3.14'",
     "web3>=7.0.0",

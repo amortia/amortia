@@ -27,6 +27,13 @@ from amortia.core.metering import (
     extract_upstream_cost_wei,
     parse_tool_map,
 )
+from amortia.core.policy import (
+    AgentPolicy,
+    LocalPolicyEngine,
+    PolicyConfig,
+    PolicyDecision,
+    load_policy_file,
+)
 from amortia.core.pricing import (
     DEFAULT_PRIORITY_LANES,
     AsyncPriorityGate,
@@ -57,11 +64,12 @@ from amortia.proxy.middleware import wrap_asgi_app, wrap_fastmcp
 from amortia.router.client import BudgetExceededError, EconomicMCPClient
 from amortia.router.router import MultiProviderA2ARouter
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 __all__ = [
     "DEFAULT_MODEL_RATES_USD_PER_1M",
     "DEFAULT_PRIORITY_LANES",
+    "AgentPolicy",
     "AsyncPriorityGate",
     "AuditLedger",
     "AuditSink",
@@ -78,9 +86,12 @@ __all__ = [
     "InMemoryVoucherStore",
     "LatencyPIDController",
     "LocalFileAuditSink",
+    "LocalPolicyEngine",
     "MeteringSchedule",
     "MultiProviderA2ARouter",
     "OutcomeEvaluation",
+    "PolicyConfig",
+    "PolicyDecision",
     "PostgresVoucherStore",
     "PriceTier",
     "PricingEngine",
@@ -101,6 +112,7 @@ __all__ = [
     "evaluate_outcome",
     "extract_upstream_cost_wei",
     "format_agent_did",
+    "load_policy_file",
     "parse_agent_did",
     "parse_price_tiers",
     "parse_priority_lanes",

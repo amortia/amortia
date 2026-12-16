@@ -21,11 +21,11 @@ Production multi-agent deployments hit four structural failure modes that neithe
 
 ## Core Components
 
-Amortia ships as a single Python package (`pip install amortia`), a multi-arch container image (`ghcr.io/amortia/amortia/amortia-proxy:0.6.0`), a Helm v3 chart, and audited Solidity `0.8.26` contracts:
+Amortia ships as a single Python package (`pip install amortia`), a multi-arch container image (`ghcr.io/amortia/amortia/amortia-proxy:0.7.0`), a Helm v3 chart, and audited Solidity `0.8.26` contracts:
 
 | Component | Package / Artifact | Role |
 | :--- | :--- | :--- |
-| **`amortia-proxy`** (`amortia.proxy`) | Sidecar CLI, Docker image, Helm chart, `wrap_fastmcp()` | Non-invasive reverse proxy sitting in front of `/mcp` and `/a2a`. Serves `/.well-known/did.json`, enriches `/.well-known/agent.json`, issues HTTP `402` quotes, validates EIP-712 vouchers, signs receipts, and exposes `/metrics` + OTLP traces. |
+| **`amortia-proxy`** (`amortia.proxy`) | Sidecar CLI, Docker image, Helm chart, `wrap_fastmcp()` | Non-invasive reverse proxy sitting in front of `/mcp`, `/a2a`, and OpenAI-compatible `/v1/chat/completions` & `/v1/responses` (`vLLM`/Ollama/LiteLLM), plus `/authz` (`ForwardAuth` / Envoy `ext_authz`), declarative `amortia.yaml` spend policies, `/readyz` graceful draining, `/.well-known/did.json`, `x402` quotes, signed receipts, and `/metrics` + OTLP traces. |
 | **`amortia.router`** | `EconomicMCPClient`, `MultiProviderA2ARouter`, `amortia-bridge` | Client-side economic router and stdio bridge for Claude Desktop / Cursor. Enforces budget ceilings, verifies `did:erc8004` owners, routes by $J_i(j) = c_j + \alpha_i \hat{\ell}_j + \gamma_i r_j$, verifies `SHA-256` receipts, and writes append-only audit logs. |
 | **`amortia.core`** | `amortia-audit`, `PricingEngine`, `MeteringSchedule`, `VoucherStore` | Composable pricing engines (`Fixed`, `Tiered`, `EIP1559`, `VirtualAMM`, `LatencyPID`, `PriorityLanes`), metering schedules (`per_call`, `per_tool`, `token_asymmetric`, `cost_plus`, `outcome`), EIP-712 voucher codecs, W3C DID parser/resolver, and offline/on-chain audit verifier. |
 | **`amortia-settler`** | `amortia.proxy.settler` daemon | Strictly causal **Guarded L2 Optimal Stopping** daemon (volatility CV gate + OOD/Page-CUSUM guard + expanding-window Markov DP) that triggers `POST /admin/settle` when Base L2 gas is favorable. |
@@ -51,7 +51,7 @@ Amortia ships as a single Python package (`pip install amortia`), a multi-arch c
 === "Docker (GHCR Multi-Arch)"
 
     ```bash
-    docker pull ghcr.io/amortia/amortia/amortia-proxy:0.6.0
+    docker pull ghcr.io/amortia/amortia/amortia-proxy:0.7.0
     ```
 
 === "Helm (OCI Registry)"
@@ -59,7 +59,7 @@ Amortia ships as a single Python package (`pip install amortia`), a multi-arch c
     ```bash
     helm upgrade --install my-mcp-amortia \
       oci://ghcr.io/amortia/amortia/charts/amortia-proxy \
-      --version 0.6.0 \
+      --version 0.7.0 \
       -f charts/amortia-proxy/values-enterprise-firewall.yaml
     ```
 

@@ -58,13 +58,10 @@ amortia-audit verify gs://finma-audit-bucket/amortia/
 
 ---
 
-## 3. Server-Sent Events (SSE) Streaming Metering
+## 3. Server-Sent Events (SSE) Streaming Metering & OpenAI Passthrough
 
-Both MCP Streamable HTTP (`text/event-stream`) and A2A streaming (`message/stream`) return incremental SSE chunks rather than a single JSON body.
+Both MCP Streamable HTTP (`text/event-stream`), A2A streaming (`message/stream`), and native OpenAI-compatible endpoints (`POST /v1/chat/completions`, `POST /v1/responses`, `GET /v1/models`) stream incremental SSE chunks with zero full-response buffering latency.
 
-When `amortia-proxy` detects an upstream `text/event-stream` response:
-
-1. **Pre-Authorization:** Validates the client's `X-PAYMENT` EIP-712 voucher headroom (and live distributed channel state) before opening the upstream stream.
-2. **Real-Time Passthrough:** Yields each SSE chunk directly to the client as it arrives (zero full-response buffering latency) while holding a local or Redis-leased AMM capacity slot.
-3. **Live Token Metering:** Counts streamed output tokens/events incrementally as frames pass through the proxy.
-4. **Finalization, Audit & Persistence:** Upon stream completion, computes final `actual_cost_wei`, commits atomically to `VoucherStore`, appends a signed hash-chained `AuditRecord` if `--audit-sink` is enabled, emits the signed `event: econ-receipt` trailer, and updates Prometheus counters/histograms.
+- **Direct `vLLM` / Ollama / LiteLLM / OpenAI Wrapping (`v0.7.0`):** Point any OpenAI SDK at `base_url="http://amortia-proxy:8080/v1"` (`stream=True` automatically injects `stream_options={"include_usage": true}` so exact token usage is metered). Works in both **Zero-Crypto Policy Firewall mode** (`--policy-file amortia.yaml`) and full **`x402` EIP-712 + Parquet/WORM Audit mode**.
+- **Universal Gateway Hook (`/authz` & `/authz/report`):** Plugs directly into **Traefik `ForwardAuth`**, **NGINX `auth_request`**, and **Envoy HTTP `ext_authz`** to enforce local `amortia.yaml` kill-switches, tool/model allowlists, and rolling USD/token/rate budgets without altering upstream routing.
+- **Graceful Kubernetes `SIGTERM` Draining (`/readyz`):** On `SIGTERM` / lifespan shutdown, `amortia-proxy` immediately flips `GET /readyz` to `503 Service Unavailable`, releases all active Redis/Valkey AMM leases (`0 ms` wait instead of waiting for lease TTL), and flushes buffered Parquet / S3 WORM / GCS WORM audit segments before exit.

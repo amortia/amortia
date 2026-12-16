@@ -62,7 +62,7 @@
         "name": "Amortia",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Cross-platform",
-        "softwareVersion": "0.6.0",
+        "softwareVersion": "0.7.0",
         "license": "https://opensource.org/licenses/Apache-2.0",
         "url": "https://amortia.cloud/",
         "downloadUrl": "https://pypi.org/project/amortia/"
@@ -516,7 +516,7 @@
   <header class="hero">
     <div class="container">
       <div class="pill">
-        <span class="pill-group"><span class="dot"></span>OPEN-SOURCE APACHE-2.0 <span class="pill-sep" aria-hidden="true">&middot;</span> v0.6.0</span>
+        <span class="pill-group"><span class="dot"></span>OPEN-SOURCE APACHE-2.0 <span class="pill-sep" aria-hidden="true">&middot;</span> v0.7.0</span>
         <span class="pill-sep pill-sep-mid" aria-hidden="true">&middot;</span>
         <span class="pill-group">MCP &amp; A2A <span class="pill-sep" aria-hidden="true">&middot;</span> BASE L2 USDC</span>
       </div>
@@ -601,7 +601,7 @@
             <li><strong>W3C Decentralized Identity (<code>did:erc8004</code>):</strong> Serves <code>/.well-known/did.json</code> and verifies on-chain owner &amp; collateral before spending.</li>
             <li><strong>Composable Pricing &amp; Metering:</strong> 6 engines (<code>fixed</code>, <code>tiered</code>, <code>eip1559</code>, <code>amm</code>, <code>latency_pid</code>, <code>priority_lanes</code>) &times; 6 metering modes (<code>per_call</code>, <code>per_tool</code>, 4&times; <code>token_asymmetric</code>, <code>cost_plus</code>, <code>outcome</code>, <code>legacy_output</code>).</li>
             <li><strong>1-Line Middleware &amp; Desktop Bridge:</strong> <code>wrap_asgi_app()</code> for FastMCP/FastAPI plus <code>amortia-bridge</code> for Claude Desktop &amp; Cursor.</li>
-            <li><strong>Stateless Multi-Replica Storage &amp; WORM Audit Sinks:</strong> SQLite WAL, pooled PostgreSQL (<code>FOR UPDATE</code>), and Redis/Valkey (atomic uint256 Lua CAS + TTL-leased shared AMM slots), plus Parquet &amp; S3/GCS WORM audit sinks with SSE streaming trailers.</li>
+            <li><strong>Stateless Multi-Replica, OpenAI <code>/v1/*</code> &amp; WORM Audit Sinks:</strong> Native <code>/v1/chat/completions</code> &amp; <code>/v1/responses</code> (<code>vLLM</code>/Ollama/LiteLLM), OSS <code>/authz</code> + <code>amortia.yaml</code> policies, Redis/Valkey Lua CAS + pooled PostgreSQL, <code>/readyz</code> graceful draining, and Parquet + S3/GCS WORM vaults.</li>
             <li><strong>Guarded-DP Base L2 Batch Settlement:</strong> <code>EscrowBatchSettlement.sol</code> v2 (ETH &amp; USDC, EOA + gas-bounded ERC-1271 smart wallets, 20/20 Foundry fuzz-tested) validated across 57,600 Base Mainnet blocks.</li>
           </ul>
         </div>
@@ -634,7 +634,7 @@
       </div>
       <div class="visual-grid">
         <div class="visual-card">
-          <img src="docs/assets/hero_architecture.png" alt="Amortia v0.6.0 3-layer architecture diagram" width="1400" height="700" decoding="async" />
+          <img src="docs/assets/hero_architecture.png" alt="Amortia v0.7.0 3-layer architecture diagram" width="1400" height="700" decoding="async" />
           <div class="visual-meta">
             <h3>Three-Layer Economic &amp; Audit Overlay</h3>
             <a href="docs/architecture/source-map/">Browse architecture &amp; source index &rarr;</a>
@@ -651,7 +651,7 @@
             height="620"
             poster="docs/assets/demo_walkthrough_poster.png"
             data-autoplay-video
-            aria-label="Amortia v0.6.0 live multi-provider A2A routing and receipt audit walkthrough"
+            aria-label="Amortia v0.7.0 live multi-provider A2A routing and receipt audit walkthrough"
           >
             <source src="docs/assets/demo_walkthrough.webm" type="video/webm" />
             <source src="docs/assets/demo_walkthrough.mp4" type="video/mp4" />
