@@ -2,8 +2,8 @@ apiVersion: v2
 name: amortia-proxy
 description: Non-invasive EIP-1559 / Virtual-AMM x402 dynamic pricing & EIP-712 payment-channel sidecar/gateway for unmodified MCP servers and A2A agents.
 type: application
-version: 0.9.0
-appVersion: "0.9.0"
+version: 0.9.1
+appVersion: "0.9.1"
 home: https://github.com/amortia/amortia
 sources:
   - https://github.com/amortia/amortia

@@ -596,11 +596,18 @@ class LocalPolicyEngine:
             if key_prefix:
                 self._redis_key_prefix = key_prefix.rstrip(":") or "amortia"
 
+    @staticmethod
+    def _pg_conn(pg_store: Any) -> Any:
+        acquire = getattr(pg_store, "_acquire_conn", None)
+        if acquire is not None:
+            return acquire()
+        return pg_store._acquire()
+
     def attach_postgres(self, postgres_store: Any) -> None:
         """Attach a :class:`PostgresVoucherStore` for SQL-backed multi-replica policy counters."""
         with self._lock:
             self._pg_store = postgres_store
-            with postgres_store._acquire() as conn:
+            with self._pg_conn(postgres_store) as conn:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
@@ -763,7 +770,7 @@ class LocalPolicyEngine:
             cutoff_day = now - 86_400.0
             cutoff_hour = now - 3_600.0
             cutoff_min = now - 60.0
-            with self._pg_store._acquire() as conn, conn.cursor() as cur:
+            with self._pg_conn(self._pg_store) as conn, conn.cursor() as cur:
                 cur.execute(
                     """
                     SELECT
@@ -1096,7 +1103,7 @@ class LocalPolicyEngine:
                 return
             if self._pg_store is not None:
                 cutoff_day = now - 86_400.0
-                with self._pg_store._acquire() as conn:
+                with self._pg_conn(self._pg_store) as conn:
                     with conn.cursor() as cur:
                         cur.execute(
                             """

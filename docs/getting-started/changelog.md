@@ -4,6 +4,10 @@ All open-source releases of `amortia` on [PyPI](https://pypi.org/project/amortia
 
 ---
 
+## `v0.9.1` — PostgreSQL Distributed Policy Counter Hotfix
+
+- **Live PostgreSQL 16 Fix:** Fixed `LocalPolicyEngine.attach_postgres()` calling `_acquire()` instead of `PostgresVoucherStore._acquire_conn()`, caught immediately by the live PostgreSQL 16 multi-replica integration test in CI.
+
 ## `v0.9.0` — Enterprise Cloud IAM, Failover, Webhooks, MCP `2025-03-26` & Multi-Modal RAG Gateway
 
 - **OpenAI Multi-Modal & RAG Endpoints (REQ-01):** Added native `POST /v1/embeddings`, `POST /v1/images/generations`, `POST /v1/audio/speech`, `POST /v1/audio/transcriptions`, and `POST /v1/audio/translations` passthrough with embedding/media pricing (`text-embedding-3-*`, `gemini-embedding-001`, `voyage-3*`, `gpt-image-1`, `dall-e-3`, `tts-1*`, `whisper-1`), Virtual Keys, policy/shadow mode, binary audio SHA-256 hashing, and signed `AuditLedger` receipts.

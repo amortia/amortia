@@ -368,7 +368,7 @@ class _SQLiteBackedFakePostgresStore:
         self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
 
     @contextmanager
-    def _acquire(self):
+    def _acquire_conn(self):
         class _CurWrap:
             def __init__(self, raw):
                 self._raw = raw
