@@ -4,6 +4,8 @@ All reproducible benchmark harnesses, pinned Base Mainnet datasets, and LaTeX so
 
 Browse the full visual showcase on **[amortia.cloud/research.html](https://amortia.cloud/research.html)**.
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/amortia/amortia/blob/main/notebooks/amortia_live_vllm_benchmark.ipynb) **1-Click Reproducible Live GPU Benchmark (TN-11):** Run real NVIDIA CUDA `vLLM` + live `amortia-proxy` across all pricing engines (`fifo`, `eip1559`, `latency_pid`, `priority_lanes`, `amm`) + streaming SSE `token_asymmetric` metering directly on Google Colab (L4 / A100).
+
 ---
 
 ## Published Technical Notes *(HTML & PDF)*

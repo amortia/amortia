@@ -45,6 +45,20 @@ This installs the `amortia` facade (`import amortia`), the internal packages (`a
     curl -s http://127.0.0.1:8080/econ/status | python3 -m json.tool
     ```
 
+    Expected `/healthz` output:
+
+    ```json
+    {
+      "status": "ok",
+      "draining": false,
+      "pricing_mode": "eip1559",
+      "metering_mode": "legacy_output",
+      "chain_id": 31337,
+      "storage_backend": "sqlite",
+      "policy_enabled": false
+    }
+    ```
+
 === "Option B: 1-Line Python / FastMCP Middleware"
 
     Wrap an existing FastMCP, FastAPI, or Starlette ASGI app in-process with zero Docker sidecar:
@@ -123,6 +137,16 @@ Verify the ledger independently from the CLI:
 ```bash
 amortia-audit verify /tmp/amortia_audit.jsonl
 ```
+
+Expected output:
+
+```text
+[amortia-audit] PASS | records=1 | vouchers=1 | receipts=1 | identities=1 | total_metered_wei=100000000000000
+  DIDs: did:erc8004:31337:0x0000000000000000000000000000000000008004:1
+```
+
+!!! tip "Looking for Zero-Crypto Multi-Provider LLM Firewalls (Claude Code, Gemini, OpenAI, DeepSeek, Kimi)?"
+    Jump straight to the **[Multi-Provider LLM Gateway Guide](../guides/multi-provider-gateway.md)** or **[Cap Claude Code Spend at \$20/Day](../guides/claude-code-spend-cap.md)**.
 
 ---
 

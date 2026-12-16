@@ -126,8 +126,9 @@ nav:
       - Changelog & Releases: getting-started/changelog.md
   - Guides & Integrations:
       - Multi-Provider Gateway (Claude · Gemini · OpenAI · DeepSeek · Kimi): guides/multi-provider-gateway.md
+      - Cap Claude Code Spend ($20/Day Recipe): guides/claude-code-spend-cap.md
       - Enterprise Rollout (Shadow · WORM · Valkey · /authz): guides/enterprise-rollout.md
-      - LangGraph, CrewAI, FastMCP & IDE Bridges: guides/framework-integrations.md
+      - LangGraph, PydanticAI, CrewAI, Vercel AI & FastMCP: guides/framework-integrations.md
       - Claude Desktop & Cursor MCP Bridge: sdk/ide-bridge.md
       - Docker Images & Compose Sidecars: deployment/docker.md
       - Kubernetes Sidecars & Helm Chart: deployment/kubernetes.md
@@ -144,6 +145,7 @@ nav:
       - Source & Spec Index: architecture/source-map.md
   - Reference:
       - amortia.yaml Policy & Routing Schema: reference/amortia-yaml.md
+      - HTTP & OpenAPI Endpoint Reference: reference/http-api.md
       - Python API Reference (Auto-Generated): reference/python-api.md
       - Python SDK & Middleware Overview: sdk/python-sdk.md
       - CLI Reference: sdk/cli-reference.md
