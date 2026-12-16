@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       valkey:
-        image: valkey/valkey:8-alpine
+        image: ghcr.io/valkey-io/valkey:8-alpine
         ports:
           - 6379:6379
         options: >-
@@ -51,7 +51,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
       postgres:
-        image: postgres:16-alpine
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_USER: amortia
           POSTGRES_PASSWORD: amortia
@@ -64,7 +64,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
       rustfs:
-        image: rustfs/rustfs:latest
+        image: ghcr.io/rustfs/rustfs:latest
         env:
           RUSTFS_ACCESS_KEY: amortiaadmin
           RUSTFS_SECRET_KEY: amortiapassword

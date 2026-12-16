@@ -9,7 +9,7 @@
 # ============================================================================
 # Stage 1: Slim Production Sidecar (`amortia-proxy`)
 # ============================================================================
-FROM python:3.12-slim AS runtime
+FROM public.ecr.aws/docker/library/python:3.12-slim AS runtime
 
 LABEL org.opencontainers.image.title="amortia-proxy" \
       org.opencontainers.image.description="Amortia: Non-invasive EIP-1559 / Virtual-AMM x402 dynamic pricing, W3C DID, and amortized EIP-712 payment-channel sidecar for unmodified MCP servers and A2A agents" \
@@ -38,6 +38,7 @@ RUN uv pip install --system --no-cache \
        "coincurve>=20.0.0" \
        "web3>=7.0.0" \
        "numpy>=2.0.0" \
+       "pyyaml>=6.0.0" \
        "opentelemetry-api>=1.28.0" \
        "opentelemetry-sdk>=1.28.0" \
        "opentelemetry-exporter-otlp-proto-http>=1.28.0"
@@ -62,7 +63,7 @@ ENTRYPOINT ["amortia-proxy"]
 # ============================================================================
 # Stage 2: Ultra-Slim Unmodified Example MCP & A2A Servers
 # ============================================================================
-FROM python:3.12-slim AS examples
+FROM public.ecr.aws/docker/library/python:3.12-slim AS examples
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
