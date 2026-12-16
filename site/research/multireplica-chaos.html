@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Stateless Multi-Replica Scaling, SIGKILL Chaos Recovery &amp; S3 WORM Parquet — Amortia Research</title>
+  <meta name="description" content="Live 3-replica stateless amortia-proxy stress &amp; chaos validation against real Valkey 8, PostgreSQL 16, and RustFS S3 Object Lock (WORM): 1,060.4 req/s (2.51 ms p50), 10/10 zero-double-spend races, 0.0 leaked AMM slots after SIGKILL, and 600/600 verified WORM Parquet receipts at 2,370 rec/s." />
+  <link rel="canonical" href="https://amortia.cloud/research/multireplica-chaos.html" />
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="../brand/svg/amortia-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../brand/png/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../brand/png/apple-touch-icon-180.png" />
+  <meta property="og:site_name" content="Amortia" />
+  <meta property="og:title" content="Live Stateless Multi-Replica Scaling, SIGKILL Chaos Recovery &amp; S3 WORM Parquet Auditing" />
+  <meta property="og:description" content="3 live amortia-proxy pods against real Valkey 8, PostgreSQL 16, and RustFS S3 Object Lock (WORM): 0 errors across 4,824 stateless calls, 0 double-spends in 24-way races, 0.0 leaked AMM slots after kill -9, and 600/600 verified Parquet receipts." />
+  <meta property="og:image" content="https://amortia.cloud/research/assets/sigkill-chaos-and-worm-parquet-dark.png" />
+  <meta property="og:url" content="https://amortia.cloud/research/multireplica-chaos.html" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Live Stateless Multi-Replica Scaling &amp; SIGKILL Chaos Recovery (TN-12)" />
+  <meta name="twitter:description" content="3 stateless pods on live Valkey 8, Postgres 16, and S3 Object Lock WORM: 1,060 req/s, 10/10 zero-double-spend races, 0.0 leaked slots after SIGKILL, and 600/600 verified WORM Parquet receipts." />
+  <meta name="twitter:image" content="https://amortia.cloud/research/assets/sigkill-chaos-and-worm-parquet-dark.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Live Stateless Multi-Replica Scaling, SIGKILL Chaos Recovery, and S3 Object Lock (WORM) Parquet Auditing in amortia-proxy",
+    "description": "Live 3-replica evaluation of amortia v0.6.0 against real Dockerized Valkey 8, PostgreSQL 16, and RustFS S3 Object Lock (WORM).",
+    "author": {
+      "@type": "Person",
+      "name": "Julius Lhamo Landes",
+      "email": "julius.landes@amortia.cloud"
+    },
+    "publisher": { "@id": "https://amortia.cloud/#organization" },
+    "isPartOf": { "@id": "https://amortia.cloud/#website" },
+    "datePublished": "2026-12-16",
+    "url": "https://amortia.cloud/research/multireplica-chaos.html",
+    "image": "https://amortia.cloud/research/assets/sigkill-chaos-and-worm-parquet-dark.png"
+  }
+  </script>
+  <link rel="stylesheet" href="../css/fonts.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '\\[', right: '\\]', display: true},
+        {left: '\\(', right: '\\)', display: false}
+      ],
+      throwOnError: false
+    });"></script>
+  <style>
+    :root {
+      --bg: #070B16;
+      --surface: #0F172A;
+      --surface-2: #0B1120;
+      --border: #1E293B;
+      --border-hi: #334155;
+      --text: #F8FAFC;
+      --text-2: #CBD5E1;
+      --muted: #94A3B8;
+      --blue: #0052FF;
+      --sky: #38BDF8;
+      --emerald: #10B981;
+      --purple: #A78BFA;
+      --amber: #F59E0B;
+      --rose: #FB7185;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: var(--sky); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.86em;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: #E2E8F0;
+    }
+    .bg-grid {
+      position: fixed; inset: 0; z-index: -2; pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 75% 55% at 50% 0%, #000 35%, transparent 100%);
+    }
+    .bg-aura {
+      position: fixed; top: -220px; left: 50%; transform: translateX(-50%);
+      width: 1080px; height: 520px; z-index: -1; pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(0, 82, 255, 0.14) 0%, rgba(16, 185, 129, 0.10) 42%, transparent 72%);
+      filter: blur(44px);
+    }
+    .nav-wrap {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(7, 11, 22, 0.84);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(30, 41, 59, 0.85);
+    }
+    .nav {
+      max-width: 1160px; margin: 0 auto; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none !important; }
+    .brand img { width: 32px; height: 32px; }
+    .brand-word {
+      font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700;
+      letter-spacing: -0.02em; color: var(--text);
+    }
+    .brand-word .accent { color: var(--sky); }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 500; color: var(--muted); }
+    .nav-links a { color: var(--muted); text-decoration: none; transition: color 0.15s; }
+    .nav-links a:hover, .nav-links a.active { color: var(--text); }
+    .nav-cta { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 9px 16px; border-radius: 9px; font-size: 13.5px; font-weight: 600;
+      border: 1px solid transparent; transition: all 0.16s ease; cursor: pointer;
+      text-decoration: none !important; white-space: nowrap;
+    }
+    .btn-ghost { background: transparent; border-color: var(--border-hi); color: var(--text); }
+    .btn-ghost:hover { border-color: var(--sky); background: rgba(56, 189, 248, 0.08); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0052FF 0%, #0EA5E9 100%);
+      color: #fff; box-shadow: 0 8px 24px -8px rgba(0, 82, 255, 0.65);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 30px -8px rgba(56, 189, 248, 0.72); }
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.42);
+      color: #34D399;
+    }
+    .btn-emerald:hover { background: rgba(16, 185, 129, 0.22); }
+
+    .article-shell { max-width: 940px; margin: 0 auto; padding: 44px 24px 96px; }
+    .breadcrumb {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .breadcrumb:hover { color: var(--sky); text-decoration: none; }
+    .article-head { padding-bottom: 32px; border-bottom: 1px solid var(--border); margin-bottom: 36px; }
+    .eyebrow-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .badge {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+      letter-spacing: 0.05em; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 6px;
+    }
+    .badge-note { background: rgba(56, 189, 248, 0.12); color: var(--sky); border: 1px solid rgba(56, 189, 248, 0.3); }
+    .badge-verified { background: rgba(16, 185, 129, 0.12); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(30px, 4.4vw, 44px);
+      line-height: 1.12; letter-spacing: -0.025em; margin-bottom: 18px;
+    }
+    .subtitle { font-size: 17px; color: var(--text-2); line-height: 1.65; margin-bottom: 22px; }
+    .meta-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 18px;
+      font-size: 13px; color: var(--muted); margin-bottom: 24px;
+    }
+    .meta-bar strong { color: var(--text-2); font-weight: 600; }
+    .action-bar { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 14px; margin: 32px 0 40px;
+    }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 20px;
+    }
+    .kpi-val {
+      font-family: 'Space Grotesk', sans-serif; font-size: 25px; font-weight: 700;
+      letter-spacing: -0.02em; color: var(--text); margin-bottom: 4px;
+    }
+    .kpi-val.emerald { color: #34D399; }
+    .kpi-val.sky { color: var(--sky); }
+    .kpi-val.purple { color: var(--purple); }
+    .kpi-label { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+    .toc-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px 24px; margin-bottom: 40px;
+    }
+    .toc-title {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 12px;
+    }
+    .toc-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 20px; }
+    .toc-list a { font-size: 13.5px; color: var(--text-2); display: inline-flex; gap: 8px; }
+    .toc-list a:hover { color: var(--sky); text-decoration: none; }
+    .toc-num { font-family: 'JetBrains Mono', monospace; color: var(--sky); font-size: 12px; }
+
+    .prose h2 {
+      font-family: 'Space Grotesk', sans-serif; font-size: 24px; letter-spacing: -0.02em;
+      margin: 46px 0 14px; padding-top: 16px; border-top: 1px solid rgba(30, 41, 59, 0.7);
+      color: var(--text);
+    }
+    .prose p { margin-bottom: 16px; color: var(--text-2); font-size: 15.5px; }
+    .prose ul, .prose ol { margin: 0 0 18px 22px; color: var(--text-2); font-size: 15.2px; }
+    .prose li { margin-bottom: 8px; }
+    .prose strong { color: var(--text); font-weight: 600; }
+
+    .callout {
+      background: rgba(56, 189, 248, 0.06);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-left: 3.5px solid var(--sky);
+      border-radius: 10px; padding: 18px 20px; margin: 24px 0;
+    }
+    .callout.emerald { border-left-color: var(--emerald); background: rgba(16, 185, 129, 0.06); border-color: rgba(16, 185, 129, 0.28); }
+    .callout.amber { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.06); border-color: rgba(245, 158, 11, 0.28); }
+    .callout-title {
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; color: var(--sky);
+    }
+    .callout.emerald .callout-title { color: #34D399; }
+    .callout.amber .callout-title { color: #FCD34D; }
+    .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+    figure.art-fig {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; margin: 28px 0;
+    }
+    figure.art-fig img { width: 100%; height: auto; display: block; border-radius: 10px; }
+    figure.art-fig figcaption {
+      margin-top: 14px; font-size: 13.5px; color: var(--muted); line-height: 1.6;
+      padding: 0 4px;
+    }
+    figure.art-fig figcaption strong { color: var(--text); }
+
+    .table-wrap {
+      overflow-x: auto; margin: 24px 0;
+      border: 1px solid var(--border); border-radius: 14px; background: var(--surface);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.1px; }
+    thead th {
+      text-align: left; padding: 12px 12px;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border-hi);
+      font-family: 'JetBrains Mono', monospace; font-size: 10.8px;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+    }
+    tbody td {
+      padding: 10px 12px; border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+      color: var(--text-2); vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr.hl { background: rgba(16, 185, 129, 0.09); }
+    tbody tr.hl td { color: var(--text); font-weight: 600; }
+    .num { font-family: 'JetBrains Mono', monospace; text-align: right; white-space: nowrap; }
+    .good { color: #34D399 !important; font-weight: 600; }
+    .warn { color: #FCD34D !important; font-weight: 600; }
+
+    .cite-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 20px; margin-top: 28px;
+    }
+    .cite-box pre {
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-2);
+      overflow-x: auto; line-height: 1.6; margin-top: 10px;
+    }
+
+    footer { border-top: 1px solid var(--border); padding: 42px 0 54px; color: var(--muted); font-size: 13.5px; }
+    .foot-inner { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+    .foot-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 24px; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 20px; font-size: 13.5px; }
+    .foot-links a { color: var(--muted); }
+    .foot-links a:hover { color: var(--text); text-decoration: none; }
+    .foot-legal {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      font-size: 12.5px; color: #64748B; padding-top: 20px; border-top: 1px solid rgba(30, 41, 59, 0.65);
+    }
+    .foot-legal a { color: var(--muted); }
+    @media (max-width: 820px) {
+      .nav-links { display: none; }
+      .article-shell { padding-top: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-aura" aria-hidden="true"></div>
+
+  <div class="nav-wrap">
+    <nav class="nav" aria-label="Primary navigation">
+      <a class="brand" href="/">
+        <img src="../brand/svg/amortia-mark.svg" alt="Amortia Prism Logo" width="32" height="32" />
+        <span class="brand-word">Amort<span class="accent">ia</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="/#platform">Platform</a>
+        <a href="../about.html">About</a>
+        <a href="/#architecture">Architecture</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="../research.html" class="active">Research</a>
+        <a href="../docs/">Docs</a>
+        <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub</a>
+      </div>
+      <div class="nav-cta">
+        <a class="btn btn-primary" href="/#book-demo">Book a Demo</a>
+      </div>
+    </nav>
+  </div>
+
+  <main class="article-shell">
+    <a class="breadcrumb" href="../research.html">&larr; Back to Amortia Research</a>
+
+    <header class="article-head">
+      <div class="eyebrow-row">
+        <span class="badge badge-note">TECHNICAL NOTE #12 &middot; LIVE MULTI-REPLICA &amp; CHAOS</span>
+        <span class="badge badge-verified">VALKEY 8 &middot; POSTGRES 16 &middot; S3 OBJECT LOCK WORM &middot; v0.6.0 &rarr; v0.7.0</span>
+      </div>
+      <h1>Live Stateless Multi-Replica Scaling, <code>SIGKILL</code> Chaos Recovery &amp; S3 Object Lock (WORM) Parquet Auditing</h1>
+      <p class="subtitle">
+        End-to-end live validation of <strong>3 independent OS <code>amortia-proxy</code> replicas</strong> (zero sticky routing) running against real containerized <strong>Valkey&nbsp;8</strong>, <strong>PostgreSQL&nbsp;16</strong>, and Apache-2.0 <strong>RustFS S3 Object Lock (WORM)</strong>. Across 4 live experiments (4,824 scaling calls + 480 hostile race requests + hard <code>SIGKILL</code> chaos + 600 WORM Parquet receipts), we verify <strong>1,060.4&nbsp;req/s</strong> peak cluster throughput (<strong>2.51&nbsp;ms</strong> p50 at C=1), <strong>0 double-spends</strong> under 24-way concurrent races, <strong>0.0 leaked AMM slots</strong> after <code>kill -9</code>, and <strong>600/600</strong> verified WORM Parquet receipts at <strong>2,369.8&nbsp;rec/s</strong>.
+      </p>
+      <div class="meta-bar">
+        <span><strong>Author:</strong> Julius Lhamo Landes (Amortia Research, Zurich)</span>
+        <span><strong>Published:</strong> December 2026</span>
+        <span><strong>Stack:</strong> Valkey&nbsp;8 + PostgreSQL&nbsp;16 + RustFS S3 WORM &middot; Python 3.12 + C <code>libsecp256k1</code></span>
+      </div>
+      <div class="action-bar">
+        <a class="btn btn-primary" href="papers/amortia-multireplica-chaos.pdf" target="_blank" rel="noopener">Download LaTeX PDF Paper (152 KB) &darr;</a>
+        <a class="btn btn-emerald" href="live-vllm-gpu.html">Read TN-11 (Live NVIDIA L4 vLLM) &rarr;</a>
+        <a class="btn btn-ghost" href="../docs/capabilities/storage-and-streaming/">Storage &amp; WORM Docs</a>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-val sky">2.51 ms / 1,060 rps</div>
+        <div class="kpi-label">Live 3-pod Valkey&nbsp;8 stateless p50 (C=1) &amp; peak throughput (C=10) &middot; 0 errors across 4,824 calls</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val emerald">10/10 (0 Double-Spend)</div>
+        <div class="kpi-label">24-way simultaneous same-nonce race across 3 pods: 100% single-winner on both Valkey&nbsp;8 &amp; Postgres&nbsp;16</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val purple">0.0 Leaked Slots</div>
+        <div class="kpi-label">Exact 2,778&nbsp;wei cross-pod AMM quote (0.0000% err) &rarr; hard <code>SIGKILL</code> on Pod&nbsp;1 reaped in 1.566&nbsp;s</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val emerald">600/600 &middot; 2,370 rec/s</div>
+        <div class="kpi-label">Live S3 Object Lock (<code>GOVERNANCE</code>) Parquet verified offline &middot; 1.91&ndash;2.22&times; smaller than JSONL</div>
+      </div>
+    </div>
+
+    <nav class="toc-box" aria-label="Table of contents">
+      <div class="toc-title">Contents</div>
+      <ul class="toc-list">
+        <li><a href="#topology"><span class="toc-num">01</span>Live 3-Replica &amp; Containerized Backing Stack</a></li>
+        <li><a href="#scaling-races"><span class="toc-num">02</span>Experiments A &amp; B: Stateless Scaling &amp; 24-Way Races</a></li>
+        <li><a href="#chaos-worm"><span class="toc-num">03</span>Experiments C &amp; D: SIGKILL Chaos &amp; S3 WORM Parquet</a></li>
+        <li><a href="#fixes-bibtex"><span class="toc-num">04</span>Closed-Loop v0.7.0 Fixes, Live CI &amp; BibTeX</a></li>
+      </ul>
+    </nav>
+
+    <article class="prose">
+      <h2 id="topology">1. Live 3-Replica &amp; Containerized Backing Stack</h2>
+      <p>
+        <code>amortia v0.6.0</code> shipped stateless multi-replica backends (Redis/Valkey pure-Lua <code>uint256</code> CAS + TTL-leased shared <code>VirtualAMMPool</code> slots, pooled PostgreSQL <code>SELECT ... FOR UPDATE</code>) and S3/GCS WORM Parquet audit sinks. To test every concurrency and failure mode on real servers rather than mocks, we launched <strong>three independent OS <code>amortia-proxy</code> processes</strong> (<code>:18101&ndash;18103</code>, Python 3.12, <code>coincurve</code> C <code>libsecp256k1</code>, <code>uvloop</code>) fronting one shared unmodified MCP server (<code>:18100</code>) against three real Docker containers:
+      </p>
+      <ul>
+        <li><strong>Valkey&nbsp;8</strong> (<code>valkey/valkey:8-alpine</code>): Executes Amortia's pure-Lua arbitrary-precision decimal <code>uint256</code> CAS script and millisecond-precision <code>ZSET</code> lease reaper.</li>
+        <li><strong>PostgreSQL&nbsp;16</strong> (<code>postgres:16-alpine</code>): Driven via <code>psycopg_pool.ConnectionPool</code> (<code>min=2, max=16</code>) with transactional <code>SELECT ... FOR UPDATE</code> row locking and automatic <code>UniqueViolation</code> (SQLSTATE <code>23505</code>) rollback/retry.</li>
+        <li><strong>RustFS S3 Object Lock</strong> (<code>rustfs/rustfs:latest</code>, Apache-2.0): Real S3-compatible server enforcing <code>ObjectLockMode=GOVERNANCE</code> and <code>ChecksumAlgorithm=SHA256</code> on Snappy-compressed Parquet segments.</li>
+      </ul>
+
+      <h2 id="scaling-races">2. Experiments A &amp; B: Stateless Round-Robin Scaling &amp; 24-Way Races</h2>
+
+      <figure class="art-fig">
+        <img src="assets/multireplica-throughput-latency-dark.png" alt="TN-12 live 3-replica stateless throughput and latency across Valkey 8 and PostgreSQL 16" width="2376" height="918" loading="lazy" />
+        <figcaption>
+          <strong>Figure 1 &mdash; Live 3-Replica Stateless Scaling (Zero Sticky Routing, 4,824 Live Calls).</strong> Left: Cluster throughput across \(C \in \{1,10,30,60,100\}\) rotating pods on every single request (0 errors). Right: Low-contention latency quantiles (Valkey&nbsp;8 achieves <strong>2.51&nbsp;ms</strong> p50 at C=1, 2.22&times; faster than PostgreSQL&nbsp;16) alongside Experiment&nbsp;B's 24-way simultaneous same-nonce race result (10/10 single-winner on both backends).
+        </figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Backend (3 Stateless Replicas)</th>
+              <th class="num">C</th>
+              <th class="num">Calls</th>
+              <th class="num">RPS</th>
+              <th class="num">p50 (ms)</th>
+              <th class="num">p95 (ms)</th>
+              <th class="num">p99 (ms)</th>
+              <th class="num">Errors</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="hl"><td><code>valkey8</code> (<code>uint256</code> Lua CAS)</td><td class="num">1</td><td class="num">12</td><td class="num">375.3</td><td class="num good">2.51</td><td class="num good">2.79</td><td class="num good">2.88</td><td class="num good">0</td></tr>
+            <tr class="hl"><td><code>valkey8</code> (<code>uint256</code> Lua CAS)</td><td class="num">10</td><td class="num">120</td><td class="num good">1,060.4</td><td class="num good">7.96</td><td class="num good">13.24</td><td class="num good">18.26</td><td class="num good">0</td></tr>
+            <tr><td><code>valkey8</code> (<code>uint256</code> Lua CAS)</td><td class="num">30</td><td class="num">360</td><td class="num">704.1</td><td class="num">33.31</td><td class="num">91.55</td><td class="num">141.81</td><td class="num good">0</td></tr>
+            <tr><td><code>valkey8</code> (<code>uint256</code> Lua CAS)</td><td class="num">60</td><td class="num">720</td><td class="num">527.0</td><td class="num">76.20</td><td class="num">255.67</td><td class="num">408.01</td><td class="num good">0</td></tr>
+            <tr><td><code>valkey8</code> (<code>uint256</code> Lua CAS)</td><td class="num">100</td><td class="num">1,200</td><td class="num">430.2</td><td class="num">151.13</td><td class="num">550.57</td><td class="num">794.98</td><td class="num good">0</td></tr>
+            <tr><td><code>postgres16</code> (Pool + <code>FOR UPDATE</code>)</td><td class="num">1</td><td class="num">12</td><td class="num">168.8</td><td class="num">5.57</td><td class="num">6.72</td><td class="num">7.35</td><td class="num good">0</td></tr>
+            <tr class="hl"><td><code>postgres16</code> (Pool + <code>FOR UPDATE</code>)</td><td class="num">10</td><td class="num">120</td><td class="num good">911.4</td><td class="num">9.85</td><td class="num">14.74</td><td class="num">19.50</td><td class="num good">0</td></tr>
+            <tr><td><code>postgres16</code> (Pool + <code>FOR UPDATE</code>)</td><td class="num">30</td><td class="num">360</td><td class="num">580.4</td><td class="num">36.29</td><td class="num">110.52</td><td class="num">158.68</td><td class="num good">0</td></tr>
+            <tr><td><code>postgres16</code> (Pool + <code>FOR UPDATE</code>)</td><td class="num">60</td><td class="num">720</td><td class="num">496.0</td><td class="num">87.26</td><td class="num">271.78</td><td class="num">381.29</td><td class="num good">0</td></tr>
+            <tr><td><code>postgres16</code> (Pool + <code>FOR UPDATE</code>)</td><td class="num">100</td><td class="num">1,200</td><td class="num">515.1</td><td class="num">124.06</td><td class="num">445.55</td><td class="num">698.63</td><td class="num good">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        <strong>Honest Single-Host Saturation Note:</strong> At \(C=1\) and \(C=10\), Valkey&nbsp;8 leads by <strong>2.22&times;</strong> in median latency (2.51 vs. 5.57&nbsp;ms) and <strong>1.16&times;</strong> in peak throughput (1,060.4 vs. 911.4&nbsp;req/s). At \(C \ge 30\) on one local host, all 3 proxies, the upstream MCP server, the single-process Python load generator (signing EIP-712 vouchers inline), and the Docker VM contend for local CPU and threadpool workers&mdash;yet both backends completed all 4,824 stateless calls with <strong>0 errors</strong>.
+      </p>
+      <p>
+        <strong>Adversarial Multi-Pod Race (Experiment&nbsp;B):</strong> Blasting 24 simultaneous copies of an identical <code>nonce=1</code> voucher across all 3 stateless pods across 10 trials per backend (240 hostile calls each) produced <strong>10/10 exact single-winner trials</strong> on both <strong>Valkey&nbsp;8</strong> and <strong>PostgreSQL&nbsp;16</strong>: 10 HTTP&nbsp;200 commits, 230 HTTP&nbsp;402 stale-nonce rejections, 0 HTTP&nbsp;5xx errors, and <strong>0 double-spends</strong>.
+      </p>
+
+      <h2 id="chaos-worm">3. Experiments C &amp; D: <code>SIGKILL</code> Chaos Recovery &amp; Live S3 WORM Parquet</h2>
+
+      <figure class="art-fig">
+        <img src="assets/sigkill-chaos-and-worm-parquet-dark.png" alt="TN-12 SIGKILL pod crash recovery trajectory and live S3 Object Lock WORM Parquet compression" width="2376" height="918" loading="lazy" />
+        <figcaption>
+          <strong>Figure 2 &mdash; Live <code>SIGKILL</code> Pod-Crash Chaos &amp; S3 Object Lock (WORM) Parquet Verification.</strong> Left: Holding 8 slow calls on Pod&nbsp;1 (\(R_0=20, p_0=1{,}000\text{ wei}\)) pushes Pod&nbsp;2 &amp; Pod&nbsp;3 live quotes to exact theoretical \(2{,}778\text{ wei}\) (0.0000% error); after hard <code>kill -9</code> on Pod&nbsp;1, Valkey's ZSET lease reaper atomically clears all 8 orphaned slots to <strong>0.0</strong> at \(t=1.566\text{ s}\). Right: 600 live signed receipts flushed across 6 <code>GOVERNANCE</code>-locked Parquet segments compress <strong>1.91&times;</strong> (<strong>2.22&times;</strong> single-file) vs. canonical JSONL and verify 600/600 at 2,369.8&nbsp;rec/s.
+        </figcaption>
+      </figure>
+
+      <ul>
+        <li><strong>Cross-Pod Little's-Law Convergence &amp; <code>SIGKILL</code> Recovery (Experiment&nbsp;C):</strong> With all 3 pods running <code>pricing_mode="amm"</code> (\(R_0=20, p_0=1{,}000\text{ wei}\), TTL \(2.0\text{ s}\)), opening 8 slow (5&nbsp;s) calls exclusively against Pod&nbsp;1 immediately drove Pod&nbsp;2 and Pod&nbsp;3's live <code>/econ/status</code> spot quotes to <strong>2,778&nbsp;wei</strong>&mdash;matching \(p(8) = 1{,}000 \cdot (20/12)^2 = 2{,}777.8\text{ wei}\) with <strong>0.0000% error</strong>. Issuing <code>os.kill(pod1.pid, signal.SIGKILL)</code> bypassed all Python cleanup handlers, leaving 8 orphaned ZSET leases; Valkey's <code>ZREMRANGEBYSCORE</code> reaper automatically cleared all 8 leases to <strong>0.0 leaked slots</strong> and restored <code>1,000 wei</code> at <strong>1.566&nbsp;s</strong> post-<code>SIGKILL</code> (\(\approx 2.02\text{ s}\) post-acquire).</li>
+        <li><strong>Live S3 Object Lock (WORM) Parquet Verification (Experiment&nbsp;D):</strong> Streaming 600 live calls with <code>batch_size=100</code> and <code>worm=governance</code> flushed 6 Snappy-compressed Parquet segments into live RustFS S3 (<strong>436.6&nbsp;KiB</strong> across 6 segments / <strong>376.5&nbsp;KiB</strong> single-file vs. <strong>835.2&nbsp;KiB</strong> canonical JSONL = <strong>1.91&ndash;2.22&times; smaller</strong>). Calling <code>get_object_retention</code> confirmed <code>GOVERNANCE</code> lock on <strong>6/6</strong> segments, and <code>verify_audit_ledger("s3://...")</code> verified <strong>600/600</strong> cross-segment vouchers, receipts, SHA-256 <code>output_hash</code>es, and hash chains in <strong>0.253&nbsp;s</strong> (<strong>2,369.8&nbsp;rec/s</strong>).</li>
+      </ul>
+
+      <h2 id="fixes-bibtex">4. Closed-Loop <code>v0.7.0</code> Hardening, Live CI &amp; BibTeX</h2>
+      <div class="callout emerald">
+        <div class="callout-title">Real Servers Catch What Mocks Miss &rarr; Shipped Upstream for <code>v0.7.0</code></div>
+        <ul>
+          <li><strong>Real S3 Object Lock Checksum Header:</strong> Live RustFS/MinIO/AWS Object Lock validation requires explicit <code>ChecksumAlgorithm="SHA256"</code> alongside <code>ChecksumSHA256</code> on <code>put_object</code>&mdash;added directly to <code>S3AuditSink.flush()</code>.</li>
+          <li><strong>Custom S3 Endpoint Verification:</strong> <code>load_audit_records("s3://...")</code> now parses <code>?endpoint_url=</code>, <code>?region=</code>, and <code>AMORTIA_S3_ENDPOINT_URL</code> so <code>amortia-audit verify</code> works natively against RustFS, MinIO, and Cloudflare R2.</li>
+          <li><strong>Permanent Live-Services GitHub Actions CI:</strong> Added a dedicated <code>live-multi-replica-services</code> CI job spinning up real <code>valkey:8-alpine</code>, <code>postgres:16-alpine</code>, and <code>rustfs:latest</code> service containers on every push to verify <code>tests/test_live_services_integration.py</code> continuously.</li>
+        </ul>
+      </div>
+
+      <div class="cite-box">
+        <div class="toc-title" style="margin-bottom:0;">Cite This Technical Note (BibTeX)</div>
+        <pre>@techreport{landes2026multireplicachaos,
+  author      = {Julius Lhamo Landes},
+  title       = {Live Stateless Multi-Replica Scaling, SIGKILL Chaos Recovery, and S3 Object Lock (WORM) Parquet Auditing in amortia-proxy},
+  institution = {Amortia Research},
+  number      = {TN-12},
+  year        = {2026},
+  month       = dec,
+  url         = {https://amortia.cloud/research/multireplica-chaos.html}
+}</pre>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="foot-inner">
+      <div class="foot-top">
+        <a class="brand" href="/">
+          <img src="../brand/svg/amortia-mark.svg" alt="Amortia" width="32" height="32" />
+          <span class="brand-word">Amort<span class="accent">ia</span></span>
+        </a>
+        <div class="foot-links">
+          <a href="/">Home</a>
+          <a href="../research.html">Research</a>
+          <a href="../docs/">Documentation</a>
+          <a href="../about.html">About</a>
+          <a href="../brand/brand-kit.html">Brand Kit</a>
+          <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub</a>
+          <a href="../legal.html">Legal &amp; Privacy</a>
+        </div>
+      </div>
+      <div class="foot-legal">
+        <span>&copy; 2026 Julius Lhamo Landes &mdash; Amortia&trade;. Open-source SDK licensed under Apache-2.0.</span>
+        <span>Zurich, Switzerland &middot; <a href="../legal.html">Impressum &amp; Privacy</a> &middot; <a href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a></span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

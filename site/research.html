@@ -561,6 +561,26 @@
             <a class="link-live link-live-pdf" href="research/papers/amortia-live-vllm-gpu.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
           </div>
         </article>
+
+        <article class="paper-card" style="border-color: rgba(16, 185, 129, 0.5);">
+          <div class="paper-top">
+            <span class="badge badge-verified">LIVE 3-REPLICA &middot; VALKEY 8 &middot; POSTGRES 16 &middot; S3 WORM</span>
+            <span class="badge badge-format">TN-12 &middot; PUBLISHED (HTML &amp; PDF)</span>
+          </div>
+          <h3><a href="research/multireplica-chaos.html" style="color:inherit;">Live Stateless Multi-Replica Scaling, <code>SIGKILL</code> Chaos Recovery &amp; S3 WORM Parquet Auditing</a></h3>
+          <p>
+            3 independent OS <code>amortia-proxy</code> pods (zero sticky routing) against real Valkey&nbsp;8, PostgreSQL&nbsp;16, and RustFS S3 Object Lock (WORM)&mdash;verifying <strong>0 errors</strong> across 4,824 stateless calls, <strong>10/10</strong> single-winner 24-way races, <strong>0.0 leaked AMM slots</strong> after hard <code>kill -9</code>, and <strong>600/600</strong> verified WORM Parquet receipts.
+          </p>
+          <div class="stat-row">
+            <span class="stat-pill"><strong>2.51 ms</strong> p50 &middot; <strong>1,060 req/s</strong></span>
+            <span class="stat-pill"><strong>0</strong> double-spends &middot; <strong>0.0</strong> leaked slots</span>
+            <span class="stat-pill"><strong>600/600</strong> WORM (<strong>2,370 rec/s</strong>)</span>
+          </div>
+          <div class="paper-actions">
+            <a class="link-live link-live-primary" href="research/multireplica-chaos.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-multireplica-chaos.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+          </div>
+        </article>
       </div>
     </div>
   </section>
@@ -587,8 +607,9 @@
 │   ├── tn08_usdc_smart_wallets/ <span class="dim"># ERC-1271/4337 scaling &amp; GasBomb DoS suite</span>
 │   ├── tn09_pricing_metering_matrix/ <span class="dim"># 6x6 pricing &amp; metering Oracle matrix</span>
 │   ├── tn10_live_http_sidecar/  <span class="dim"># 3-process live TCP stress &amp; C libsecp256k1</span>
-│   └── tn11_live_vllm_a100/     <span class="dim"># Live NVIDIA L4/A100 CUDA vLLM Colab suite</span>
-├── <span class="dir">papers/tn01..tn11/</span>           <span class="dim"># LaTeX sources &amp; vector PDF figures</span>
+│   ├── tn11_live_vllm_a100/     <span class="dim"># Live NVIDIA L4/A100 CUDA vLLM Colab suite</span>
+│   └── tn12_live_multireplica_chaos/ <span class="dim"># Live 3-pod Valkey 8, Postgres 16 &amp; S3 WORM</span>
+├── <span class="dir">papers/tn01..tn12/</span>           <span class="dim"># LaTeX sources &amp; vector PDF figures</span>
 └── <span class="dir">scripts/publish_note.py</span>      <span class="dim"># Tectonic PDF build + site asset sync</span></pre>
       </div>
     </div>

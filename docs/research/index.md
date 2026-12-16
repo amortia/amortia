@@ -1,6 +1,6 @@
 # Research & Empirical Benchmarks
 
-All reproducible benchmark harnesses, pinned Base Mainnet datasets, and LaTeX sources live in our private **`amortia-research`** repository (available to academic and grant reviewers on request), keeping the core `amortia` runtime lean and dependency-light. All 11 standalone HTML technical notes and downloadable LaTeX PDFs are freely readable below.
+All reproducible benchmark harnesses, pinned Base Mainnet datasets, and LaTeX sources live in our private **`amortia-research`** repository (available to academic and grant reviewers on request), keeping the core `amortia` runtime lean and dependency-light. All 12 standalone HTML technical notes and downloadable LaTeX PDFs are freely readable below.
 
 Browse the full visual showcase on **[amortia.cloud/research.html](https://amortia.cloud/research.html)**.
 
@@ -21,6 +21,7 @@ Browse the full visual showcase on **[amortia.cloud/research.html](https://amort
 | **TN-09 · Composable 6×6 Pricing & Metering Matrix** | Simulated 10-seed $G/G/8$ (6 engines + FIFO vs. Oracle, 4 regimes) + 10k live `MeteringSchedule` calls | **$84.5\%$** AMM macro welfare (**$95.3\%$** surge vs. $55.2\%$ FIFO) · **$94$–$100\%$** Priority SLA · **$R^2=1.00$** `cost_plus` · **$0\%$** `outcome` waste | [Read HTML](https://amortia.cloud/research/pricing-metering-matrix.html) · [PDF Paper](https://amortia.cloud/research/papers/amortia-pricing-metering-matrix.pdf) |
 | **TN-10 · Live Multi-Process TCP/HTTP Sidecar Stress** | 3-process live OS TCP sockets ($C=1$–$100$ wallets, SQLite WAL, 20 SSE streams, `v0.5.1` $\to$ `v0.5.2`) | **$0.98\text{ ms}$** added p50 · **$1{,}275\text{ req/s}$** peak ($14.4\times$) · **$4{,}305\text{ rec/s}$** audit verify ($25.9\times$) · **$0.0000\%$** live AMM error | [Read HTML](https://amortia.cloud/research/live-http-sidecar.html) · [PDF Paper](https://amortia.cloud/research/papers/amortia-live-http-sidecar.pdf) |
 | **TN-11 · Live NVIDIA L4 CUDA `vLLM` Validation** | Live NVIDIA L4 (`Qwen2.5-14B-AWQ`, $C=32$, 7 live runs + 12 SSE streams, `v0.5.2` $\to$ `v0.5.3`) | **$1.61$–$1.89\text{ ms}$** (**$0.014\%$–$0.034\%$** of `vLLM`) · **$75.8\%$** Priority SLA · **Prop. 2** verified live (**$+60.6\text{ pp}$** SLA, **$-40\%$** lat) · **$506/506$** audit | [Read HTML](https://amortia.cloud/research/live-vllm-gpu.html) · [PDF Paper](https://amortia.cloud/research/papers/amortia-live-vllm-gpu.pdf) |
+| **TN-12 · Live 3-Replica Scaling & `SIGKILL` Chaos** | 3 live `amortia-proxy` pods on real Valkey 8, PostgreSQL 16 & RustFS S3 Object Lock (WORM) | **$2.51\text{ ms}$** p50 / **$1{,}060\text{ req/s}$** · **$10/10$** single-winner races (**$0$** dbl-spends) · **$0.0$** leaked slots after `kill -9` · **$600/600$** WORM Parquet (**$2{,}370\text{ rec/s}$**) | [Read HTML](https://amortia.cloud/research/multireplica-chaos.html) · [PDF Paper](https://amortia.cloud/research/papers/amortia-multireplica-chaos.pdf) |
 
 ---
 

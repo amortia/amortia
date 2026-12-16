@@ -22,6 +22,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import os
 import threading
 import time
 from abc import ABC, abstractmethod
@@ -436,6 +437,7 @@ class S3AuditSink(AuditSink):
                 "Key": key,
                 "Body": payload,
                 "ContentType": content_type,
+                "ChecksumAlgorithm": "SHA256",
                 "ChecksumSHA256": sha256_b64,
                 "Metadata": {
                     "amortia-first-index": str(batch[0]["index"]),
@@ -668,7 +670,14 @@ def load_audit_records(
     parsed = urlparse(raw)
 
     if parsed.scheme == "s3":
-        client = s3_client if s3_client is not None else S3AuditSink._build_client(None, None)
+        qs = parse_qs(parsed.query)
+        ep = (
+            (qs.get("endpoint_url") or [None])[0]
+            or os.environ.get("AMORTIA_S3_ENDPOINT_URL")
+            or os.environ.get("AWS_ENDPOINT_URL_S3")
+        )
+        reg = (qs.get("region") or [None])[0] or os.environ.get("AWS_DEFAULT_REGION")
+        client = s3_client if s3_client is not None else S3AuditSink._build_client(ep, reg)
         bucket = parsed.netloc
         prefix = parsed.path.lstrip("/")
         if prefix.endswith((".jsonl", ".parquet")):
