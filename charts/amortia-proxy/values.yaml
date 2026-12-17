@@ -9,7 +9,7 @@ replicaCount: 1
 image:
   repository: ghcr.io/amortia/amortia/amortia-proxy
   pullPolicy: IfNotPresent
-  # Overrides the image tag whose default is the chart appVersion ("0.9.1").
+  # Overrides the image tag whose default is the chart appVersion ("1.0.0").
   tag: ""
 
 # Required only if using a private registry mirror:
@@ -72,6 +72,13 @@ observability:
     interval: "15s"
     scrapeTimeout: "10s"
     labels: {}
+  # Optional Prometheus Operator PrometheusRule alerts (requires kube-prometheus-stack)
+  prometheusRule:
+    enabled: false
+    labels: {}
+    budgetBlocksThreshold: 5
+    shadowWouldBlockThreshold: 10
+    overheadP95MsThreshold: 25
 
 # Provider EVM signing key (for signing receipts, X-SLA-COMMITMENT, and /admin/settle)
 secret:
@@ -182,7 +189,7 @@ livenessProbe:
 
 readinessProbe:
   httpGet:
-    path: /healthz
+    path: /readyz
     port: http-econ
   initialDelaySeconds: 3
   periodSeconds: 10

@@ -1,0 +1,32 @@
+# Local Prometheus + Grafana preview stack for Amortia AI Gateway.
+# Usage:
+#   1. Run amortia-proxy on localhost:8080
+#   2. docker compose -f deploy/grafana/docker-compose.yml up -d
+#   3. Open http://localhost:3000/d/amortia-gateway-v1/amortia-ai-gateway-spend-firewall
+services:
+  prometheus:
+    image: quay.io/prometheus/prometheus:v2.55.1
+    ports:
+      - "${PROMETHEUS_PORT:-9099}:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--web.enable-lifecycle"
+
+  grafana:
+    image: grafana/grafana-oss:11.4.0
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      - prometheus
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_AUTH_DISABLE_LOGIN_FORM=true
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/amortia-overview.json
+    volumes:
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ./amortia-overview.json:/var/lib/grafana/dashboards/amortia-overview.json:ro

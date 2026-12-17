@@ -149,7 +149,7 @@ class MCPEconBridge:
                 "result": {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "amortia-bridge", "version": "0.9.1"},
+                    "serverInfo": {"name": "amortia-bridge", "version": "1.0.0"},
                 },
             }
 

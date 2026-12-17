@@ -55,7 +55,7 @@ helm upgrade --install my-mcp-econ charts/amortia-proxy \
 
 Once a release tag (`v*`) is pushed and the package is public:
 ```bash
-helm upgrade --install my-mcp-amortia oci://ghcr.io/amortia/amortia/charts/amortia-proxy --version 0.9.0
+helm upgrade --install my-mcp-amortia oci://ghcr.io/amortia/amortia/charts/amortia-proxy --version 1.0.0
 ```
 
 ---
@@ -64,7 +64,7 @@ helm upgrade --install my-mcp-amortia oci://ghcr.io/amortia/amortia/charts/amort
 
 | Parameter | Default | Description |
 | :--- | :--- | :--- |
-| `image.repository` / `image.tag` | `ghcr.io/amortia/amortia/amortia-proxy` / `0.9.0` | Sidecar container image (includes `/.well-known/did.json` & `agent_did`) |
+| `image.repository` / `image.tag` | `ghcr.io/amortia/amortia/amortia-proxy` / `1.0.0` | Sidecar container image (includes `/.well-known/did.json` & `agent_did`) |
 | `econ.target` | `http://my-mcp-server:8000` | Upstream MCP/A2A URL (auto-overridden to `127.0.0.1` when `upstreamSidecar.enabled=true`) |
 | `econ.network` | `base-sepolia` | Network preset (`base-sepolia` or `anvil`) |
 | `econ.pricing` | `eip1559` | Dynamic pricing engine (`eip1559` or `amm`) |

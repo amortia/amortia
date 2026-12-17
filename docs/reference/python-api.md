@@ -91,6 +91,14 @@ Complete typed signatures, defaults, and docstrings generated directly from the 
     options:
       heading_level: 3
 
+::: amortia.core.cloud_auth.AWSEventStreamDecoder
+    options:
+      heading_level: 3
+
+::: amortia.core.cloud_auth.bedrock_converse_stream_event_to_openai_sse
+    options:
+      heading_level: 3
+
 ---
 
 ## 3. Composable Pricing Engines

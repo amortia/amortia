@@ -24,32 +24,30 @@ Amortia exposes standard open-source observability primitives out of the box—s
 | `amortia_proxy_total_metered_wei` | Gauge | — | Total metered amount across active channels |
 | `amortia_proxy_total_settled_wei` | Gauge | — | Total settled amount across active channels |
 | `amortia_proxy_unsettled_wei` | Gauge | — | Unsettled cumulative balance awaiting Base L2 flush |
+| `amortia_proxy_spend_usd_total` | Counter | `agent_id`, `model`, `upstream` | Cumulative LLM & tool spend in USD |
+| `amortia_proxy_failovers_total` | Counter | `from_upstream`, `to_upstream` | Total automatic multi-upstream failovers (JSON & pre-first-byte streaming) |
+| `amortia_proxy_in_flight_units` | Gauge | `pricing_mode`, `settlement_token` | Active in-flight capacity slots reserved in `VirtualAMMPool` |
+| `amortia_proxy_draining` | Gauge | — | Graceful `SIGTERM` draining state (`1` = draining, `0` = ready) |
 
 ---
 
-## 2. Auto-Provisioned Prometheus & Grafana Stack
+## 2. Auto-Provisioned Prometheus & Grafana 11 Stack
 
-Launch a pre-configured Prometheus v3 + Grafana 11 stack scraping your local `amortia-proxy` (`:8080`) with auto-provisioned dashboards and alert rules:
+Launch the pre-configured Prometheus + Grafana 11 stack scraping your local `amortia-proxy` (`:8080`) with zero login and the auto-provisioned 10-panel **Amortia AI Gateway & Spend Firewall** dashboard:
 
 ```bash
-docker compose -f deploy/observability/docker-compose.observability.yml up -d
+docker compose -f deploy/grafana/docker-compose.yml up -d
 ```
 
-- **Prometheus:** `http://localhost:9090`
-- **Grafana Dashboard:** `http://localhost:3000/d/amortia-proxy-overview` (auto-provisioned from `deploy/observability/grafana-dashboard.json`)
+- **Grafana Dashboard (auto-loaded):** `http://localhost:3000/d/amortia-gateway-v1/amortia-ai-gateway-spend-firewall` (`deploy/grafana/amortia-overview.json`)
+- **Prometheus:** `http://localhost:9099` *(configurable via `PROMETHEUS_PORT` / `GRAFANA_PORT`)*
 
-### Built-In Prometheus Alert Rules (`deploy/observability/prometheus-alerts.yml`)
+### Kubernetes Scraping & `PrometheusRule` Alerts
 
-| Alert | Severity | Trigger Condition |
-| :--- | :--- | :--- |
-| `AmortiaHighProxyOverheadP95` | `warning` | Sidecar p95 overhead `> 100 ms` for 5m |
-| `AmortiaFrequent402Rejections` | `warning` | HTTP `402` ratio `> 50%` over 5m (stale quotes or retry storm) |
-| `AmortiaUnsettledBalanceHigh` | `warning` | `amortia_proxy_unsettled_wei > 0.5 ETH` equivalent for 15m |
-| `AmortiaSettlementRevert` | `critical` | Any Base L2 `settleBatch` transaction reverted in last 15m |
+The Helm chart (`charts/amortia-proxy`) adds `prometheus.io/scrape: "true"`, `prometheus.io/path: "/metrics"`, and `prometheus.io/port: "8080"` pod annotations by default, and includes optional Prometheus Operator CRDs:
 
-### Kubernetes Scraping
-
-The Helm chart (`charts/amortia-proxy`) adds `prometheus.io/scrape: "true"`, `prometheus.io/path: "/metrics"`, and `prometheus.io/port: "8080"` pod annotations by default, and includes an optional Prometheus Operator `ServiceMonitor` CRD (`--set observability.serviceMonitor.enabled=true`).
+- `ServiceMonitor`: `--set observability.serviceMonitor.enabled=true`
+- `PrometheusRule` (5 built-in alerts: `AmortiaBudgetBlocksSpike`, `AmortiaShadowWouldBlockSpike`, `AmortiaUpstreamFailoverActive`, `AmortiaProxyHighOverheadLatency`, `AmortiaReplicaStuckDraining`): `--set observability.prometheusRule.enabled=true`
 
 ---
 

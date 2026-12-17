@@ -4,6 +4,13 @@ All open-source releases of `amortia` on [PyPI](https://pypi.org/project/amortia
 
 ---
 
+## `v1.0.0` GA — SemVer Stable Enterprise Gateway, Cloud IAM Streaming, Grafana/PrometheusRule & Supply-Chain Security
+
+- **SemVer v1 Configuration Contract (`apiVersion: amortia/v1`):** Froze the `amortia.yaml` schema (`apiVersion: amortia/v1`), Parquet audit analytics columns, `X-Amortia-*` headers, and Solidity v2 settlement ABI, plus ergonomic `upstreams:` shorthands (`deployment:`, `region:` for Vertex AI, and `aws_access_key_env:` / `aws_secret_key_env:`).
+- **Cloud IAM Streaming Parity & Pre-First-Byte Failover:** Added unified `_open_stream_with_failover()` across OpenAI `/v1/chat/completions`, Anthropic `/v1/messages`, and Google Gemini `/v1beta/models/*:streamGenerateContent` supporting SSE streaming on **Azure OpenAI**, **Google Vertex AI** (`:streamGenerateContent?alt=sse` / `:streamRawPredict`), and **AWS Bedrock** (`/converse-stream` via a zero-dependency pure-Python `AWSEventStreamDecoder` binary frame parser + OpenAI SSE translator), failing over transparently before the first byte on `429`/`5xx`/transport errors.
+- **Grafana Dashboard, FinOps Metrics & Helm `PrometheusRule`:** Added live `amortia_proxy_spend_usd_total`, `amortia_proxy_failovers_total`, and `amortia_proxy_draining` Prometheus metrics, an auto-provisioned 10-panel Grafana 11 dashboard (`deploy/grafana/amortia-overview.json` + `deploy/grafana/docker-compose.yml`), Helm `observability.prometheusRule` alerting CRD (5 production rules), and upgraded the Helm readiness probe to `/readyz`.
+- **Supply-Chain Security & EU AI Act / FINMA Compliance:** Expanded `.github/workflows/security.yml` with **Bandit SAST**, **`pip-audit`**, **Trivy container CVE scan**, and **CycloneDX 1.5 JSON SBOM** alongside Solidity **Slither + 1,000-run Foundry fuzzing**, plus published the dedicated [EU AI Act & Swiss FINMA 2023/1 Compliance Guide](../guides/compliance-eu-ai-act-finma.md).
+
 ## `v0.9.1` — PostgreSQL Distributed Policy Counter Hotfix
 
 - **Live PostgreSQL 16 Fix:** Fixed `LocalPolicyEngine.attach_postgres()` calling `_acquire()` instead of `PostgresVoucherStore._acquire_conn()`, caught immediately by the live PostgreSQL 16 multi-replica integration test in CI.

@@ -59,6 +59,8 @@ class ProxyMetricsRegistry:
         self._lock = threading.RLock()
         self._requests: dict[tuple[str, str, str, str], int] = defaultdict(int)
         self._metered_wei: dict[tuple[str, str], int] = defaultdict(int)
+        self._spend_usd: dict[tuple[str, str, str], float] = defaultdict(float)
+        self._failovers: dict[tuple[str, str], int] = defaultdict(int)
         self._output_tokens: dict[str, int] = defaultdict(int)
         self._settlements: dict[str, int] = defaultdict(int)
         self._settlement_gas_total: int = 0
@@ -69,6 +71,25 @@ class ProxyMetricsRegistry:
         key = (path, method or "unknown", str(status_code), result)
         with self._lock:
             self._requests[key] += 1
+
+    def record_spend_usd(
+        self,
+        *,
+        agent_id: str,
+        model: str,
+        upstream: str,
+        usd: float,
+    ) -> None:
+        if usd <= 0.0:
+            return
+        key = (agent_id or "default", model or "unknown", upstream or "default")
+        with self._lock:
+            self._spend_usd[key] += float(usd)
+
+    def record_failover(self, *, from_upstream: str, to_upstream: str) -> None:
+        key = (from_upstream or "primary", to_upstream or "fallback")
+        with self._lock:
+            self._failovers[key] += 1
 
     def record_paid_call(
         self,
@@ -137,6 +158,18 @@ class ProxyMetricsRegistry:
             lines.append("# TYPE amortia_proxy_settlement_gas_used_total counter")
             lines.append(f"amortia_proxy_settlement_gas_used_total {self._settlement_gas_total}")
 
+            lines.append("# HELP amortia_proxy_spend_usd_total Cumulative LLM/tool spend in USD by agent, model, and upstream.")
+            lines.append("# TYPE amortia_proxy_spend_usd_total counter")
+            for (agent_id, model, upstream), usd in sorted(self._spend_usd.items()):
+                lbl = _fmt_labels({"agent_id": agent_id, "model": model, "upstream": upstream})
+                lines.append(f"amortia_proxy_spend_usd_total{lbl} {usd:.6f}")
+
+            lines.append("# HELP amortia_proxy_failovers_total Total automatic multi-upstream failovers.")
+            lines.append("# TYPE amortia_proxy_failovers_total counter")
+            for (src, dst), count in sorted(self._failovers.items()):
+                lbl = _fmt_labels({"from_upstream": src, "to_upstream": dst})
+                lines.append(f"amortia_proxy_failovers_total{lbl} {count}")
+
         # Live gauges read directly from EconProxyState
         mode = state.pricing_mode
         token = state.settlement_token or "native"
@@ -168,6 +201,9 @@ class ProxyMetricsRegistry:
                 "# HELP amortia_proxy_unsettled_wei Unsettled cumulative balance awaiting Base L2 settleBatch.",
                 "# TYPE amortia_proxy_unsettled_wei gauge",
                 f"amortia_proxy_unsettled_wei {unsettled}",
+                "# HELP amortia_proxy_draining Whether this proxy replica is in graceful SIGTERM draining mode (1=draining, 0=ready).",
+                "# TYPE amortia_proxy_draining gauge",
+                f"amortia_proxy_draining {1 if getattr(state, 'draining', False) else 0}",
             ]
         )
         if hasattr(state, "pricing_engine") and hasattr(state.pricing_engine, "in_flight_units"):

@@ -23,6 +23,8 @@ from web3 import Web3
 from amortia.core.audit import AuditLedger
 from amortia.core.cloud import CloudControlPlaneClient
 from amortia.core.cloud_auth import (
+    AWSEventStreamDecoder,
+    bedrock_converse_stream_event_to_openai_sse,
     bedrock_converse_to_openai,
     build_azure_openai_url,
     build_vertex_ai_url,
@@ -1863,6 +1865,8 @@ def create_proxy_app(
                     model_name=model_name or rewritten_model,
                     req_id=f"bedrock-{int(time.time())}",
                 )
+            if failed_over_from and route is not None:
+                state.metrics.record_failover(from_upstream=failed_over_from, to_upstream=route.name)
             return up_resp, resp_json, route, target_url, failed_over_from
 
         if last_resp is not None:
@@ -1872,6 +1876,180 @@ def create_proxy_app(
                 resp_json = {"error": {"message": last_resp.text[:200], "type": "upstream_error"}}
             return last_resp, resp_json, last_route, last_url, failed_over_from
         raise last_exc or RuntimeError("No upstream candidates available")
+
+    async def _open_stream_with_failover(
+        request: Request,
+        *,
+        endpoint_path: str,
+        body: dict[str, Any],
+        model_name: str,
+        provider_hint: ProviderKind,
+        key_binding: VirtualKeyBinding | None,
+        gemini_action: str = "streamGenerateContent",
+        force_sse_query: bool = False,
+    ) -> tuple[Any, httpx.Response, UpstreamRoute | None, str, str | None, bool]:
+        """Open a streaming upstream response with pre-first-byte failover & Cloud IAM auth.
+
+        Supports OpenAI SSE, Anthropic SSE, Gemini SSE, Azure OpenAI SSE, Google Vertex AI
+        ``:streamGenerateContent?alt=sse`` / ``:streamRawPredict``, and AWS Bedrock
+        ``/converse-stream`` (SigV4 signed). Returns
+        ``(stream_cm, up_stream, route, target_url, failed_over_from, is_bedrock_converse_stream)``.
+        """
+        chain = _resolve_upstream_chain(model_name, provider_hint=provider_hint)
+        last_exc: Exception | None = None
+        last_cm: Any = None
+        last_resp: httpx.Response | None = None
+        last_route: UpstreamRoute | None = None
+        last_url = join_upstream_url(state.upstream_url, endpoint_path)
+        last_is_bedrock = False
+        primary_name: str | None = chain[0].name if chain and chain[0] is not None else None
+        failed_over_from: str | None = None
+        sc = _get_upstream_client(streaming=True)
+
+        for idx, route in enumerate(chain):
+            eff_provider: ProviderKind = route.provider if route is not None else provider_hint
+            rewritten_model = route.rewrite_model(model_name) if route is not None else model_name
+            send_body = dict(body)
+            if rewritten_model and "model" in send_body and rewritten_model != model_name:
+                send_body["model"] = rewritten_model
+
+            is_bedrock_converse_stream = False
+            raw_bytes: bytes | None = None
+
+            if route is not None and eff_provider == "azure_openai":
+                dep = route.resolve_deployment(model_name)
+                target_url, query_params = build_azure_openai_url(
+                    route.base_url, endpoint_path, deployment=dep, api_version=route.api_version
+                )
+                fwd_headers = {"Accept": "text/event-stream", **route.extra_headers}
+                if request.headers.get("traceparent"):
+                    fwd_headers["traceparent"] = request.headers["traceparent"]
+                az_key = route.resolve_api_key()
+                if az_key:
+                    if route.use_bearer_auth:
+                        fwd_headers["Authorization"] = f"Bearer {az_key}"
+                    else:
+                        fwd_headers["api-key"] = az_key
+            elif route is not None and eff_provider == "vertex_ai":
+                v_pub = "anthropic" if provider_hint == "anthropic" else "google"
+                v_act = "streamRawPredict" if provider_hint == "anthropic" else gemini_action
+                target_url = build_vertex_ai_url(
+                    route.base_url,
+                    project_id=route.project_id or "default-project",
+                    location=route.location,
+                    model_name=rewritten_model,
+                    action=v_act,
+                    publisher=v_pub,
+                )
+                query_params = {"alt": "sse"} if (force_sse_query or provider_hint == "gemini") else {}
+                fwd_headers = {"Accept": "text/event-stream", **route.extra_headers}
+                if request.headers.get("traceparent"):
+                    fwd_headers["traceparent"] = request.headers["traceparent"]
+                v_tok = resolve_vertex_access_token(route.resolve_api_key())
+                if v_tok:
+                    fwd_headers["Authorization"] = f"Bearer {v_tok}"
+                if provider_hint == "anthropic":
+                    send_body.pop("model", None)
+                    send_body.setdefault("anthropic_version", "vertex-2023-10-16")
+            elif route is not None and eff_provider == "bedrock":
+                if provider_hint == "anthropic":
+                    send_body.pop("model", None)
+                    send_body.setdefault("anthropic_version", "bedrock-2023-05-31")
+                    target_url = f"{route.base_url.rstrip('/')}/model/{rewritten_model}/invoke-with-response-stream"
+                else:
+                    is_bedrock_converse_stream = True
+                    send_body = openai_to_bedrock_converse(send_body)
+                    target_url = f"{route.base_url.rstrip('/')}/model/{rewritten_model}/converse-stream"
+                query_params = {}
+                raw_bytes = json.dumps(send_body, separators=(",", ":")).encode("utf-8")
+                ak, sk, st = route.resolve_aws_credentials()
+                base_hdrs = {
+                    "Content-Type": "application/json",
+                    "Accept": "application/vnd.amazon.eventstream",
+                    **route.extra_headers,
+                }
+                if request.headers.get("traceparent"):
+                    base_hdrs["traceparent"] = request.headers["traceparent"]
+                fwd_headers = sign_aws_sigv4(
+                    method="POST",
+                    url=target_url,
+                    body=raw_bytes,
+                    region=route.aws_region,
+                    service="bedrock",
+                    access_key=ak,
+                    secret_key=sk,
+                    session_token=st,
+                    extra_headers=base_hdrs,
+                )
+            else:
+                base_url = route.base_url if route is not None else state.upstream_url
+                target_url = join_upstream_url(base_url, endpoint_path)
+                fwd_headers, query_params = _build_upstream_headers(
+                    request,
+                    provider=eff_provider,
+                    route=route,
+                    key_binding=key_binding,
+                    streaming=True,
+                )
+                if force_sse_query:
+                    query_params.setdefault("alt", "sse")
+
+            has_next = idx + 1 < len(chain)
+            cm = (
+                sc.stream(
+                    "POST",
+                    target_url,
+                    content=raw_bytes,
+                    headers=fwd_headers,
+                    params=query_params or None,
+                )
+                if raw_bytes is not None
+                else sc.stream(
+                    "POST",
+                    target_url,
+                    json=send_body,
+                    headers=fwd_headers,
+                    params=query_params or None,
+                )
+            )
+            try:
+                up_stream = await cm.__aenter__()
+            except (httpx.TransportError, httpx.TimeoutException) as exc:
+                last_exc = exc
+                if route is not None and state.policy_engine is not None:
+                    state.policy_engine.circuit_breaker.record_failure(
+                        route.name,
+                        threshold=route.circuit_breaker_threshold,
+                        cooldown_s=route.circuit_breaker_cooldown_s,
+                    )
+                if has_next:
+                    failed_over_from = failed_over_from or primary_name
+                    continue
+                raise
+
+            failover_codes = route.failover_statuses if route is not None else ()
+            if route is not None and up_stream.status_code in failover_codes:
+                if state.policy_engine is not None:
+                    state.policy_engine.circuit_breaker.record_failure(
+                        route.name,
+                        threshold=route.circuit_breaker_threshold,
+                        cooldown_s=route.circuit_breaker_cooldown_s,
+                    )
+                if has_next:
+                    with suppress(Exception):
+                        await cm.__aexit__(None, None, None)
+                    failed_over_from = failed_over_from or primary_name
+                    continue
+
+            if route is not None and state.policy_engine is not None and up_stream.status_code < 500:
+                state.policy_engine.circuit_breaker.record_success(route.name)
+            if failed_over_from and route is not None:
+                state.metrics.record_failover(from_upstream=failed_over_from, to_upstream=route.name)
+            return cm, up_stream, route, target_url, failed_over_from, is_bedrock_converse_stream
+
+        if last_cm is not None and last_resp is not None:
+            return last_cm, last_resp, last_route, last_url, failed_over_from, last_is_bedrock
+        raise last_exc or RuntimeError("No streaming upstream candidates available")
 
     def _build_upstream_headers(
         request: Request,
@@ -1967,6 +2145,12 @@ def create_proxy_app(
                 output_hash=output_hash,
             ),
             state.provider_private_key,
+        )
+        state.metrics.record_spend_usd(
+            agent_id=client_id,
+            model=model_name,
+            upstream=protocol,
+            usd=actual_usd,
         )
         if state.audit_ledger is not None:
             hash_only = state.is_audit_hash_only()
@@ -2249,17 +2433,6 @@ def create_proxy_app(
                 content=state.build_402_payload("missing X-PAYMENT header", tool_name=model_name, priority_lane=priority_lane),
             )
 
-        # Resolve multi-provider upstream route + normalize URL (fixes double /v1 on OpenRouter/Gemini/Moonshot/DeepSeek)
-        base_url, route = _resolve_upstream_target(model_name, provider_hint="openai")
-        target_url = join_upstream_url(base_url, upstream_path)
-        fwd_headers, query_params = _build_upstream_headers(
-            request,
-            provider="openai",
-            route=route,
-            key_binding=key_binding,
-            streaming=wants_stream,
-        )
-
         if state.priority_gate is not None:
             if isinstance(state.pricing_engine, PriorityLaneController):
                 resolved_lane = state.pricing_engine.resolve_lane(priority_lane)
@@ -2272,18 +2445,31 @@ def create_proxy_app(
         else:
             gate_cm = nullcontext()
 
-        # 3a. Streaming SSE OpenAI-compatible passthrough
+        # 3a. Streaming SSE OpenAI-compatible passthrough (with pre-first-byte failover & Azure/Bedrock Cloud IAM)
         if wants_stream:
             upstream_body = dict(body)
             if upstream_path == "/v1/chat/completions" and "stream_options" not in upstream_body:
                 upstream_body["stream_options"] = {"include_usage": True}
+            stream_cm, up_stream, s_route, s_target_url, s_failed_over_from, is_bedrock_stream = (
+                await _open_stream_with_failover(
+                    request,
+                    endpoint_path=upstream_path,
+                    body=upstream_body,
+                    model_name=model_name,
+                    provider_hint="openai",
+                    key_binding=key_binding,
+                )
+            )
             stream_resp_hdrs: dict[str, str] = {
                 "Cache-Control": "no-cache",
-                "X-Amortia-Streaming": "openai-sse-v1",
+                "X-Amortia-Streaming": "bedrock-converse-sse-v1" if is_bedrock_stream else "openai-sse-v1",
                 "X-Amortia-Agent-Id": agent_id,
             }
-            if route is not None:
-                stream_resp_hdrs["X-Amortia-Upstream"] = route.name
+            if s_route is not None:
+                stream_resp_hdrs["X-Amortia-Upstream"] = s_route.name
+            if s_failed_over_from:
+                stream_resp_hdrs["X-Amortia-Failover-From"] = s_failed_over_from
+            _apply_attribution_headers(stream_resp_hdrs, attribution)
             _apply_shadow_headers(
                 stream_resp_hdrs, local_dec, metric_path=upstream_path, metric_label=model_name or "openai"
             )
@@ -2296,49 +2482,73 @@ def create_proxy_app(
                 cached_tok = 0
                 reasoning_tok = 0
                 est_chunks = 0
-                status_code = 200
-                s_headers: dict[str, str] = {}
-                with state.amm_capacity_slot():
-                    async with gate_cm:
-                        sc = _get_upstream_client(streaming=True)
-                        async with sc.stream(
-                            "POST",
-                            target_url,
-                            json=upstream_body,
-                            headers=fwd_headers,
-                            params=query_params or None,
-                        ) as up_stream:
-                            status_code = up_stream.status_code
-                            s_headers = dict(up_stream.headers)
+                status_code = up_stream.status_code
+                s_headers = dict(up_stream.headers)
+                ev_decoder = AWSEventStreamDecoder() if is_bedrock_stream else None
+                bedrock_req_id = f"bedrock-{now}"
+                try:
+                    with state.amm_capacity_slot():
+                        async with gate_cm:
                             async for chunk in up_stream.aiter_bytes():
                                 if not chunk:
                                     continue
-                                hasher.update(chunk)
-                                for raw_ln in chunk.decode("utf-8", errors="ignore").splitlines():
-                                    ln = raw_ln.strip()
-                                    if not ln.startswith("data:"):
-                                        continue
-                                    data_s = ln[5:].strip()
-                                    if not data_s or data_s == "[DONE]":
-                                        continue
-                                    try:
-                                        obj = json.loads(data_s)
-                                    except json.JSONDecodeError:
-                                        continue
-                                    usage = obj.get("usage")
-                                    if isinstance(usage, dict):
-                                        in_tok = max(in_tok, int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0))
-                                        out_tok = max(out_tok, int(usage.get("completion_tokens") or usage.get("output_tokens") or 0))
-                                        p_det = usage.get("prompt_tokens_details") or usage.get("input_tokens_details") or {}
-                                        c_det = usage.get("completion_tokens_details") or usage.get("output_tokens_details") or {}
-                                        cached_tok = max(
-                                            cached_tok,
-                                            int(usage.get("prompt_cache_hit_tokens") or p_det.get("cached_tokens") or 0),
+                                if is_bedrock_stream and ev_decoder is not None:
+                                    for ev_hdrs, ev_payload in ev_decoder.feed(chunk):
+                                        if not ev_payload:
+                                            continue
+                                        try:
+                                            ev_obj = json.loads(ev_payload.decode("utf-8", errors="ignore"))
+                                        except json.JSONDecodeError:
+                                            continue
+                                        ev_type = ev_hdrs.get(":event-type", "")
+                                        if ev_type == "metadata" or "usage" in ev_obj:
+                                            u = ev_obj.get("usage") if isinstance(ev_obj.get("usage"), dict) else {}
+                                            in_tok = max(in_tok, int(u.get("inputTokens") or 0))
+                                            out_tok = max(out_tok, int(u.get("outputTokens") or 0))
+                                        sse_frame = bedrock_converse_stream_event_to_openai_sse(
+                                            ev_type,
+                                            ev_obj,
+                                            model_name=model_name or "bedrock",
+                                            req_id=bedrock_req_id,
                                         )
-                                        reasoning_tok = max(reasoning_tok, int(c_det.get("reasoning_tokens") or 0))
-                                    elif obj.get("choices"):
-                                        est_chunks += 1
-                                yield chunk
+                                        if sse_frame:
+                                            est_chunks += 1
+                                            hasher.update(sse_frame)
+                                            yield sse_frame
+                                else:
+                                    hasher.update(chunk)
+                                    for raw_ln in chunk.decode("utf-8", errors="ignore").splitlines():
+                                        ln = raw_ln.strip()
+                                        if not ln.startswith("data:"):
+                                            continue
+                                        data_s = ln[5:].strip()
+                                        if not data_s or data_s == "[DONE]":
+                                            continue
+                                        try:
+                                            obj = json.loads(data_s)
+                                        except json.JSONDecodeError:
+                                            continue
+                                        usage = obj.get("usage")
+                                        if isinstance(usage, dict):
+                                            in_tok = max(in_tok, int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0))
+                                            out_tok = max(out_tok, int(usage.get("completion_tokens") or usage.get("output_tokens") or 0))
+                                            p_det = usage.get("prompt_tokens_details") or usage.get("input_tokens_details") or {}
+                                            c_det = usage.get("completion_tokens_details") or usage.get("output_tokens_details") or {}
+                                            cached_tok = max(
+                                                cached_tok,
+                                                int(usage.get("prompt_cache_hit_tokens") or p_det.get("cached_tokens") or 0),
+                                            )
+                                            reasoning_tok = max(reasoning_tok, int(c_det.get("reasoning_tokens") or 0))
+                                        elif obj.get("choices"):
+                                            est_chunks += 1
+                                    yield chunk
+                            if is_bedrock_stream:
+                                done_frame = b"data: [DONE]\n\n"
+                                hasher.update(done_frame)
+                                yield done_frame
+                finally:
+                    with suppress(Exception):
+                        await stream_cm.__aexit__(None, None, None)
 
                 elapsed_s = time.perf_counter() - st0
                 eff_out = out_tok if out_tok > 0 else max(1, est_chunks)
@@ -2381,7 +2591,7 @@ def create_proxy_app(
                     await state.commit_channel_call(chan_key, voucher, actual_cost, existing)
                 s_receipt = _emit_llm_audit_receipt(
                     protocol="openai",
-                    endpoint_url=target_url,
+                    endpoint_url=s_target_url,
                     request_id=str(body.get("id") or f"oai-{now}"),
                     client_id=client_addr,
                     actual_cost=actual_cost,
@@ -2417,6 +2627,7 @@ def create_proxy_app(
 
             return StreamingResponse(
                 _stream_openai(),
+                status_code=up_stream.status_code,
                 media_type="text/event-stream",
                 headers=stream_resp_hdrs,
             )
@@ -3022,15 +3233,6 @@ def create_proxy_app(
                 content=state.build_402_payload("missing X-PAYMENT header", tool_name=model_name),
             )
 
-        base_url, route = _resolve_upstream_target(model_name, provider_hint="anthropic")
-        target_url = join_upstream_url(base_url, "/v1/messages")
-        fwd_headers, _ = _build_upstream_headers(
-            request,
-            provider="anthropic",
-            route=route,
-            key_binding=key_binding,
-            streaming=wants_stream,
-        )
         now = int(time.time())
         base_unit_price = state.base_unit_price_wei(client_id=agent_id, priority_lane=priority_lane)
         unit_price = state.metering.effective_unit_price_wei(base_unit_price, model_name)
@@ -3048,13 +3250,26 @@ def create_proxy_app(
             gate_cm = nullcontext()
 
         if wants_stream:
+            stream_cm, up_stream, s_route, s_target_url, s_failed_over_from, _ = (
+                await _open_stream_with_failover(
+                    request,
+                    endpoint_path="/v1/messages",
+                    body=body,
+                    model_name=model_name,
+                    provider_hint="anthropic",
+                    key_binding=key_binding,
+                )
+            )
             stream_hdrs: dict[str, str] = {
                 "Cache-Control": "no-cache",
                 "X-Amortia-Streaming": "anthropic-sse-v1",
                 "X-Amortia-Agent-Id": agent_id,
             }
-            if route is not None:
-                stream_hdrs["X-Amortia-Upstream"] = route.name
+            if s_route is not None:
+                stream_hdrs["X-Amortia-Upstream"] = s_route.name
+            if s_failed_over_from:
+                stream_hdrs["X-Amortia-Failover-From"] = s_failed_over_from
+            _apply_attribution_headers(stream_hdrs, attribution)
             _apply_shadow_headers(
                 stream_hdrs, local_dec, metric_path="/v1/messages", metric_label=model_name or "anthropic"
             )
@@ -3066,14 +3281,11 @@ def create_proxy_app(
                 out_tok = 0
                 cached_tok = 0
                 msg_id = f"msg-{now}"
-                status_code = 200
-                s_headers: dict[str, str] = {}
-                with state.amm_capacity_slot():
-                    async with gate_cm:
-                        sc = _get_upstream_client(streaming=True)
-                        async with sc.stream("POST", target_url, json=body, headers=fwd_headers) as up_stream:
-                            status_code = up_stream.status_code
-                            s_headers = dict(up_stream.headers)
+                status_code = up_stream.status_code
+                s_headers = dict(up_stream.headers)
+                try:
+                    with state.amm_capacity_slot():
+                        async with gate_cm:
                             async for chunk in up_stream.aiter_bytes():
                                 if not chunk:
                                     continue
@@ -3104,6 +3316,9 @@ def create_proxy_app(
                                     elif ev_type == "message_delta" and isinstance(obj.get("usage"), dict):
                                         out_tok = max(out_tok, int(obj["usage"].get("output_tokens") or 0))
                                 yield chunk
+                finally:
+                    with suppress(Exception):
+                        await stream_cm.__aexit__(None, None, None)
 
                 elapsed_s = time.perf_counter() - st0
                 eff_max = max(unit_price * 1000, 10**18)
@@ -3141,7 +3356,7 @@ def create_proxy_app(
                 stream_hash = "0x" + hasher.hexdigest()
                 _emit_llm_audit_receipt(
                     protocol="anthropic",
-                    endpoint_url=target_url,
+                    endpoint_url=s_target_url,
                     request_id=msg_id,
                     client_id=agent_id,
                     actual_cost=metered.actual_cost_wei,
@@ -3161,7 +3376,12 @@ def create_proxy_app(
                 )
                 state.metrics.record_request("/v1/messages", model_name or "anthropic", status_code, "stream_ok")
 
-            return StreamingResponse(_stream_anthropic(), media_type="text/event-stream", headers=stream_hdrs)
+            return StreamingResponse(
+                _stream_anthropic(),
+                status_code=up_stream.status_code,
+                media_type="text/event-stream",
+                headers=stream_hdrs,
+            )
 
         t0 = time.perf_counter()
         with state.amm_capacity_slot():
@@ -3321,16 +3541,7 @@ def create_proxy_app(
                 content=state.build_402_payload("missing X-PAYMENT header", tool_name=model_name),
             )
 
-        base_url, route = _resolve_upstream_target(model_name, provider_hint="gemini")
         upstream_path = f"/v1beta/models/{model_and_action}"
-        target_url = join_upstream_url(base_url, upstream_path)
-        fwd_headers, query_params = _build_upstream_headers(
-            request,
-            provider="gemini",
-            route=route,
-            key_binding=key_binding,
-            streaming=wants_stream and request.query_params.get("alt") == "sse",
-        )
         now = int(time.time())
         base_unit_price = state.base_unit_price_wei(client_id=agent_id, priority_lane=priority_lane)
         unit_price = state.metering.effective_unit_price_wei(base_unit_price, model_name)
@@ -3349,13 +3560,28 @@ def create_proxy_app(
 
         if wants_stream:
             is_sse = request.query_params.get("alt", "").lower() == "sse"
+            stream_cm, up_stream, s_route, s_target_url, s_failed_over_from, _ = (
+                await _open_stream_with_failover(
+                    request,
+                    endpoint_path=upstream_path,
+                    body=body,
+                    model_name=model_name,
+                    provider_hint="gemini",
+                    key_binding=key_binding,
+                    gemini_action=action or "streamGenerateContent",
+                    force_sse_query=is_sse,
+                )
+            )
             stream_hdrs: dict[str, str] = {
                 "Cache-Control": "no-cache",
                 "X-Amortia-Streaming": "gemini-sse-v1" if is_sse else "gemini-json-stream-v1",
                 "X-Amortia-Agent-Id": agent_id,
             }
-            if route is not None:
-                stream_hdrs["X-Amortia-Upstream"] = route.name
+            if s_route is not None:
+                stream_hdrs["X-Amortia-Upstream"] = s_route.name
+            if s_failed_over_from:
+                stream_hdrs["X-Amortia-Failover-From"] = s_failed_over_from
+            _apply_attribution_headers(stream_hdrs, attribution)
             _apply_shadow_headers(
                 stream_hdrs, local_dec, metric_path="/v1beta/models", metric_label=model_name or "gemini"
             )
@@ -3367,20 +3593,11 @@ def create_proxy_app(
                 out_tok = 0
                 cached_tok = 0
                 thoughts_tok = 0
-                status_code = 200
-                s_headers: dict[str, str] = {}
-                with state.amm_capacity_slot():
-                    async with gate_cm:
-                        sc = _get_upstream_client(streaming=True)
-                        async with sc.stream(
-                            "POST",
-                            target_url,
-                            json=body,
-                            headers=fwd_headers,
-                            params=query_params or None,
-                        ) as up_stream:
-                            status_code = up_stream.status_code
-                            s_headers = dict(up_stream.headers)
+                status_code = up_stream.status_code
+                s_headers = dict(up_stream.headers)
+                try:
+                    with state.amm_capacity_slot():
+                        async with gate_cm:
                             async for chunk in up_stream.aiter_bytes():
                                 if not chunk:
                                     continue
@@ -3404,6 +3621,9 @@ def create_proxy_app(
                                         out_tok = max(out_tok, cand_t + th_t)
                                         cached_tok = max(cached_tok, int(um.get("cachedContentTokenCount") or 0))
                                 yield chunk
+                finally:
+                    with suppress(Exception):
+                        await stream_cm.__aexit__(None, None, None)
 
                 elapsed_s = time.perf_counter() - st0
                 eff_max = max(unit_price * 1000, 10**18)
@@ -3442,7 +3662,7 @@ def create_proxy_app(
                 stream_hash = "0x" + hasher.hexdigest()
                 _emit_llm_audit_receipt(
                     protocol="gemini",
-                    endpoint_url=target_url,
+                    endpoint_url=s_target_url,
                     request_id=f"gem-{now}",
                     client_id=agent_id,
                     actual_cost=metered.actual_cost_wei,
@@ -3464,6 +3684,7 @@ def create_proxy_app(
 
             return StreamingResponse(
                 _stream_gemini(),
+                status_code=up_stream.status_code,
                 media_type="text/event-stream" if is_sse else "application/json",
                 headers=stream_hdrs,
             )

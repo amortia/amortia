@@ -1,0 +1,59 @@
+{{- if .Values.observability.prometheusRule.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "amortia-proxy.fullname" . }}
+  labels:
+    {{- include "amortia-proxy.labels" . | nindent 4 }}
+    {{- with .Values.observability.prometheusRule.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: amortia.gateway.rules
+      rules:
+        - alert: AmortiaBudgetBlocksSpike
+          expr: sum(increase(amortia_proxy_requests_total{status_code="402"}[5m])) > {{ .Values.observability.prometheusRule.budgetBlocksThreshold }}
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Amortia spend firewall blocked > {{ .Values.observability.prometheusRule.budgetBlocksThreshold }} requests in 5m"
+            description: "One or more AI agents exceeded their hourly/daily USD spend cap or x402 channel allowance."
+
+        - alert: AmortiaShadowWouldBlockSpike
+          expr: sum(increase(amortia_proxy_requests_total{result="shadow_would_block"}[10m])) > {{ .Values.observability.prometheusRule.shadowWouldBlockThreshold }}
+          for: 5m
+          labels:
+            severity: info
+          annotations:
+            summary: "Amortia shadow-mode policy would have blocked requests"
+            description: "Review X-Amortia-Shadow-Decision headers and agent spend caps before flipping mode: shadow -> enforce."
+
+        - alert: AmortiaUpstreamFailoverActive
+          expr: sum(increase(amortia_proxy_failovers_total[5m])) > 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Amortia multi-upstream failover triggered"
+            description: "Primary LLM upstream returned 429/5xx or tripped its circuit breaker; traffic is automatically serving from fallback upstream."
+
+        - alert: AmortiaProxyHighOverheadLatency
+          expr: histogram_quantile(0.95, sum(rate(amortia_proxy_overhead_ms_bucket[5m])) by (le)) > {{ .Values.observability.prometheusRule.overheadP95MsThreshold }}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Amortia sidecar p95 overhead exceeded {{ .Values.observability.prometheusRule.overheadP95MsThreshold }}ms"
+            description: "Check Redis/Valkey or PostgreSQL storage latency and audit sink flush duration."
+
+        - alert: AmortiaReplicaStuckDraining
+          expr: max(amortia_proxy_draining) == 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Amortia proxy replica stuck in graceful SIGTERM draining mode > 5m"
+            description: "Verify S3/GCS WORM audit flush connectivity and Kubernetes terminationGracePeriodSeconds."
+{{- end }}

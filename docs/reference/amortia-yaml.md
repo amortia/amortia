@@ -8,6 +8,7 @@ Pass a declarative YAML or JSON policy file via `--policy-file ./amortia.yaml` (
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `apiVersion` | `"amortia/v1"` | `"amortia/v1"` | Declarative SemVer configuration schema version (`amortia/v1`). |
 | `mode` | `"enforce"` \| `"shadow"` | `"enforce"` | `"enforce"` blocks violating requests (`402`/`403`/`429`). `"shadow"` allows traffic through and stamps `X-Amortia-Would-Block: true`, `X-Amortia-Shadow-Decision`, and Prometheus shadow metrics. |
 | `default_action` | `"allow"` \| `"deny"` | `"allow"` | Behavior when an `agent_id` has no entry in `agents:` (and no `default:` agent entry). |
 | `global_kill_switch` | `bool` | `false` | Emergency circuit breaker blocking **all** agents immediately (`403 BLOCK_GLOBAL_KILL_SWITCH`). |
@@ -58,10 +59,10 @@ Callers can present a Virtual API Key via `Authorization: Bearer <key>`, `x-api-
 | `failover_statuses` | `list[int]` | `[429, 500, 502, 503, 504, 529]` | Upstream HTTP status codes that trigger automatic failover to the next route. |
 | `circuit_breaker_threshold` | `int` | `3` | Consecutive failures before tripping the per-upstream circuit breaker. |
 | `circuit_breaker_cooldown_s` | `float` | `30.0` | Seconds to bypass a tripped upstream before allowing a half-open probe. |
-| `region` | `string` \| `null` | `null` | Cloud region for `vertex_ai` (e.g. `europe-west6`) or `bedrock` (e.g. `eu-central-2`). |
+| `region` / `location` | `string` \| `null` | `europe-west6` / `eu-central-2` | Cloud region for `vertex_ai` (`location` or `region`, e.g. `europe-west6`) or `bedrock` (`aws_region` or `region`, e.g. `eu-central-2`). |
 | `project_id` | `string` \| `null` | `null` | GCP project ID for `vertex_ai` (supports `${ENV_VAR}`). |
-| `deployment` / `api_version` | `string` \| `null` | `null` | Azure OpenAI deployment name (or `model_map`) and `api-version` (default `2024-10-21`). |
-| `aws_access_key_env` / `aws_secret_key_env` / `aws_session_token_env` | `string` \| `null` | `AWS_*` | Env var names for AWS Bedrock SigV4 credentials (defaults to `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`). |
+| `deployment` / `deployment_map` / `api_version` | `string` \| `map` | `2024-10-21` | Azure OpenAI default `deployment` (shorthand for `deployment_map: {"*": ...}`), per-model `deployment_map`, and `api_version`. |
+| `aws_access_key_env` / `aws_secret_key_env` / `aws_session_token_env` | `string` \| `null` | `AWS_*` | Env var names for AWS Bedrock SigV4 credentials (accepts both `aws_access_key_env` and `aws_access_key_id_env`; defaults to `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`). |
 
 ---
 

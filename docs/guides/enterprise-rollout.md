@@ -1,6 +1,6 @@
 # Enterprise Rollout: Shadow Mode, WORM Audit, Valkey HPA & `/authz`
 
-Production engineering teams rarely turn on a blocking spend firewall on Day 1. This guide covers the enterprise controls built into Amortia `v0.9.0` for zero-downtime, multi-replica, compliance-ready rollouts — including shadow mode, Valkey/PostgreSQL distributed spend budgets, Slack/PagerDuty threshold webhooks, regional Cloud IAM failover, and DuckDB/FinOps chargeback auditing.
+Production engineering teams rarely turn on a blocking spend firewall on Day 1. This guide covers the enterprise controls built into Amortia `v1.0.0` GA for zero-downtime, multi-replica, compliance-ready rollouts — including shadow mode, Valkey/PostgreSQL distributed spend budgets, Slack/PagerDuty threshold webhooks, regional Cloud IAM failover (JSON & streaming), Grafana/PrometheusRule alerts, and DuckDB/FinOps chargeback auditing.
 
 ---
 

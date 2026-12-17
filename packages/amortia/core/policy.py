@@ -206,8 +206,14 @@ class UpstreamRoute:
                 f"use one of: {', '.join(valid_providers)}"
             )
         base_url = str(raw.get("base_url") or raw.get("url") or "").strip().rstrip("/")
-        location = _expand_secret_ref(str(raw.get("location") or "europe-west6")) or "europe-west6"
-        aws_region = _expand_secret_ref(str(raw.get("aws_region") or raw.get("region") or "eu-central-2")) or "eu-central-2"
+        location = (
+            _expand_secret_ref(str(raw.get("location") or raw.get("region") or "europe-west6"))
+            or "europe-west6"
+        )
+        aws_region = (
+            _expand_secret_ref(str(raw.get("aws_region") or raw.get("region") or "eu-central-2"))
+            or "eu-central-2"
+        )
         if not base_url:
             if provider_raw == "vertex_ai":
                 base_url = f"https://{location}-aiplatform.googleapis.com"
@@ -228,6 +234,9 @@ class UpstreamRoute:
             fallbacks = ()
         model_map = {str(k): str(v) for k, v in (raw.get("model_map") or {}).items()}
         deployment_map = {str(k): str(v) for k, v in (raw.get("deployment_map") or {}).items()}
+        single_dep = str(raw.get("deployment") or raw.get("azure_deployment") or "").strip()
+        if single_dep and "*" not in deployment_map:
+            deployment_map["*"] = single_dep
         raw_statuses = raw.get("failover_statuses")
         failover_statuses = (
             tuple(int(s) for s in raw_statuses)
@@ -260,9 +269,19 @@ class UpstreamRoute:
             project_id=project_id,
             location=location,
             aws_region=aws_region,
-            aws_access_key_id_env=str(raw.get("aws_access_key_id_env") or "AWS_ACCESS_KEY_ID").strip(),
-            aws_secret_access_key_env=str(raw.get("aws_secret_access_key_env") or "AWS_SECRET_ACCESS_KEY").strip(),
-            aws_session_token_env=str(raw.get("aws_session_token_env") or "AWS_SESSION_TOKEN").strip(),
+            aws_access_key_id_env=str(
+                raw.get("aws_access_key_id_env")
+                or raw.get("aws_access_key_env")
+                or "AWS_ACCESS_KEY_ID"
+            ).strip(),
+            aws_secret_access_key_env=str(
+                raw.get("aws_secret_access_key_env")
+                or raw.get("aws_secret_key_env")
+                or "AWS_SECRET_ACCESS_KEY"
+            ).strip(),
+            aws_session_token_env=str(
+                raw.get("aws_session_token_env") or "AWS_SESSION_TOKEN"
+            ).strip(),
         )
 
     def resolve_api_key(self) -> str | None:
@@ -406,6 +425,7 @@ class AgentPolicy:
 class PolicyConfig:
     """Top-level ``amortia.yaml`` policy, virtual-key, and multi-provider routing document."""
 
+    api_version: str = "amortia/v1"
     default_action: str = "allow"  # "allow" | "deny"
     mode: PolicyMode = "enforce"  # "enforce" | "shadow"
     global_kill_switch: bool = False
@@ -420,6 +440,13 @@ class PolicyConfig:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PolicyConfig:
+        raw_api_ver = str(data.get("apiVersion") or data.get("api_version") or "amortia/v1").strip()
+        if raw_api_ver not in ("amortia/v1", "v1"):
+            raise ValueError(
+                f"Unsupported amortia.yaml apiVersion {raw_api_ver!r}; supported: 'amortia/v1'"
+            )
+        api_version = "amortia/v1"
+
         default_action = str(data.get("default_action", "allow")).strip().lower()
         if default_action not in ("allow", "deny"):
             raise ValueError(f"Unsupported default_action {default_action!r}; use 'allow' or 'deny'")
@@ -489,6 +516,7 @@ class PolicyConfig:
         webhooks = tuple(WebhookConfig.from_dict(item) for item in raw_webhooks if isinstance(item, dict))
 
         return cls(
+            api_version=api_version,
             default_action=default_action,
             mode=mode_raw,  # type: ignore[arg-type]
             global_kill_switch=bool(data.get("global_kill_switch", False)),
