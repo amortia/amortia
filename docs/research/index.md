@@ -1,3 +1,8 @@
+---
+description: "Browse all 12 published Amortia empirical technical notes (TN-01 to TN-12) covering retry-storm cutoffs, TCP/GPU latency, SIGKILL chaos, and L2 gas amortization."
+math: true
+---
+
 # Research & Empirical Benchmarks
 
 All reproducible benchmark harnesses, pinned Base Mainnet datasets, and LaTeX sources live in our private **`amortia-research`** repository (available to academic and grant reviewers on request), keeping the core `amortia` runtime lean and dependency-light. All 12 standalone HTML technical notes and downloadable LaTeX PDFs are freely readable below.

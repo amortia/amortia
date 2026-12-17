@@ -1,3 +1,7 @@
+---
+description: "Cap Claude Code spending at $20/day and $5/hour in 60 seconds with one environment variable, prompt-cache accounting, kill-switch, and zero-PII Parquet receipts."
+---
+
 # Cap Claude Code Spend at \$20/Day (60-Second Setup)
 
 Autonomous coding agents like **Claude Code** can burn through \$50+ in a single runaway refactor or retry loop. Amortia puts a **hard local or team-wide USD budget cap**, **prompt-cache-aware token accounting**, **instant kill-switch**, and **zero-PII cryptographic Parquet audit trail** in front of Claude Code using **one environment variable**.

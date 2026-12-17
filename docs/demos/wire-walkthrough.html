@@ -3,7 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Amortia — Interactive MCP &amp; A2A Wire Protocol Walkthrough</title>
+  <title>Interactive Wire Protocol Walkthrough — Budget Cutoff &amp; Receipts | Amortia</title>
+  <meta name="description" content="Interactive wire-level walkthrough of Amortia: step through budget cutoffs, retry-storm halting, HTTP 402 quotes, signed SHA-256 receipts, W3C DID discovery, and optional Base L2 settlement." />
+  <link rel="canonical" href="https://amortia.cloud/docs/demos/wire-walkthrough.html" />
+  <link rel="icon" type="image/png" href="../../brand/png/favicon-32.png" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta property="og:site_name" content="Amortia" />
+  <meta property="og:title" content="Interactive Wire Protocol Walkthrough — Budget Cutoff &amp; Receipts | Amortia" />
+  <meta property="og:description" content="Inspect how Amortia halts runaway agent retries, enforces budget limits, and generates offline-verifiable SHA-256 receipts." />
+  <meta property="og:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+  <meta property="og:url" content="https://amortia.cloud/docs/demos/wire-walkthrough.html" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Interactive Wire Protocol Walkthrough | Amortia" />
+  <meta name="twitter:description" content="Step through Amortia's budget cutoff, HTTP 402 quotes, and signed SHA-256 receipt verification." />
+  <meta name="twitter:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
   <style>
     :root, [data-theme="dark"] {
       --bg: #0d1117;
@@ -118,6 +132,14 @@
     @keyframes dashMove { to { stroke-dashoffset: -28; } }
     .active-edge { stroke-dasharray: 7 7; animation: dashMove 0.9s linear infinite; }
     .node-box { transition: opacity 0.25s ease; }
+    a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .grid-2 > *, .panel, .metrics > * { min-width: 0; }
+    .scroll-focus { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    pre { font-size: 13px; }
+    @media (prefers-reduced-motion: reduce) {
+      .active-edge { animation: none; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
@@ -129,8 +151,10 @@
         <p class="sub">Interactive wire-level inspector — step through W3C DID (<code>did:erc8004</code>) discovery, dynamic EIP-1559 / Virtual-AMM HTTP 402 quotes, EIP-712 cumulative vouchers, SHA-256 receipt auditing, and Base L2 USDC/ETH settlement.</p>
       </div>
       <div class="btn-row">
-        <a href="../" style="display:inline-flex;align-items:center;padding:7px 13px;border-radius:7px;border:1px solid var(--border);background:var(--card);color:var(--ink);font-size:12px;font-weight:600;text-decoration:none;">← Amortia Docs</a>
-        <a href="../architecture/source-map/" style="display:inline-flex;align-items:center;padding:7px 13px;border-radius:7px;border:1px solid var(--border);background:var(--card);color:var(--ink);font-size:12px;font-weight:600;text-decoration:none;">Source &amp; Spec Index</a>
+        <a href="../" style="display:inline-flex;align-items:center;padding:7px 13px;border-radius:7px;border:1px solid var(--border);background:var(--card);color:var(--ink);font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px;">← Amortia Docs</a>
+        <a href="../../" style="display:inline-flex;align-items:center;padding:7px 13px;border-radius:7px;border:1px solid var(--border);background:var(--card);color:var(--ink);font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px;">Home</a>
+        <button id="btnCutoff" class="primary">Jump to Budget Cutoff</button>
+        <button id="btnShare">Share Preset URL</button>
         <button id="btnTheme">Light Mode</button>
         <button id="btnAuto">▶ Auto-Play</button>
         <button id="btnReset">↺ Reset</button>
@@ -146,7 +170,7 @@
       <div class="hint">Keys: <kbd>←</kbd> <kbd>→</kbd> or click stages</div>
     </div>
 
-    <div id="stepper" class="stepper"></div>
+    <div id="stepper" class="stepper" tabindex="0" role="region" aria-label="Walkthrough stage selector"></div>
 
     <div class="metrics">
       <div class="metric"><div class="metric-label">Pricing Mode</div><div id="mPricing" class="metric-val">—</div></div>
@@ -157,7 +181,7 @@
       <div class="metric"><div class="metric-label">Circuit / SLA</div><div id="mGuard" class="metric-val">—</div></div>
     </div>
 
-    <div class="panel" style="overflow-x:auto">
+    <div class="panel scroll-focus" tabindex="0" role="region" aria-label="Amortia interactive architecture flow diagram">
       <svg id="archSvg" viewBox="0 0 920 275" style="width:100%;min-width:640px;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--primary)" /></marker>
@@ -236,10 +260,13 @@
 
       <div class="panel" style="min-width:0">
         <div class="wire-top">
-          <span class="wire-label">Wire-Level Protocol Inspector</span>
-          <span id="wireMethod" class="wire-method">POST /mcp</span>
+          <span class="wire-label">Wire-Level Protocol Inspector (Simulated Trace)</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="wireMethod" class="wire-method">POST /mcp</span>
+            <button id="btnCopyWire" type="button">Copy Payload</button>
+          </div>
         </div>
-        <pre id="wirePayload"></pre>
+        <pre id="wirePayload" tabindex="0" role="region" aria-label="Wire protocol JSON and HTTP payload"></pre>
       </div>
     </div>
   </div>
@@ -805,7 +832,52 @@ Wave 8 (LOW-URGENCY) -> Economy | paid=711.1T wei | output_hash=0xe2d58061e56f..
         stopAuto();
         currentMode = btn.dataset.mode;
         currentIdx = 0;
-        render();
+        document.getElementById("btnCutoff").addEventListener("click", () => {
+      stopAuto();
+      currentMode = "mcp";
+      currentIdx = Math.min(5, SCENARIOS.mcp.stages.length - 1);
+      render();
+    });
+
+    document.getElementById("btnShare").addEventListener("click", (e) => {
+      const url = new URL(window.location.href);
+      url.search = "";
+      url.searchParams.set("mode", currentMode);
+      url.searchParams.set("stage", String(currentIdx + 1));
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url.toString()).catch(() => {});
+      }
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      btn.textContent = "Preset URL Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    });
+
+    document.getElementById("btnCopyWire").addEventListener("click", (e) => {
+      const payload = document.getElementById("wirePayload").textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(payload).catch(() => {});
+      }
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1600);
+    });
+
+    // Support shareable preset URLs (?mode=mcp&stage=6) — preset IDs only, zero PII (F27)
+    (function applyUrlPreset() {
+      const params = new URLSearchParams(window.location.search);
+      const modeParam = params.get("mode");
+      const stageParam = Number(params.get("stage"));
+      if (modeParam && SCENARIOS[modeParam]) {
+        currentMode = modeParam;
+      }
+      if (Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= SCENARIOS[currentMode].stages.length) {
+        currentIdx = stageParam - 1;
+      }
+    })();
+
+    render();
       });
     });
 
@@ -818,13 +890,103 @@ Wave 8 (LOW-URGENCY) -> Economy | paid=711.1T wei | output_hash=0xe2d58061e56f..
       stopAuto();
       const len = SCENARIOS[currentMode].stages.length;
       currentIdx = (currentIdx + 1) % len;
+      document.getElementById("btnCutoff").addEventListener("click", () => {
+      stopAuto();
+      currentMode = "mcp";
+      currentIdx = Math.min(5, SCENARIOS.mcp.stages.length - 1);
       render();
+    });
+
+    document.getElementById("btnShare").addEventListener("click", (e) => {
+      const url = new URL(window.location.href);
+      url.search = "";
+      url.searchParams.set("mode", currentMode);
+      url.searchParams.set("stage", String(currentIdx + 1));
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url.toString()).catch(() => {});
+      }
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      btn.textContent = "Preset URL Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    });
+
+    document.getElementById("btnCopyWire").addEventListener("click", (e) => {
+      const payload = document.getElementById("wirePayload").textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(payload).catch(() => {});
+      }
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1600);
+    });
+
+    // Support shareable preset URLs (?mode=mcp&stage=6) — preset IDs only, zero PII (F27)
+    (function applyUrlPreset() {
+      const params = new URLSearchParams(window.location.search);
+      const modeParam = params.get("mode");
+      const stageParam = Number(params.get("stage"));
+      if (modeParam && SCENARIOS[modeParam]) {
+        currentMode = modeParam;
+      }
+      if (Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= SCENARIOS[currentMode].stages.length) {
+        currentIdx = stageParam - 1;
+      }
+    })();
+
+    render();
     });
 
     document.getElementById("btnReset").addEventListener("click", () => {
       stopAuto();
       currentIdx = 0;
+      document.getElementById("btnCutoff").addEventListener("click", () => {
+      stopAuto();
+      currentMode = "mcp";
+      currentIdx = Math.min(5, SCENARIOS.mcp.stages.length - 1);
       render();
+    });
+
+    document.getElementById("btnShare").addEventListener("click", (e) => {
+      const url = new URL(window.location.href);
+      url.search = "";
+      url.searchParams.set("mode", currentMode);
+      url.searchParams.set("stage", String(currentIdx + 1));
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url.toString()).catch(() => {});
+      }
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      btn.textContent = "Preset URL Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    });
+
+    document.getElementById("btnCopyWire").addEventListener("click", (e) => {
+      const payload = document.getElementById("wirePayload").textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(payload).catch(() => {});
+      }
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1600);
+    });
+
+    // Support shareable preset URLs (?mode=mcp&stage=6) — preset IDs only, zero PII (F27)
+    (function applyUrlPreset() {
+      const params = new URLSearchParams(window.location.search);
+      const modeParam = params.get("mode");
+      const stageParam = Number(params.get("stage"));
+      if (modeParam && SCENARIOS[modeParam]) {
+        currentMode = modeParam;
+      }
+      if (Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= SCENARIOS[currentMode].stages.length) {
+        currentIdx = stageParam - 1;
+      }
+    })();
+
+    render();
     });
 
     document.getElementById("btnAuto").addEventListener("click", () => {
@@ -835,7 +997,52 @@ Wave 8 (LOW-URGENCY) -> Economy | paid=711.1T wei | output_hash=0xe2d58061e56f..
         autoTimer = setInterval(() => {
           const len = SCENARIOS[currentMode].stages.length;
           currentIdx = (currentIdx + 1) % len;
-          render();
+          document.getElementById("btnCutoff").addEventListener("click", () => {
+      stopAuto();
+      currentMode = "mcp";
+      currentIdx = Math.min(5, SCENARIOS.mcp.stages.length - 1);
+      render();
+    });
+
+    document.getElementById("btnShare").addEventListener("click", (e) => {
+      const url = new URL(window.location.href);
+      url.search = "";
+      url.searchParams.set("mode", currentMode);
+      url.searchParams.set("stage", String(currentIdx + 1));
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url.toString()).catch(() => {});
+      }
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      btn.textContent = "Preset URL Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    });
+
+    document.getElementById("btnCopyWire").addEventListener("click", (e) => {
+      const payload = document.getElementById("wirePayload").textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(payload).catch(() => {});
+      }
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1600);
+    });
+
+    // Support shareable preset URLs (?mode=mcp&stage=6) — preset IDs only, zero PII (F27)
+    (function applyUrlPreset() {
+      const params = new URLSearchParams(window.location.search);
+      const modeParam = params.get("mode");
+      const stageParam = Number(params.get("stage"));
+      if (modeParam && SCENARIOS[modeParam]) {
+        currentMode = modeParam;
+      }
+      if (Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= SCENARIOS[currentMode].stages.length) {
+        currentIdx = stageParam - 1;
+      }
+    })();
+
+    render();
         }, 3200);
       }
     });
@@ -857,6 +1064,51 @@ Wave 8 (LOW-URGENCY) -> Economy | paid=711.1T wei | output_hash=0xe2d58061e56f..
       root.setAttribute("data-theme", isDark ? "light" : "dark");
       document.getElementById("btnTheme").textContent = isDark ? "Dark Mode" : "Light Mode";
     });
+
+    document.getElementById("btnCutoff").addEventListener("click", () => {
+      stopAuto();
+      currentMode = "mcp";
+      currentIdx = Math.min(5, SCENARIOS.mcp.stages.length - 1);
+      render();
+    });
+
+    document.getElementById("btnShare").addEventListener("click", (e) => {
+      const url = new URL(window.location.href);
+      url.search = "";
+      url.searchParams.set("mode", currentMode);
+      url.searchParams.set("stage", String(currentIdx + 1));
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url.toString()).catch(() => {});
+      }
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      btn.textContent = "Preset URL Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    });
+
+    document.getElementById("btnCopyWire").addEventListener("click", (e) => {
+      const payload = document.getElementById("wirePayload").textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(payload).catch(() => {});
+      }
+      const btn = e.currentTarget;
+      const orig = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1600);
+    });
+
+    // Support shareable preset URLs (?mode=mcp&stage=6) — preset IDs only, zero PII (F27)
+    (function applyUrlPreset() {
+      const params = new URLSearchParams(window.location.search);
+      const modeParam = params.get("mode");
+      const stageParam = Number(params.get("stage"));
+      if (modeParam && SCENARIOS[modeParam]) {
+        currentMode = modeParam;
+      }
+      if (Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= SCENARIOS[currentMode].stages.length) {
+        currentIdx = stageParam - 1;
+      }
+    })();
 
     render();
   </script>

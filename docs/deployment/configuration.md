@@ -1,3 +1,8 @@
+---
+description: "Complete reference for Amortia environment variables (AMORTIA_*), CLI flags, network presets, and HTTP proxy endpoints."
+math: true
+---
+
 # Configuration & Environment Reference
 
 `amortia-proxy` follows 12-factor configuration precedence:

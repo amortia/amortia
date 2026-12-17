@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://amortia.cloud/sitemap.xml
+Sitemap: https://amortia.cloud/docs/sitemap.xml

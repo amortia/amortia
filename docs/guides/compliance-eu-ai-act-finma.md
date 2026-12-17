@@ -1,3 +1,7 @@
+---
+description: "Map EU AI Act Art. 12/14/15, GDPR/FADP data minimization, and Swiss FINMA 2023/1 operational controls directly to Amortia proxy and WORM audit primitives."
+---
+
 # EU AI Act (Art. 12 / 14 / 15) & Swiss FINMA 2023/1 Compliance Guide
 
 Regulated European and Swiss enterprises deploying autonomous LLM agents and MCP tool servers face strict obligations around **record-keeping**, **human oversight / emergency stop**, **data residency / GDPR & FADP privacy**, and **immutable audit trails**. This page maps each regulatory control directly to concrete `amortia-proxy` primitives.

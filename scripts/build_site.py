@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Assemble the static Amortia website with asset fingerprinting, legacy redirects,
+unified sitemap, and manifest verification.
+
+Usage:
+    python3 scripts/build_site.py --repo-root . --out-dir _site
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+from pathlib import Path
+
+import yaml
+
+BASE_URL = "https://amortia.cloud"
+
+LEGACY_REDIRECT_HTML = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moved Permanently — L2 Batch Settlement | Amortia Docs</title>
+  <meta name="robots" content="noindex, follow" />
+  <link rel="canonical" href="https://amortia.cloud/docs/capabilities/l2-settlement/" />
+  <meta http-equiv="refresh" content="0; url=/docs/capabilities/l2-settlement/" />
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #070B16; color: #F8FAFC; padding: 48px 24px; line-height: 1.6; }
+    a { color: #38BDF8; text-decoration: underline; text-underline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <h1>This page has moved</h1>
+  <p>Layer-2 Batch Settlement documentation is located at <a href="/docs/capabilities/l2-settlement/">/docs/capabilities/l2-settlement/</a>.</p>
+</body>
+</html>
+"""
+
+
+def _sha8(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:8]
+
+
+def _extract_docs_urls(mkdocs_path: Path) -> list[str]:
+    class _SafeLoader(yaml.SafeLoader):
+        pass
+
+    _SafeLoader.add_multi_constructor("tag:yaml.org,2002:python/", lambda loader, suffix, node: None)
+    cfg = yaml.load(mkdocs_path.read_text(encoding="utf-8"), Loader=_SafeLoader)
+    urls: list[str] = []
+
+    def _walk(node: object) -> None:
+        if isinstance(node, dict):
+            for v in node.values():
+                _walk(v)
+        elif isinstance(node, list):
+            for item in node:
+                _walk(item)
+        elif isinstance(node, str) and node.endswith(".md"):
+            clean = node.strip().lstrip("/")
+            if clean == "index.md":
+                urls.append(f"{BASE_URL}/docs/")
+            elif clean.endswith("/index.md"):
+                urls.append(f"{BASE_URL}/docs/{clean[:-len('index.md')]}")
+            else:
+                urls.append(f"{BASE_URL}/docs/{clean[:-3]}/")
+
+    _walk(cfg.get("nav") or [])
+    return list(dict.fromkeys(urls))
+
+
+def generate_sitemap(repo_root: Path, out_path: Path) -> int:
+    manifest = json.loads((repo_root / "site/data/manifest.json").read_text(encoding="utf-8"))
+    urls: list[tuple[str, str, str]] = [
+        (f"{BASE_URL}/", "weekly", "1.0"),
+        (f"{BASE_URL}/research.html", "weekly", "0.9"),
+        (f"{BASE_URL}/about.html", "monthly", "0.85"),
+        (f"{BASE_URL}/brand/brand-kit.html", "monthly", "0.6"),
+        (f"{BASE_URL}/legal.html", "monthly", "0.3"),
+        (f"{BASE_URL}/docs/demos/wire-walkthrough.html", "monthly", "0.85"),
+    ]
+    for item in manifest["research"]:
+        urls.append((f"{BASE_URL}{item['url']}", "monthly", "0.9"))
+
+    for doc_url in _extract_docs_urls(repo_root / "mkdocs.yml"):
+        priority = "0.95" if doc_url == f"{BASE_URL}/docs/" else "0.85"
+        urls.append((doc_url, "weekly", priority))
+
+    seen: set[str] = set()
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap.xml/0.9">' if False else '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for loc, freq, prio in urls:
+        if loc in seen:
+            continue
+        seen.add(loc)
+        lines.extend([
+            "  <url>",
+            f"    <loc>{loc}</loc>",
+            f"    <changefreq>{freq}</changefreq>",
+            f"    <priority>{prio}</priority>",
+            "  </url>",
+        ])
+    lines.append("</urlset>")
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return len(seen)
+
+
+def fingerprint_assets(out_dir: Path) -> dict[str, str]:
+    """Create content-hashed copies of shared CSS/JS assets and rewrite HTML references.
+    Keeps original unhashed files on disk so cached HTML during rollout never 404s (F21).
+    """
+    targets = [
+        "css/design-system.css",
+        "js/main.js",
+        "js/analytics.js",
+    ]
+    mapping: dict[str, str] = {}
+    for rel in targets:
+        src = out_dir / rel
+        if not src.exists():
+            continue
+        h = _sha8(src)
+        hashed_name = f"{src.stem}.{h}{src.suffix}"
+        dst = src.with_name(hashed_name)
+        shutil.copy2(src, dst)
+        mapping[rel] = str(dst.relative_to(out_dir)).replace("\\", "/")
+
+    if not mapping:
+        return mapping
+
+    for html_file in out_dir.rglob("*.html"):
+        # Skip MkDocs generated docs folder (handled by MkDocs) except wire-walkthrough
+        rel_html = str(html_file.relative_to(out_dir)).replace("\\", "/")
+        if rel_html.startswith("docs/") and not rel_html.endswith("wire-walkthrough.html"):
+            continue
+        txt = html_file.read_text(encoding="utf-8")
+        orig = txt
+        for old_rel, new_rel in mapping.items():
+            # Match both relative ("css/...", "../css/...", "/css/...")
+            txt = re.sub(
+                rf'(href|src)="((?:\.\./|/)?){re.escape(old_rel)}"',
+                rf'\1="\2{new_rel}"',
+                txt,
+            )
+        if txt != orig:
+            html_file.write_text(txt, encoding="utf-8")
+
+    return mapping
+
+
+def build_site(
+    repo_root: Path,
+    out_dir: Path,
+    copy_prebuilt_docs: bool = False,
+    preserve_docs: bool = False,
+) -> None:
+    if out_dir.exists() and not preserve_docs:
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. Copy static site files (skip .DS_Store)
+    shutil.copytree(
+        repo_root / "site",
+        out_dir,
+        dirs_exist_ok=True,
+        ignore=shutil.ignore_patterns(".DS_Store"),
+    )
+
+    # 2. Copy brand assets & root favicon
+    shutil.copytree(
+        repo_root / "brand",
+        out_dir / "brand",
+        dirs_exist_ok=True,
+        ignore=shutil.ignore_patterns(".DS_Store"),
+    )
+    favicon = repo_root / "brand/png/favicon.ico"
+    if favicon.exists():
+        shutil.copy2(favicon, out_dir / "favicon.ico")
+
+    # 3. Copy prebuilt docs if requested (for local testing when mkdocs CLI is not installed)
+    if copy_prebuilt_docs and (repo_root / "build/docs").exists():
+        shutil.copytree(
+            repo_root / "build/docs",
+            out_dir / "docs",
+            dirs_exist_ok=True,
+            ignore=shutil.ignore_patterns(".DS_Store"),
+        )
+        # Ensure latest wire-walkthrough.html and docs assets are synced
+        if (repo_root / "docs/demos/wire-walkthrough.html").exists():
+            (out_dir / "docs/demos").mkdir(parents=True, exist_ok=True)
+            shutil.copy2(
+                repo_root / "docs/demos/wire-walkthrough.html",
+                out_dir / "docs/demos/wire-walkthrough.html",
+            )
+        if (repo_root / "docs/stylesheets/extra.css").exists():
+            (out_dir / "docs/stylesheets").mkdir(parents=True, exist_ok=True)
+            shutil.copy2(
+                repo_root / "docs/stylesheets/extra.css",
+                out_dir / "docs/stylesheets/extra.css",
+            )
+        if (repo_root / "docs/assets/fonts").exists():
+            shutil.copytree(
+                repo_root / "docs/assets/fonts",
+                out_dir / "docs/assets/fonts",
+                dirs_exist_ok=True,
+            )
+
+    # 4. Write legacy redirect page for /docs/capabilities/batch-settlement/ -> /docs/capabilities/l2-settlement/ (F04)
+    legacy_dir = out_dir / "docs/capabilities/batch-settlement"
+    legacy_dir.mkdir(parents=True, exist_ok=True)
+    (legacy_dir / "index.html").write_text(LEGACY_REDIRECT_HTML, encoding="utf-8")
+
+    # 5. Generate unified sitemap.xml (also sync back to site/sitemap.xml)
+    url_count = generate_sitemap(repo_root, out_dir / "sitemap.xml")
+    shutil.copy2(out_dir / "sitemap.xml", repo_root / "site/sitemap.xml")
+
+    # 6. Fingerprint CSS/JS assets (F21)
+    fingerprints = fingerprint_assets(out_dir)
+
+    # 7. GitHub Pages .nojekyll
+    (out_dir / ".nojekyll").touch()
+
+    print(f"[build_site] Assembled {out_dir} | sitemap URLs={url_count} | fingerprinted={fingerprints}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build Amortia static site with fingerprinting & redirects")
+    parser.add_argument("--repo-root", default=".", help="Path to repository root")
+    parser.add_argument("--out-dir", default="_site", help="Output build directory")
+    parser.add_argument(
+        "--copy-prebuilt-docs",
+        action="store_true",
+        help="Copy existing build/docs into _site/docs for local verification without mkdocs CLI",
+    )
+    parser.add_argument(
+        "--preserve-docs",
+        action="store_true",
+        help="Keep pre-populated _site/docs (e.g. from mkdocs build) while syncing site assets and legacy redirects",
+    )
+    args = parser.parse_args()
+    build_site(
+        Path(args.repo_root).resolve(),
+        Path(args.out_dir).resolve(),
+        copy_prebuilt_docs=args.copy_prebuilt_docs,
+        preserve_docs=args.preserve_docs,
+    )
+
+
+if __name__ == "__main__":
+    main()

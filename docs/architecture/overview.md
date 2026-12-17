@@ -1,3 +1,7 @@
+---
+description: "Explore Amortia's 3-layer architecture connecting AI agents, amortia-proxy policy and pricing enforcement, WORM audit vaults, and optional Base L2 settlement."
+---
+
 # System Architecture & Agent Stack
 
 Amortia operates as a **non-invasive economic, identity, and audit control plane** sitting directly on top of standard HTTP-based MCP and A2A transports.

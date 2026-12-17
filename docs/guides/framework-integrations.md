@@ -1,3 +1,7 @@
+---
+description: "Integrate Amortia spend limits and signed receipts with LangGraph, PydanticAI, CrewAI, Vercel AI SDK, FastMCP, and Claude Desktop/Cursor."
+---
+
 # Framework & IDE Integrations (LangGraph, PydanticAI, CrewAI, Vercel AI SDK, Google ADK & FastMCP)
 
 Amortia requires **zero upstream code changes** — point any Python or TypeScript agent framework at `amortia-proxy` with a scoped Virtual API Key (`amk_...`), wrap your Python FastMCP server in 1 line, or drop `amortia-bridge` into Claude Desktop / Cursor.

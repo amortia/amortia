@@ -1,3 +1,7 @@
+---
+description: "Wrap FastMCP, FastAPI, or Starlette apps in one line with wrap_asgi_app() and call guarded tools with EconomicMCPClient and EconomicA2ARouter."
+---
+
 # Python SDK & FastMCP Middleware
 
 The top-level `amortia` module re-exports the core server, client, routing, identity, pricing, and audit symbols from `amortia.core`, `amortia.proxy`, and `amortia.router`:

@@ -1,3 +1,7 @@
+---
+description: "Auto-generated Python API reference for amortia.core, amortia.proxy, and amortia.router classes, middleware helpers, and audit verification functions."
+---
+
 # Python API Reference (Auto-Generated)
 
 Complete typed signatures, defaults, and docstrings generated directly from the `amortia` Python source code via `mkdocstrings`.

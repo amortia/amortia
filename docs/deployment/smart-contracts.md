@@ -1,3 +1,7 @@
+---
+description: "Deploy and verify Amortia's Solidity 0.8.26 contracts (EscrowBatchSettlement v2, StakeSlashingAdapter v2) on Anvil, Base Sepolia, or Base Mainnet."
+---
+
 # Smart Contracts & Base L2 Deployment
 
 Amortia's settlement and SLA accountability contracts are written in **Solidity `0.8.26`** with zero external runtime dependencies, verified by **Slither 0.11.6** (`--fail-medium`) and **1,000-run Foundry fuzz tests** in CI (`.github/workflows/security.yml`).

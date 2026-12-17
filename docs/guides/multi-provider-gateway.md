@@ -1,3 +1,7 @@
+---
+description: "Route Claude, Gemini, OpenAI, DeepSeek, Kimi, Azure OpenAI, GCP Vertex AI, AWS Bedrock, and vLLM through one Amortia spend-firewall gateway with failover."
+---
+
 # Multi-Provider LLM Gateway (Claude, Gemini, OpenAI, DeepSeek & Kimi)
 
 Run **one** `amortia-proxy` instance in front of **Anthropic Claude (including Claude Code)**, **Google Gemini**, **OpenAI**, **DeepSeek**, **Kimi / Moonshot**, **OpenRouter**, and **local vLLM / Ollama** — with Virtual API Keys (`amk_...`), upstream secret injection, cached/reasoning token cost accounting, and cryptographic audit receipts.

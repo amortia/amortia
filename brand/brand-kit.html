@@ -3,11 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Amortia — Brand Kit &amp; Visual Identity</title>
+  <title>Brand Kit &amp; Visual Identity | Amortia</title>
+  <meta name="description" content="Official Amortia visual identity guidelines, Prism logo mark, dark and light wordmarks, social preview cards, color tokens, and typography assets." />
+  <link rel="canonical" href="https://amortia.cloud/brand/brand-kit.html" />
   <link rel="icon" type="image/png" href="png/favicon-32.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="apple-touch-icon" href="png/apple-touch-icon-180.png" />
+  <meta name="theme-color" content="#070B16" />
+  <meta property="og:site_name" content="Amortia" />
+  <meta property="og:title" content="Brand Kit &amp; Visual Identity | Amortia" />
+  <meta property="og:description" content="Official Amortia Prism logo mark, wordmarks, color palette tokens, and usage rules." />
+  <meta property="og:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+  <meta property="og:url" content="https://amortia.cloud/brand/brand-kit.html" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Brand Kit &amp; Visual Identity | Amortia" />
+  <meta name="twitter:description" content="Official Amortia Prism logo mark, wordmarks, color palette tokens, and usage rules." />
+  <meta name="twitter:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+  <style>
+    @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url("../fonts/inter-latin.woff2") format("woff2")}
+    @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:600 700;font-display:swap;src:url("../fonts/space-grotesk-latin.woff2") format("woff2")}
+    @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 600;font-display:swap;src:url("../fonts/jetbrains-mono-latin.woff2") format("woff2")}
+  </style>
   <style>
     :root {
       --bg: #070B16;
@@ -79,7 +95,9 @@
     .swatch {
       background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
       overflow: hidden; cursor: pointer; transition: transform .15s ease, border-color .15s ease;
+      text-align: left; color: inherit; font: inherit; width: 100%; padding: 0;
     }
+    .swatch:focus-visible, a:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
     .swatch:hover { transform: translateY(-2px); border-color: var(--sky); }
     .swatch-bar { height: 78px; position: relative; }
     .swatch-body { padding: 14px 16px; }
@@ -108,8 +126,11 @@
       transform: translateY(10px); transition: all .2s ease; pointer-events: none;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
-    a { color: var(--sky); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    a { color: var(--sky); text-decoration: underline; text-underline-offset: 3px; }
+    a:hover { color: #7DD3FC; }
+    .avatar-stage { flex-wrap: wrap; }
+    .type-sample-mono, .card-meta { overflow-wrap: anywhere; }
+    @media (max-width: 540px) { .wrap { padding: 28px 16px 64px; } }
   </style>
 </head>
 <body>
@@ -125,7 +146,8 @@
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
         <a href="../" style="font-size:14px;font-weight:500;">&larr; Home</a>
         <a href="../docs/" style="font-size:14px;font-weight:500;">Docs</a>
-        <a href="../#book-demo" style="font-size:14px;font-weight:600;color:var(--emerald);">Book a Demo</a>
+        <a href="../research.html" style="font-size:14px;font-weight:500;">Research</a>
+        <a href="../#request-pilot" style="font-size:14px;font-weight:600;color:#6EE7B7;">Request a Pilot</a>
         <span class="pill">v1.0 · AMORTIA™ BRAND KIT</span>
       </div>
     </header>
@@ -259,8 +281,10 @@
     const toast = document.getElementById("toast");
     let timer;
     COLORS.forEach(c => {
-      const el = document.createElement("div");
+      const el = document.createElement("button");
+      el.type = "button";
       el.className = "swatch";
+      el.setAttribute("aria-label", `Copy ${c.name} color ${c.hex}`);
       el.innerHTML = `
         <div class="swatch-bar" style="background:${c.hex};${c.hex==='#F8FAFC'?'border-bottom:1px solid #1E293B':''}"></div>
         <div class="swatch-body">

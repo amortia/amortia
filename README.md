@@ -149,9 +149,9 @@ pytest -v
 cd contracts && forge test -vv
 ```
 
-## Research & Technical Notes (TN-01 – TN-11)
+## Research & Technical Notes (TN-01 – TN-12)
 
-Amortia originated from M.Sc. thesis research in Artificial Intelligence at the **University of Zurich (BDLT Group)** and is backed by **11 published empirical technical notes (HTML + downloadable LaTeX PDFs)** on **[amortia.cloud/research.html](https://amortia.cloud/research.html)**:
+Amortia originated from M.Sc. thesis research in Artificial Intelligence at the **University of Zurich (BDLT Group)** and is backed by **12 published empirical technical notes (HTML + downloadable LaTeX PDFs)** on **[amortia.cloud/research.html](https://amortia.cloud/research.html)**:
 
 - **TN-01:** [1,130× Layer-2 Gas Amortization & O(1) Pull-Over-Push Solvency](https://amortia.cloud/research/l2-gas-amortization.html)
 - **TN-02:** [Strictly Causal Guarded-DP Optimal Stopping Under L2 Fee Surges](https://amortia.cloud/research/guarded-dp-stopping.html)
@@ -164,6 +164,7 @@ Amortia originated from M.Sc. thesis research in Artificial Intelligence at the 
 - **TN-09:** [Composable Agent Economics: Benchmarking All 6 Pricing Engines & 6 Metering Schedules Against the Oracle](https://amortia.cloud/research/pricing-metering-matrix.html)
 - **TN-10:** [Live Multi-Process TCP/HTTP Sidecar Stress, Keep-Alive Pooling & Native C `libsecp256k1`](https://amortia.cloud/research/live-http-sidecar.html)
 - **TN-11:** [Live Datacenter GPU Validation: CUDA `vLLM` Continuous Batching, Priority Isolation & AMM Capacity Sizing](https://amortia.cloud/research/live-vllm-gpu.html)
+- **TN-12:** [Live 3-Replica Scaling & `SIGKILL` Chaos: Valkey 8, PostgreSQL 16 & S3 Object Lock WORM](https://amortia.cloud/research/multireplica-chaos.html)
 
 For research inquiries or academic collaboration, reach out via [julius.landes@amortia.cloud](mailto:julius.landes@amortia.cloud).
 

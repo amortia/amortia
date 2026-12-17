@@ -1,3 +1,7 @@
+---
+description: "Launch Amortia's interactive wire protocol walkthrough and runnable multi-provider spend-firewall demonstrations without an account or wallet."
+---
+
 # Interactive Demos
 
 Explore Amortia's wire protocol and source architecture directly on `amortia.cloud`.

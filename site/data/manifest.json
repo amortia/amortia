@@ -1,0 +1,363 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-17",
+  "product": {
+    "name": "Amortia",
+    "version": "1.0.0",
+    "coreLicense": "Apache-2.0",
+    "coreReleaseStatus": "Core v1.0.0 (Apache-2.0 GA)",
+    "cloudReleaseStatus": "Cloud Private Beta (Design-Partner Pilot)",
+    "releaseBadgeCompact": "Core v1.0.0 (Apache-2.0) · Cloud Private Beta",
+    "founder": "Julius Lhamo Landes",
+    "location": "Zurich, Switzerland",
+    "legalStatus": "Pre-incorporation independent open-source initiative operated by Julius Lhamo Landes (Zurich, Switzerland).",
+    "smartContractAuditStatus": "Contracts are verified on Base Sepolia and tested with 20 Foundry unit/fuzz tests (1,000 runs) + Slither CI, but have not yet undergone an external commercial smart-contract audit. Do not custody material mainnet funds without an independent audit.",
+    "contactEmail": "julius.landes@amortia.cloud",
+    "bookingUrl": "https://cal.com/amortia-julius-landes/amortia-demo",
+    "githubUrl": "https://github.com/amortia/amortia",
+    "pypiUrl": "https://pypi.org/project/amortia/",
+    "securityAdvisoryUrl": "https://github.com/amortia/amortia/security/advisories/new",
+    "auditChecklistUrl": "https://github.com/amortia/amortia/blob/main/contracts/SECURITY_AUDIT_CHECKLIST.md",
+    "siteUrl": "https://amortia.cloud"
+  },
+  "pricing": {
+    "currency": "CHF",
+    "tiers": [
+      {
+        "id": "open-source",
+        "name": "Open-Source Core",
+        "availability": "Generally Available · v1.0.0",
+        "license": "Apache-2.0 (free forever)",
+        "price": "$0",
+        "priceUnit": "/ forever",
+        "summary": "Self-host the full spend firewall, multi-provider proxy, /authz gateway hook, local & S3/GCS WORM receipts, and optional Base L2 contracts.",
+        "termsNote": "Self-hosted on your own infrastructure. Zero telemetry, zero usage fees, no cryptocurrency wallet required.",
+        "ctaLabel": "Start locally",
+        "ctaHref": "/docs/getting-started/quickstart/"
+      },
+      {
+        "id": "team-cloud",
+        "name": "Team Cloud",
+        "availability": "Private Beta · Design-Partner Pilot",
+        "license": "Commercial managed control plane",
+        "price": "CHF 299",
+        "priceUnit": "/ month (indicative pilot tier)",
+        "summary": "Managed multi-tenant spend firewall, centralized kill-switch UI, hosted WORM receipt vault, and 1-click compliance exports — zero crypto required.",
+        "termsNote": "Private beta access by pilot onboarding. Billing starts only upon signed pilot conversion after evaluation. Exact included request volume, retention window, and overage schedule are scoped and confirmed in writing before billing begins.",
+        "ctaLabel": "Request a 15-min pilot call",
+        "ctaHref": "#request-pilot"
+      },
+      {
+        "id": "enterprise",
+        "name": "Enterprise & Dedicated VPC",
+        "availability": "Custom Pilot Agreement",
+        "license": "Commercial licence & engineering support",
+        "price": "Custom",
+        "priceUnit": "/ dedicated VPC licence",
+        "summary": "Single-tenant VPC or Kubernetes deployment, custom compliance export mappings (EU AI Act Art. 12 / FINMA 2023/1), and direct founder engineering support.",
+        "termsNote": "Fixed software & support licence quoted per deployment. Optional Base L2 USDC settlement facilitator services are contracted and priced separately (see below) and are $0 if you do not enable on-chain settlement.",
+        "ctaLabel": "Contact founder",
+        "ctaHref": "mailto:julius.landes@amortia.cloud?subject=Amortia%20Enterprise%20Pilot%20Inquiry"
+      }
+    ],
+    "settlementFeeDisclosure": {
+      "title": "Optional L2 Settlement Facilitator Fee (Separate from Software Licensing)",
+      "rate": "0.25% – 0.50% of settled on-chain USDC volume",
+      "appliesOnlyTo": "Optional managed Base L2 USDC batch settlement volume routed through a hosted facilitator.",
+      "zeroIfUnused": "Teams running the zero-crypto Spend Firewall, local self-hosted settlement, or fiat-only Team Cloud pay 0% settlement fees."
+    }
+  },
+  "featureMatrix": [
+    {
+      "capability": "Self-hosting (Docker, Kubernetes Helm v3, Python ASGI)",
+      "openSource": "Included (Apache-2.0)",
+      "teamCloud": "Sidecars connect to hosted control plane",
+      "enterprise": "Dedicated single-tenant VPC / K8s"
+    },
+    {
+      "capability": "Per-agent & global USD/token spending limits (amortia.yaml)",
+      "openSource": "Included (single-node SQLite or multi-replica Valkey / PostgreSQL)",
+      "teamCloud": "Included + centralized web UI policy CRUD",
+      "enterprise": "Included + custom org hierarchies & policy review"
+    },
+    {
+      "capability": "Emergency kill-switch (per-agent & global)",
+      "openSource": "Included (hot-reloaded amortia.yaml, zero restart)",
+      "teamCloud": "Included + 1-click UI & POST /api/v1/kill-switch/all",
+      "enterprise": "Included + custom incident playbooks"
+    },
+    {
+      "capability": "API gateway ForwardAuth / ext_authz hook (/authz)",
+      "openSource": "Included (GET/POST/HEAD /authz + /authz/report for Traefik, NGINX, Envoy, Kong)",
+      "teamCloud": "Included (hosted /api/v1/ext-authz)",
+      "enterprise": "Included (dedicated low-latency VPC endpoint)"
+    },
+    {
+      "capability": "Signed SHA-256 receipts & offline verification",
+      "openSource": "Included (JSONL, Parquet, S3 Object Lock & GCS Bucket Lock WORM + amortia-audit verify)",
+      "teamCloud": "Hosted multi-tenant SHA-256 hash-chained WORM vault + live EIP-191 verification",
+      "enterprise": "Dedicated WORM vault + custom retention (7–10 years)"
+    },
+    {
+      "capability": "Zero-PII hash-only auditing (--audit-hash-only)",
+      "openSource": "Included (no raw prompts or source code stored)",
+      "teamCloud": "Included",
+      "enterprise": "Included + regional Cloud IAM (Zurich / EU)"
+    },
+    {
+      "capability": "Observability & budget alerting",
+      "openSource": "Prometheus /metrics, Grafana JSON, OTel/MLflow 3, Slack/PagerDuty/HMAC webhooks",
+      "teamCloud": "Managed Slack Block Kit & PagerDuty alert routing + live web feed",
+      "enterprise": "Custom SIEM / SOC alert pipelines"
+    },
+    {
+      "capability": "Compliance-supporting exports (EU AI Act Art. 12 / FINMA)",
+      "openSource": "amortia-audit verify & summary + DuckDB Parquet queries",
+      "teamCloud": "1-click signed JSON bundle & finance CSV export",
+      "enterprise": "Custom control mappings & auditor evidence packs"
+    },
+    {
+      "capability": "Fiat metering & billing integration",
+      "openSource": "Self-built via Parquet / amortia-audit summary",
+      "teamCloud": "Stripe Billing Meter Events (1 unit = $0.0001)",
+      "enterprise": "Custom ERP / chargeback integration"
+    },
+    {
+      "capability": "Optional Base L2 ETH/USDC batch settlement & W3C DID",
+      "openSource": "Included (EscrowBatchSettlement.sol v2 + amortia-settler)",
+      "teamCloud": "Optional add-on",
+      "enterprise": "Optional managed facilitator (0.25–0.50% of settled USDC volume)"
+    },
+    {
+      "capability": "Support & availability",
+      "openSource": "Community GitHub Issues & Discussions",
+      "teamCloud": "Private Beta · direct founder engineering support during pilot",
+      "enterprise": "Scoped pilot SLA & direct founder engineering channel"
+    }
+  ],
+  "researchCount": 12,
+  "research": [
+    {
+      "id": "TN-03",
+      "slug": "llm-retry-containment",
+      "url": "/research/llm-retry-containment.html",
+      "pdf": "/research/papers/amortia-llm-retry-containment.pdf",
+      "shortTitle": "Runaway LLM Retry-Storm Containment",
+      "title": "Runaway LLM Retry-Storm Containment & Sub-1% Proxy Overhead",
+      "studyType": "Live Local LLM",
+      "headlineMetric": "23.9x–31.2x",
+      "metricLabel": "Retry-storm spend reduction",
+      "customerRelevance": "Stops looping agents from burning 24x–31x more budget than planned when tool calls or JSON schemas fail repeatedly.",
+      "methodology": "Live tool-call retry storm against local open-weights models with and without Amortia's hard client/proxy budget cap.",
+      "environment": "7 live open-weights LLMs (1.5B–14.8B across 4 families) via vllm-metal on Apple Silicon.",
+      "baseline": "Uncapped agent retry loop (standard exponential backoff without spend ceiling).",
+      "limitation": "Measured on synthetic failure-injection retry loops on local Apple Silicon models; real-world savings depend on prompt size, retry policy, and model pricing.",
+      "featuredOnHome": true
+    },
+    {
+      "id": "TN-10",
+      "slug": "live-http-sidecar",
+      "url": "/research/live-http-sidecar.html",
+      "pdf": "/research/papers/amortia-live-http-sidecar.pdf",
+      "shortTitle": "Live Multi-Process TCP/HTTP Sidecar Stress",
+      "title": "Live Multi-Process TCP/HTTP Sidecar Stress, Keep-Alive Pooling & Native C libsecp256k1",
+      "studyType": "Live TCP Benchmark",
+      "headlineMetric": "0.98 ms",
+      "metricLabel": "Added median proxy latency",
+      "customerRelevance": "Budget enforcement and cryptographic receipt signing add under 1 ms median overhead — negligible next to 500–3,000 ms LLM calls.",
+      "methodology": "3-process live OS TCP socket benchmark (client, amortia-proxy, upstream) sweeping 1–100 concurrent wallets with SQLite WAL and 20 SSE streams.",
+      "environment": "Local multi-process TCP/HTTP with HTTP/1.1 keep-alive pooling and native C libsecp256k1 (coincurve).",
+      "baseline": "Direct upstream HTTP call bypassing amortia-proxy.",
+      "limitation": "Single-host loopback TCP benchmark; cross-AZ network hops, TLS termination, and remote Redis/PostgreSQL add network RTT.",
+      "featuredOnHome": true
+    },
+    {
+      "id": "TN-12",
+      "slug": "multireplica-chaos",
+      "url": "/research/multireplica-chaos.html",
+      "pdf": "/research/papers/amortia-multireplica-chaos.pdf",
+      "shortTitle": "Multi-Replica Scaling & SIGKILL Chaos",
+      "title": "Live 3-Replica Valkey 8, PostgreSQL 16 & S3 Object Lock WORM SIGKILL Chaos Benchmark",
+      "studyType": "Live Multi-Replica Chaos",
+      "headlineMetric": "0",
+      "metricLabel": "Double-spends across 10/10 race tests & kill -9",
+      "customerRelevance": "Enforces exact shared budgets across horizontally scaled Kubernetes pods without leaking capacity slots when pods crash.",
+      "methodology": "3 live amortia-proxy replicas backed by Valkey 8, PostgreSQL 16, and RustFS S3 Object Lock WORM subjected to concurrent race conditions and SIGKILL faults.",
+      "environment": "3-replica local container cluster (Valkey 8 Lua CAS, PostgreSQL 16 FOR UPDATE, S3 WORM Parquet).",
+      "baseline": "In-memory single-replica counters (vulnerable to split-brain spend drift across pods).",
+      "limitation": "Local Docker container chaos benchmark; multi-region cloud network partitions were not tested.",
+      "featuredOnHome": true
+    },
+    {
+      "id": "TN-11",
+      "slug": "live-vllm-gpu",
+      "url": "/research/live-vllm-gpu.html",
+      "pdf": "/research/papers/amortia-live-vllm-gpu.pdf",
+      "shortTitle": "Live NVIDIA L4 CUDA vLLM Validation",
+      "title": "Live Datacenter GPU Validation: CUDA vLLM Continuous Batching, Priority Isolation & AMM Sizing",
+      "studyType": "Live Datacenter GPU",
+      "headlineMetric": "0.014%–0.034%",
+      "metricLabel": "Proxy share of total vLLM inference latency",
+      "customerRelevance": "Confirms Amortia's priority lanes and AMM backpressure isolate urgent agents during real GPU saturation without slowing inference.",
+      "methodology": "7 live workload runs + 12 concurrent SSE streams against Qwen2.5-14B-AWQ on NVIDIA L4 with continuous batching (C=32).",
+      "environment": "Google Colab / datacenter NVIDIA L4 GPU running CUDA vLLM + live amortia-proxy (reproducible notebook in repo).",
+      "baseline": "FIFO queuing without priority tips or AMM concurrency sizing.",
+      "limitation": "Single L4 GPU with one quantized 14B model; multi-node tensor-parallel clusters may exhibit different saturation curves.",
+      "featuredOnHome": true
+    },
+    {
+      "id": "TN-01",
+      "slug": "l2-gas-amortization",
+      "url": "/research/l2-gas-amortization.html",
+      "pdf": "/research/papers/amortia-l2-gas-amortization.pdf",
+      "shortTitle": "Base L2 Batch Gas Amortization",
+      "title": "1,130x Layer-2 Gas Amortization & O(1) Pull-Over-Push Solvency",
+      "studyType": "Testnet & Foundry EVM",
+      "headlineMetric": "1,130.4x",
+      "metricLabel": "Optional Base L2 settlement gas compression",
+      "customerRelevance": "For teams enabling optional cross-org USDC settlement, batching cumulative EIP-712 vouchers cuts L2 execution gas to 78.85 gas/call at 7,500 calls/tx.",
+      "methodology": "On-chain Base Sepolia deployment and Foundry EVM gas metering of EscrowBatchSettlement.sol v2 across batch sizes up to 7,500 calls.",
+      "environment": "Base Sepolia testnet (chainId 84532) + Foundry Solidity 0.8.26.",
+      "baseline": "Naive per-call on-chain ERC-20 / ETH settlement (one transaction per tool call).",
+      "limitation": "Measures L2 execution gas on Base Sepolia at 7,500-call batch density; actual USD cost varies with L1 data-availability blob fees, gas price, and batch fill rate.",
+      "featuredOnHome": true
+    },
+    {
+      "id": "TN-09",
+      "slug": "pricing-metering-matrix",
+      "url": "/research/pricing-metering-matrix.html",
+      "pdf": "/research/papers/amortia-pricing-metering-matrix.pdf",
+      "shortTitle": "Composable 6x6 Pricing & Metering Matrix",
+      "title": "Composable Agent Economics: Benchmarking All 6 Pricing Engines & 6 Metering Schedules",
+      "studyType": "Simulation + Live Metering",
+      "headlineMetric": "84.5%",
+      "metricLabel": "Simulated oracle welfare (95.3% surge vs. 55.2% FIFO)",
+      "customerRelevance": "Shows which congestion-pricing and metering mode preserves urgent workloads without manual rate-limit tuning.",
+      "methodology": "10-seed discrete-event G/G/8 simulation across 4 traffic regimes (6 pricing engines + FIFO vs. clairvoyant oracle) plus 10,000 live MeteringSchedule calls.",
+      "environment": "Python discrete-event simulator + live amortia.core.metering execution.",
+      "baseline": "FIFO queue with static per-call pricing (55.2% surge welfare).",
+      "limitation": "Queue welfare numbers are simulated under synthetic arrival/valuation distributions; real customer welfare depends on actual request value heterogeneity.",
+      "featuredOnHome": true
+    },
+    {
+      "id": "TN-02",
+      "slug": "guarded-dp-stopping",
+      "url": "/research/guarded-dp-stopping.html",
+      "pdf": "/research/papers/amortia-guarded-dp-stopping.pdf",
+      "shortTitle": "Causal Guarded-DP Optimal Stopping",
+      "title": "Strictly Causal Guarded-DP Optimal Stopping Under L2 Fee Surges",
+      "studyType": "Mainnet Historical Replay",
+      "headlineMetric": "+6.14% to +13.39%",
+      "metricLabel": "L2 execution gas savings across fee regimes",
+      "customerRelevance": "Prevents the settlement daemon from flushing batches into temporary L2 fee spikes without needing look-ahead.",
+      "methodology": "Strictly causal replay over 57,600 real Base Mainnet blocks comparing naive sliding DP, guarded sliding DP, and expanding-window Guarded-DP.",
+      "environment": "57,600 real Base Mainnet blocks via eth_feeHistory (L2 execution gas excluding L1 DA).",
+      "baseline": "Immediate settlement and naive sliding-window online DP (-15.94% during 29.50 gwei surge).",
+      "limitation": "Historical replay excluding L1 data-availability fee fluctuations; future fee distributions may differ.",
+      "featuredOnHome": false
+    },
+    {
+      "id": "TN-04",
+      "slug": "usdc-depeg-solvency",
+      "url": "/research/usdc-depeg-solvency.html",
+      "pdf": "/research/papers/amortia-usdc-depeg-solvency.pdf",
+      "shortTitle": "USDC Depeg Solvency Stress Test",
+      "title": "Stablecoin Denomination & Solvency Under Currency Depeg Shocks",
+      "studyType": "Historical Market Replay",
+      "headlineMetric": "20.9x",
+      "metricLabel": "Lower worst-case solvency haircut vs. volatile collateral",
+      "customerRelevance": "Quantifies escrow solvency under historical stablecoin depegs (SVB crisis) for teams using optional USDC settlement.",
+      "methodology": "Replay of 276,937 Uniswap V2 Sync events across 4 market crises.",
+      "environment": "Historical Ethereum/DEX event dataset.",
+      "baseline": "Volatile token collateral (WLUNA/WETH -98.93% vs. USDC -4.73% worst haircut).",
+      "limitation": "Historical crisis replay only; does not eliminate issuer or smart-contract risk.",
+      "featuredOnHome": false
+    },
+    {
+      "id": "TN-05",
+      "slug": "latency-pid-vs-eip1559",
+      "url": "/research/latency-pid-vs-eip1559.html",
+      "pdf": "/research/papers/amortia-latency-pid-vs-eip1559.pdf",
+      "shortTitle": "Tail-Latency PID vs. Call-Count EIP-1559",
+      "title": "Tail-Latency PID vs. Call-Count EIP-1559 on Heavy-Tailed Reasoning Workloads",
+      "studyType": "Simulation",
+      "headlineMetric": "21.6x",
+      "metricLabel": "Lower wave p95 latency (0.70 s) in reasoning bursts",
+      "customerRelevance": "Regulates queue latency directly when slow reasoning prompts share endpoints with fast lookups.",
+      "methodology": "10-seed G/G/8 GPU heavy-tailed reasoning benchmark (42 req/s baseline).",
+      "environment": "Python discrete-event simulation.",
+      "baseline": "Call-count EIP-1559 controller.",
+      "limitation": "Simulated arrival and service-time distributions; tuning parameters depend on workload SLA targets.",
+      "featuredOnHome": false
+    },
+    {
+      "id": "TN-06",
+      "slug": "priority-lanes-isolation",
+      "url": "/research/priority-lanes-isolation.html",
+      "pdf": "/research/papers/amortia-priority-lanes-isolation.pdf",
+      "shortTitle": "Priority SLA Lanes & Tip-Spread Equilibrium",
+      "title": "Priority SLA Lane Isolation & Tip-Spread Equilibrium Under Saturated Fleets",
+      "studyType": "Simulation + Live Asyncio",
+      "headlineMetric": "99.8%",
+      "metricLabel": "Simulated urgent SLA at 135% overload (9.50x live gate speedup)",
+      "customerRelevance": "Keeps interactive or incident-response agents responsive while batch agents saturate shared tools.",
+      "methodology": "10-seed G/G/8 sweep (load up to 135%) plus live Python AsyncPriorityGate microbenchmark.",
+      "environment": "Simulation + live Python asyncio AsyncPriorityGate (0.71 us/op).",
+      "baseline": "Unprioritized FIFO queue (65.1% urgent starvation cut to 0.7%).",
+      "limitation": "Queue SLA metrics are simulated; real isolation depends on upstream concurrency limits.",
+      "featuredOnHome": false
+    },
+    {
+      "id": "TN-07",
+      "slug": "outcome-slashing",
+      "url": "/research/outcome-slashing.html",
+      "pdf": "/research/papers/amortia-outcome-slashing.pdf",
+      "shortTitle": "Outcome Billing & Optimistic Schema Slashing",
+      "title": "Outcome-Conditional Billing & Optimistic Schema Slashing Overhead",
+      "studyType": "Live ASGI + Foundry EVM",
+      "headlineMetric": "100%",
+      "metricLabel": "0-cost fault protection across 800 injected failures",
+      "customerRelevance": "Ensures agents are not billed when upstream tools return HTTP 5xx errors, schema violations, or SLA timeouts.",
+      "methodology": "800 live signed ASGI fault-injection calls plus Foundry Solidity 0.8.26 gas analysis of StakeSlashingAdapter.sol.",
+      "environment": "Live local ASGI proxy + Foundry EVM.",
+      "baseline": "Unconditional per-call billing regardless of HTTP or schema failure.",
+      "limitation": "Fault taxonomy tested against controlled schema/latency failures; subjective output quality requires external evaluators.",
+      "featuredOnHome": false
+    },
+    {
+      "id": "TN-08",
+      "slug": "usdc-smart-wallets",
+      "url": "/research/usdc-smart-wallets.html",
+      "pdf": "/research/papers/amortia-usdc-smart-wallets.pdf",
+      "shortTitle": "Base Mainnet USDC & Smart-Wallet Signers",
+      "title": "Base Mainnet USDC Multi-Tenant Settlement & Gas-Bounded ERC-1271 Signers",
+      "studyType": "Foundry EVM",
+      "headlineMetric": "49/49",
+      "metricLabel": "DoS liveness under GasBomb smart-wallet attack",
+      "customerRelevance": "Prevents a malicious or reverting smart-contract wallet from stalling settlement batches for other honest tenants.",
+      "methodology": "56 Foundry Solidity 0.8.26 EVM gas runs across EOA, 1-of-1, session-key, 2-of-3 Safe, and malicious GasBomb wallets.",
+      "environment": "Foundry EVM simulation modeling Base Mainnet USDC + ERC-1271 staticcall gas bound (50,000 gas).",
+      "baseline": "Unbounded ERC-1271 batch verification vulnerable to single-wallet revert DoS.",
+      "limitation": "Foundry EVM gas model; live mainnet smart-wallet adoption requires external contract audit first.",
+      "featuredOnHome": false
+    }
+  ],
+  "analytics": {
+    "enabled": false,
+    "privacyMode": "first-party-aggregate-no-cookies",
+    "events": [
+      "landing_view",
+      "demo_started",
+      "demo_completed",
+      "budget_exceeded",
+      "receipt_inspected",
+      "quickstart_opened",
+      "code_copied",
+      "documentation_opened",
+      "pricing_viewed",
+      "github_clicked",
+      "pilot_requested",
+      "calendar_opened"
+    ]
+  }
+}

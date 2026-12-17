@@ -1,3 +1,8 @@
+---
+description: "Trace the 8-step Amortia request lifecycle from discovery and policy evaluation to HTTP 402 quotes, signed SHA-256 receipts, and optional batch settlement."
+math: true
+---
+
 # 8-Step Request & Settlement Lifecycle
 
 This page traces the exact wire protocol between an `amortia.router` client, an `amortia-proxy` sidecar, an unmodified upstream MCP/A2A server, and the Base Layer-2 settlement contract.

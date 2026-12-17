@@ -1,3 +1,7 @@
+---
+description: "Connect Claude Desktop, Cursor, Windsurf, and Cline to remote MCP servers with hard session budget caps and local JSONL audit verification via amortia-bridge."
+---
+
 # IDE & Desktop Bridge (`amortia-bridge`)
 
 Desktop and IDE agents (**Claude Desktop**, **Cursor**, **Windsurf**, **Cline**) speak MCP over local `stdio` (`stdin`/`stdout`). **`amortia-bridge`** (alias `amortia-bridge`) bridges local `stdio` JSON-RPC 2.0 frames to any remote Amortia-protected HTTP MCP server while enforcing a hard local budget cap and logging signed receipts.

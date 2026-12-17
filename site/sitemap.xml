@@ -6,13 +6,48 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://amortia.cloud/research.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://amortia.cloud/about.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://amortia.cloud/research.html</loc>
-    <changefreq>weekly</changefreq>
+    <loc>https://amortia.cloud/brand/brand-kit.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/legal.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/demos/wire-walkthrough.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/research/llm-retry-containment.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/research/live-http-sidecar.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/research/multireplica-chaos.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/research/live-vllm-gpu.html</loc>
+    <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -21,12 +56,12 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://amortia.cloud/research/guarded-dp-stopping.html</loc>
+    <loc>https://amortia.cloud/research/pricing-metering-matrix.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://amortia.cloud/research/llm-retry-containment.html</loc>
+    <loc>https://amortia.cloud/research/guarded-dp-stopping.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -56,26 +91,6 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://amortia.cloud/research/pricing-metering-matrix.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://amortia.cloud/research/live-http-sidecar.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://amortia.cloud/research/live-vllm-gpu.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://amortia.cloud/research/multireplica-chaos.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://amortia.cloud/docs/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
@@ -83,15 +98,40 @@
   <url>
     <loc>https://amortia.cloud/docs/getting-started/quickstart/</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://amortia.cloud/docs/architecture/overview/</loc>
+    <loc>https://amortia.cloud/docs/getting-started/changelog/</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://amortia.cloud/docs/architecture/request-lifecycle/</loc>
+    <loc>https://amortia.cloud/docs/guides/multi-provider-gateway/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/guides/claude-code-spend-cap/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/guides/enterprise-rollout/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/guides/compliance-eu-ai-act-finma/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/guides/framework-integrations/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/sdk/ide-bridge/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -106,33 +146,108 @@
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://amortia.cloud/docs/demos/</loc>
-    <changefreq>monthly</changefreq>
+    <loc>https://amortia.cloud/docs/deployment/smart-contracts/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/architecture/overview/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/architecture/request-lifecycle/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/capabilities/identity-and-did/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/capabilities/dynamic-pricing/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/capabilities/cryptographic-audit/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/capabilities/l2-settlement/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/capabilities/storage-and-streaming/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/capabilities/observability/</loc>
+    <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://amortia.cloud/docs/architecture/source-map/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://amortia.cloud/docs/demos/wire-walkthrough.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://amortia.cloud/docs/cloud/</loc>
-    <changefreq>monthly</changefreq>
+    <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://amortia.cloud/brand/brand-kit.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <loc>https://amortia.cloud/docs/reference/amortia-yaml/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://amortia.cloud/legal.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
+    <loc>https://amortia.cloud/docs/reference/http-api/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/reference/python-api/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/sdk/python-sdk/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/sdk/cli-reference/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/deployment/configuration/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/reference/error-codes/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/demos/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/reference/examples/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/cloud/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://amortia.cloud/docs/research/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
   </url>
 </urlset>

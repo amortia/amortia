@@ -1,3 +1,7 @@
+---
+description: "Explore 6 self-contained runnable Amortia blueprints covering GPU RAG MCP, DeFi A2A marketplaces, pay-per-query analytics, Kubernetes AMM, and budget firewalls."
+---
+
 # Runnable Examples & Blueprints
 
 The `examples/` directory contains six self-contained, end-to-end blueprints demonstrating Amortia across MCP, A2A, Kubernetes, enterprise zero-crypto firewalls, and MLflow 3 observability.

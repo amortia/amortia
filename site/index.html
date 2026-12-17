@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Amortia — Economic &amp; Audit Layer for AI Agents</title>
-  <meta name="description" content="Open-source DID identity, composable pricing &amp; metering, spend firewalls, SHA-256 receipts, and Base L2 USDC settlement for MCP &amp; A2A agents." />
+  <title>AI Agent Spend Limits &amp; Verifiable Receipts | Amortia</title>
+  <meta name="description" content="Stop runaway AI agent spending, enforce per-agent budgets before requests reach your tools, and generate signed SHA-256 receipts you can verify offline. Open source, self-hostable, no cryptocurrency required." />
   <link rel="canonical" href="https://amortia.cloud/" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="brand/svg/amortia-mark.svg" />
@@ -12,16 +12,22 @@
   <link rel="apple-touch-icon" sizes="180x180" href="brand/png/apple-touch-icon-180.png" />
   <link rel="manifest" href="site.webmanifest" />
   <meta name="theme-color" content="#070B16" />
+
+  <!-- Open Graph & Social -->
   <meta property="og:site_name" content="Amortia" />
-  <meta property="og:title" content="Amortia — Economic &amp; Audit Layer for AI Agents" />
-  <meta property="og:description" content="Zero upstream code changes · W3C did:erc8004 · 6 pricing engines × 6 metering modes · SHA-256 receipts · 1,130x Base L2 USDC amortization." />
+  <meta property="og:title" content="Stop Runaway AI Spending. Verify Every Tool Call. | Amortia" />
+  <meta property="og:description" content="Open-source spend firewall and verifiable SHA-256 receipts for AI agents, Claude Code, MCP servers, and LLM gateways. Self-hostable, zero crypto required." />
   <meta property="og:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
   <meta property="og:url" content="https://amortia.cloud/" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Amortia — Economic &amp; Audit Layer for AI Agents" />
-  <meta name="twitter:description" content="Wrap unmodified MCP servers and A2A agents in 60s with spend firewalls, composable SLA metering, signed SHA-256 receipts, and optional Base L2 USDC settlement." />
+  <meta name="twitter:title" content="Stop Runaway AI Spending. Verify Every Tool Call. | Amortia" />
+  <meta name="twitter:description" content="Set per-agent budget caps, halt retry storms before requests hit upstream APIs, and verify signed SHA-256 receipts offline." />
   <meta name="twitter:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+
+  <!-- Structured Data (Verified against Open-Source Core v1.0.0 & Public FAQ) -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -32,7 +38,7 @@
         "url": "https://amortia.cloud/",
         "name": "Amortia",
         "alternateName": ["Amortia Cloud", "amortia.cloud"],
-        "description": "Open-source economic, identity, spend-firewall, and cryptographic audit layer for MCP servers and A2A AI agents.",
+        "description": "Open-source spend firewall, per-agent budget enforcement, and verifiable cryptographic receipts for AI agents, MCP servers, and LLM gateways.",
         "publisher": { "@id": "https://amortia.cloud/#organization" }
       },
       {
@@ -59,425 +65,719 @@
       },
       {
         "@type": "SoftwareApplication",
-        "name": "Amortia",
+        "name": "Amortia Open-Source Core",
         "applicationCategory": "DeveloperApplication",
-        "operatingSystem": "Cross-platform",
+        "operatingSystem": "Linux, macOS, Cross-platform",
         "softwareVersion": "1.0.0",
         "license": "https://opensource.org/licenses/Apache-2.0",
         "url": "https://amortia.cloud/",
-        "downloadUrl": "https://pypi.org/project/amortia/"
+        "downloadUrl": "https://pypi.org/project/amortia/",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "description": "Open-source Core v1.0.0 licensed under Apache-2.0 (self-hosted)"
+        }
       },
       {
-        "@type": "SiteNavigationElement",
-        "name": ["Documentation", "Quickstart", "Research", "About", "Amortia Cloud"],
-        "url": [
-          "https://amortia.cloud/docs/",
-          "https://amortia.cloud/docs/getting-started/quickstart/",
-          "https://amortia.cloud/research.html",
-          "https://amortia.cloud/about.html",
-          "https://amortia.cloud/docs/cloud/"
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Do I need cryptocurrency to use Amortia?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Amortia's spend firewall, multi-provider LLM proxy, Claude Code daily budget cap, /authz gateway hook, kill-switch, and signed SHA-256 WORM audit receipts all run in pure fiat USD with zero cryptocurrency wallet or blockchain RPC required."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I self-host Amortia?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Amortia Core v1.0.0 is open source under Apache-2.0 and runs locally via pip/uvx, inside Python ASGI apps, in Docker Compose, or across horizontally scaled Kubernetes clusters with Helm v3, Valkey/Redis, or PostgreSQL."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Amortia store prompts or source code?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not when --audit-hash-only (or audit_hash_only: true in amortia.yaml) is enabled. Amortia records only SHA-256 hashes of requests and responses, ECDSA signatures, token counts, model names, and USD costs—never raw prompts, completions, or source code."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much latency does Amortia introduce?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "In our 3-process live TCP benchmark (TN-10), amortia-proxy added 0.98 ms median overhead (1,275 req/s peak). Against a live NVIDIA L4 vLLM GPU endpoint (TN-11), proxy overhead measured 1.61–1.89 ms (0.014%–0.034% of total inference latency). Real deployments with TLS and cross-AZ hops add network RTT."
+            }
+          }
         ]
       }
     ]
   }
   </script>
+
+  <!-- Preload Critical Self-Hosted Latin WOFF2 Fonts & Inline Tiny @font-face Rules (F19) -->
   <link rel="preload" as="font" type="font/woff2" href="fonts/space-grotesk-latin.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/inter-latin.woff2" crossorigin />
-  <link rel="stylesheet" href="css/fonts.css" />
   <style>
-    :root {
-      --bg: #070B16;
-      --bg-elev: #0B1120;
-      --surface: #0F172A;
-      --surface-alt: #131E38;
-      --border: #1E293B;
-      --border-hi: #334155;
-      --text: #F8FAFC;
-      --text-2: #CBD5E1;
-      --muted: #94A3B8;
-      --blue: #0052FF;
-      --blue-hi: #2563EB;
-      --cyan: #06B6D4;
-      --sky: #38BDF8;
-      --emerald: #10B981;
-      --amber: #F59E0B;
-      --radius: 16px;
+    @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url("fonts/inter-latin.woff2") format("woff2")}
+    @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:600 700;font-display:swap;src:url("fonts/space-grotesk-latin.woff2") format("woff2")}
+    @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 600;font-display:swap;src:url("fonts/jetbrains-mono-latin.woff2") format("woff2")}
+  </style>
+  <link rel="stylesheet" href="css/design-system.css" />
+  <style>
+    /* Homepage-specific layout styles */
+    .hero {
+      padding: 56px 0 64px;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+      gap: 36px;
+      align-items: center;
     }
-    a { color: inherit; text-decoration: none; }
-    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
-      outline: 2px solid var(--sky);
-      outline-offset: 2px;
-    }
-    .skip-link {
-      position: absolute; left: 16px; top: -64px; z-index: 100;
-      padding: 10px 16px; border-radius: 10px;
-      background: var(--blue); color: #fff; font-weight: 600; font-size: 14px;
-      border: 2px solid var(--sky); transition: top .15s ease;
-    }
-    .skip-link:focus { top: 14px; }
-
-    /* Subtle architectural grid & top hero glow */
-    .bg-grid {
-      position: fixed; inset: 0; pointer-events: none; z-index: -2;
-      background-image:
-        linear-gradient(to right, rgba(51, 65, 85, 0.14) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(51, 65, 85, 0.14) 1px, transparent 1px);
-      background-size: 72px 72px;
-      mask-image: radial-gradient(ellipse 80% 55% at 50% 0%, #000 40%, transparent 100%);
-    }
-    .bg-aura {
-      position: fixed; top: -180px; left: 50%; transform: translateX(-50%);
-      width: 960px; height: 520px; pointer-events: none; z-index: -1;
-      background: radial-gradient(ellipse at center, rgba(0, 82, 255, 0.24) 0%, rgba(6, 182, 212, 0.09) 45%, transparent 75%);
-      filter: blur(40px);
-    }
-
-    /* Sticky Navbar */
-    .nav-wrap {
-      position: sticky; top: 0; z-index: 40;
-      background: rgba(7, 11, 22, 0.80);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(30, 41, 59, 0.85);
-    }
-    .nav {
-      max-width: 1160px; margin: 0 auto; padding: 14px 24px;
-      display: flex; align-items: center; justify-content: space-between; gap: 20px;
-    }
-    .brand {
-      display: flex; align-items: center; gap: 10px; flex-shrink: 0;
-      font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; letter-spacing: -0.02em;
-    }
-    .brand img { width: 32px; height: 32px; display: block; filter: drop-shadow(0 0 10px rgba(0, 82, 255, 0.35)); }
-    .brand-word { display: inline-flex; align-items: baseline; }
-    .brand-word .accent { color: var(--sky); }
-    .nav-links { display: flex; align-items: center; gap: 24px; font-size: 14px; font-weight: 500; color: var(--muted); }
-    .nav-links a { white-space: nowrap; transition: color .15s ease; }
-    .nav-links a:hover { color: var(--text); }
-    .nav-cta { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-    .nav-cta .btn { white-space: nowrap; }
-    .nav-toggle {
-      display: none; align-items: center; justify-content: center;
-      width: 40px; height: 40px; border-radius: 10px;
-      background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border-hi);
-      color: var(--text); cursor: pointer; flex-shrink: 0; transition: border-color .15s ease;
-    }
-    .nav-toggle:hover { border-color: var(--sky); }
-    .mobile-menu {
-      border-top: 1px solid var(--border);
-      background: rgba(7, 11, 22, 0.98);
-      padding: 12px 20px 18px;
-    }
-    .mobile-menu[hidden] { display: none; }
-    .mobile-menu-links {
-      display: flex; flex-direction: column; gap: 4px; max-width: 1160px; margin: 0 auto;
-    }
-    .mobile-menu-links a {
-      display: flex; align-items: center; min-height: 44px; padding: 8px 12px;
-      border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--text-2);
-      transition: background .15s ease, color .15s ease;
-    }
-    .mobile-menu-links a:hover, .mobile-menu-links a:focus-visible {
-      background: var(--surface); color: var(--sky);
-    }
-
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      font-weight: 600; font-size: 14px; border-radius: 10px; padding: 10px 18px;
-      transition: all .16s ease; cursor: pointer; border: 1px solid transparent;
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--blue), #0284C7);
-      color: #fff; box-shadow: 0 6px 24px rgba(0, 82, 255, 0.32);
-    }
-    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(0, 82, 255, 0.44); }
-    .btn-secondary {
-      background: var(--surface); color: var(--text); border-color: var(--border-hi);
-    }
-    .btn-secondary:hover { background: var(--surface-alt); border-color: var(--sky); }
-    .btn-ghost { color: var(--text-2); padding: 9px 14px; border-color: var(--border); background: rgba(15,23,42,0.55); }
-    .btn-ghost:hover { border-color: var(--sky); color: var(--text); }
-    .btn-lg { padding: 13px 24px; font-size: 15px; border-radius: 12px; }
-
-    .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
-
-    /* Hero */
-    .hero { padding: 54px 0 44px; text-align: center; }
-    .pill {
-      display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center;
-      row-gap: 4px; column-gap: 8px; max-width: 100%;
-      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500;
-      color: #93C5FD; background: rgba(19, 30, 56, 0.85);
-      border: 1px solid rgba(37, 99, 235, 0.55);
-      padding: 6px 15px; border-radius: 999px; margin-bottom: 18px;
-    }
-    .pill-group { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-    .pill-sep { color: rgba(147, 197, 253, 0.45); }
-    .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); flex-shrink: 0; }
     .hero h1 {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: clamp(34px, 5.4vw, 60px);
-      font-weight: 700; line-height: 1.07; letter-spacing: -0.03em;
-      max-width: 840px; margin: 0 auto 16px;
+      font-size: clamp(34px, 4.6vw, 54px);
+      line-height: 1.06;
+      margin: 16px 0 18px;
+      letter-spacing: -0.032em;
     }
     .grad-text {
-      background: linear-gradient(95deg, #38BDF8 0%, #22D3EE 46%, #10B981 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
+      background: linear-gradient(95deg, #38BDF8 0%, #22D3EE 48%, #34D399 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
-    .hero p.lead {
-      font-size: clamp(15.5px, 1.8vw, 18px); color: var(--text-2);
-      max-width: 680px; margin: 0 auto 24px; line-height: 1.6;
+    .hero-lead {
+      font-size: clamp(16px, 1.6vw, 18px);
+      color: var(--text-2);
+      max-width: 560px;
+      margin-bottom: 18px;
+      line-height: 1.6;
     }
-    .hero p.lead strong { color: var(--text); font-weight: 600; }
-    .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 28px; }
+    .hero-support {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--emerald-text);
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      align-items: center;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .hero-enterprise-row {
+      font-size: 14px;
+      color: var(--muted);
+    }
 
-    /* Interactive Quickstart Code Switcher */
-    .code-shell {
-      max-width: 760px; margin: 0 auto; text-align: left;
-      background: #0B1222; border: 1px solid var(--border-hi); border-radius: 14px;
-      overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    /* Hero Live Decision Widget */
+    .hero-demo-card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(11, 17, 32, 0.98));
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius-xl);
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
     }
-    .code-head {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 8px; padding: 10px 14px; background: #0F172A; border-bottom: 1px solid var(--border);
+    .hero-demo-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
     }
-    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .tab {
-      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500;
-      padding: 7px 12px; border-radius: 8px; border: 1px solid transparent;
-      background: transparent; color: var(--muted); cursor: pointer;
-      transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
-    }
-    .tab:hover { color: var(--text); background: rgba(30, 41, 59, 0.65); }
-    .tab:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
-    .tab.active, .tab[aria-selected="true"] {
-      background: rgba(37, 99, 235, 0.24);
-      color: #F8FAFC;
+    .hero-demo-title {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
       font-weight: 600;
-      border-color: rgba(56, 189, 248, 0.65);
-      box-shadow: inset 0 -2px 0 var(--sky);
+      color: var(--text);
     }
-    .copy-btn {
-      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500;
-      background: #1E293B; color: var(--text-2); border: 1px solid #334155;
-      padding: 6px 12px; border-radius: 7px; cursor: pointer; white-space: nowrap;
-      transition: border-color .15s ease, color .15s ease, background .15s ease;
+    .ledger-rows {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
     }
-    .copy-btn:hover { border-color: var(--sky); color: #fff; }
-    .copy-btn.copied { border-color: var(--emerald); color: #6EE7B7; background: rgba(16, 185, 129, 0.14); }
-    .code-body {
-      padding: 16px 20px; overflow-x: auto;
-      font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.6; color: #E2E8F0;
+    .ledger-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 14px;
     }
-    .c-dim { color: #64748B; }
-    .c-kw { color: #38BDF8; }
-    .c-str { color: #34D399; }
+    .ledger-row .lbl {
+      color: var(--muted);
+    }
+    .ledger-row .val {
+      font-weight: 600;
+      color: var(--text);
+    }
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #1E293B;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue), var(--sky));
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+    .meter-fill.danger {
+      background: linear-gradient(90deg, var(--amber), var(--rose));
+    }
+    .decision-box {
+      background: rgba(244, 63, 94, 0.1);
+      border: 1px solid rgba(244, 63, 94, 0.42);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .decision-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .decision-code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--rose-text);
+    }
+    .decision-sub {
+      font-size: 13.5px;
+      color: var(--text-2);
+    }
+    .hero-demo-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
 
-    /* Proof Metrics */
-    .metrics {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px; margin: 24px 0 84px;
+    /* Problem & Steps */
+    .problem-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
-    .metric {
-      background: linear-gradient(180deg, rgba(15,23,42,0.92), rgba(11,17,32,0.95));
-      border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;
+    .problem-visual {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-2);
     }
-    .metric-val {
-      font-family: 'Space Grotesk', sans-serif; font-size: 36px; font-weight: 700;
-      letter-spacing: -0.02em; margin-bottom: 4px;
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: rgba(0, 82, 255, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--sky-soft);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 12px;
     }
-    .metric-lbl { font-weight: 600; font-size: 14px; color: var(--text); margin-bottom: 4px; }
-    .metric-sub { font-size: 13px; color: var(--muted); }
 
-    /* Sections */
-    section { padding: 64px 0; }
-    .sec-head { text-align: center; max-width: 720px; margin: 0 auto 44px; }
-    .eyebrow {
-      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
-      letter-spacing: 0.1em; text-transform: uppercase; color: var(--sky); margin-bottom: 10px;
+    /* Architecture Diagram Container */
+    .arch-flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
     }
-    .sec-head h2 {
-      font-family: 'Space Grotesk', sans-serif; font-size: clamp(26px, 3.8vw, 40px);
-      letter-spacing: -0.025em; line-height: 1.15; margin-bottom: 12px;
+    .arch-node {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      position: relative;
     }
-    .sec-head p { color: var(--muted); font-size: 16px; }
+    .arch-node.highlight {
+      border-color: var(--sky);
+      background: rgba(19, 30, 56, 0.9);
+    }
+    .arch-node-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--sky);
+      margin-bottom: 6px;
+    }
+    .arch-node h3 {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+    .arch-node p {
+      font-size: 13.5px;
+      color: var(--text-2);
+    }
 
-    /* Two-Track Feature Cards */
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-      padding: 30px; position: relative; overflow: hidden;
+    /* Interactive Simulator */
+    .sim-shell {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.94), rgba(11, 17, 32, 0.98));
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius-xl);
+      padding: 26px;
+      box-shadow: var(--shadow-md);
     }
-    .card-accent-blue { border-top: 3px solid var(--blue); }
-    .card-accent-emerald { border-top: 3px solid var(--emerald); }
-    .tag {
-      display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
-      padding: 4px 10px; border-radius: 999px; margin-bottom: 14px;
+    .sim-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
     }
-    .tag-blue { background: rgba(0, 82, 255, 0.16); color: #93C5FD; border: 1px solid rgba(59, 130, 246, 0.35); }
-    .tag-emerald { background: rgba(16, 185, 129, 0.15); color: #6EE7B7; border: 1px solid rgba(16, 185, 129, 0.35); }
-    .card h3 { font-family: 'Space Grotesk', sans-serif; font-size: 22px; margin-bottom: 10px; }
-    .card p.desc { color: var(--muted); font-size: 14.5px; margin-bottom: 18px; }
-    .check-list { list-style: none; display: grid; gap: 10px; }
-    .check-list li { font-size: 14px; color: var(--text-2); padding-left: 22px; position: relative; }
-    .check-list li::before { content: "✓"; position: absolute; left: 0; color: var(--emerald); font-weight: 700; }
+    .sim-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .sim-control {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+    .sim-control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .sim-control-head output {
+      font-family: var(--font-mono);
+      color: var(--sky);
+    }
+    .sim-control input[type="range"] {
+      width: 100%;
+      accent-color: var(--sky);
+      min-height: 30px;
+      cursor: pointer;
+    }
+    .sim-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .sim-stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .sim-stat {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+    .sim-stat-lbl {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .sim-stat-val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .sim-live-banner {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-hi);
+      border-left: 3px solid var(--sky);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-2);
+      margin-bottom: 20px;
+    }
+    .sim-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .sim-subhead {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .sim-kill-btn.active-kill {
+      background: rgba(244, 63, 94, 0.28);
+      border-color: var(--rose);
+      color: #FFFFFF;
+    }
 
-    /* Plug-in Ecosystem Strip */
-    .plugins {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px;
+    /* Integrations */
+    .int-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+    }
+    .int-card h3 {
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
     .chip {
-      font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: var(--text-2);
-      background: var(--surface); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-2);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
     }
 
-    /* Visual Architecture Showcase */
-    .visual-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; }
-    .visual-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-      padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    /* Quickstart Panel Details */
+    .qs-panel {
+      padding: 20px;
     }
-    .visual-card img, .visual-card video { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--border); background: #0B1120; }
-    .visual-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .visual-meta h3 { font-size: 15px; font-weight: 700; margin: 0; font-family: inherit; color: var(--text); }
-    .visual-meta a { font-size: 13px; color: var(--sky); font-weight: 500; }
-    .visual-meta a:hover { text-decoration: underline; }
+    .qs-panel[hidden] {
+      display: none;
+    }
+    .qs-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      font-size: 13.5px;
+      color: var(--text-2);
+      margin-bottom: 14px;
+    }
+    .qs-subgrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .qs-note-box {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      font-size: 13.5px;
+      color: var(--text-2);
+    }
+    .qs-note-box h4 {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--sky);
+      margin-bottom: 8px;
+    }
 
-    /* Pricing */
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+    /* Research Evidence Cards */
+    .evidence-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .evidence-val {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+    .evidence-meta {
+      list-style: none;
+      display: grid;
+      gap: 6px;
+      font-size: 13.5px;
+      color: var(--text-2);
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: auto;
+    }
+    .evidence-meta strong {
+      color: var(--text);
+    }
+    .evidence-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13.5px;
+      padding-top: 4px;
+    }
+
+    /* Pricing Cards */
     .price-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-      padding: 28px; display: flex; flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
     .price-card.featured {
       background: linear-gradient(180deg, #101D3D 0%, #0F172A 100%);
-      border-color: rgba(56, 189, 248, 0.55);
-      box-shadow: 0 20px 50px rgba(0, 82, 255, 0.16);
+      border-color: var(--border-accent);
+      box-shadow: 0 20px 50px rgba(0, 82, 255, 0.14);
     }
-    .price-tier { font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 700; margin-bottom: 6px; }
-    .price-val { font-family: 'Space Grotesk', sans-serif; font-size: 36px; font-weight: 700; margin: 8px 0 4px; }
-    .price-val span { font-size: 14px; font-weight: 500; color: var(--muted); }
-    .price-sub { font-size: 13.5px; color: var(--muted); margin-bottom: 20px; min-height: 42px; }
-    .price-card .check-list { margin-bottom: 24px; flex: 1; }
-    .price-card .btn { width: 100%; }
+    .price-val {
+      font-family: var(--font-display);
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .price-val span {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .price-terms {
+      font-size: 13px;
+      color: var(--muted);
+      background: rgba(7, 11, 22, 0.55);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+    .price-card .check-list {
+      flex: 1;
+    }
+    .price-card .btn {
+      width: 100%;
+    }
 
-    /* Demo Booking Section */
-    .demo-box {
+    .settlement-banner {
+      margin-top: 20px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius-md);
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Final Conversion Band */
+    .cta-band {
       background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(16, 29, 61, 0.94));
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 22px; padding: 38px;
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 36px; align-items: center;
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius-xl);
+      padding: 36px;
     }
-    .demo-box h2 { font-family: 'Space Grotesk', sans-serif; font-size: 30px; letter-spacing: -0.02em; margin-bottom: 12px; }
-    .demo-box p { color: var(--text-2); font-size: 15px; margin-bottom: 16px; }
     .contact-chip {
-      display: inline-flex; align-items: center; gap: 10px;
-      font-family: 'JetBrains Mono', monospace; font-size: 13px;
-      background: #0B1120; border: 1px solid var(--border-hi); border-radius: 10px; padding: 10px 14px;
-    }
-    .form-grid { display: grid; gap: 12px; }
-    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
-    .field input, .field select, .field textarea {
-      width: 100%; background: #0B1120; color: var(--text);
-      border: 1px solid var(--border-hi); border-radius: 10px; padding: 11px 13px;
-      font-family: inherit; font-size: 14px;
-    }
-    .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible {
-      border-color: var(--sky); outline: 2px solid var(--sky); outline-offset: 1px;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      max-width: 100%;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: #0B1120;
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 8px 12px;
+      overflow-wrap: anywhere;
     }
 
-    /* Footer */
-    footer {
-      border-top: 1px solid var(--border); margin-top: 48px; padding: 42px 0 56px;
-      background: rgba(7, 11, 22, 0.9);
+    .sim-split > *,
+    .qs-subgrid > *,
+    .sim-controls-grid > *,
+    .arch-flow > *,
+    .sim-stats > *,
+    .code-shell,
+    .scroll-region,
+    .qs-panel,
+    .sim-shell,
+    .cta-band {
+      min-width: 0;
+      max-width: 100%;
     }
-    .foot-top {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
-      gap: 28px; padding-bottom: 28px; border-bottom: 1px solid var(--border); margin-bottom: 22px;
+    @media (max-width: 1024px) {
+      .hero-grid,
+      .sim-split,
+      .qs-subgrid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .arch-flow {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .sim-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
     }
-    .foot-links { display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; color: var(--muted); }
-    .foot-links a:hover { color: var(--sky); }
-    .foot-legal {
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
-      font-size: 12.5px; color: #64748B;
-    }
-    .foot-legal a { color: var(--muted); }
-    .foot-legal a:hover { color: var(--sky); }
-
-    .toast {
-      position: fixed; bottom: 22px; right: 22px; z-index: 60;
-      background: #0F172A; color: #F8FAFC; border: 1px solid var(--emerald);
-      padding: 10px 16px; border-radius: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
-      opacity: 0; transform: translateY(10px); transition: all .2s ease; pointer-events: none;
-    }
-    .toast.show { opacity: 1; transform: translateY(0); }
-
-    @media (max-width: 960px) {
-      .grid-3 { grid-template-columns: 1fr; max-width: 560px; margin: 0 auto; }
-    }
-    @media (max-width: 820px) {
-      .nav { padding: 12px 16px; gap: 12px; }
-      .nav-links { display: none; }
-      .nav-toggle { display: inline-flex; }
-      .nav-cta .btn-primary { padding: 9px 14px; font-size: 13px; }
-      .hero { padding: 40px 0 36px; }
-      .grid-2, .visual-grid { grid-template-columns: 1fr; }
-      .demo-box { padding: 24px; grid-template-columns: 1fr; }
-    }
-    @media (max-width: 480px) {
-      .container { padding: 0 16px; }
-      .brand { font-size: 19px; gap: 8px; }
-      .brand img { width: 28px; height: 28px; }
-      .nav-cta { gap: 8px; }
-      .nav-cta .btn-primary { padding: 8px 12px; font-size: 12.5px; }
-      .pill { font-size: 11px; padding: 6px 12px; border-radius: 14px; column-gap: 10px; row-gap: 3px; }
-      .pill-sep-mid { display: none; }
-      .code-body { padding: 14px; font-size: 12px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+    @media (max-width: 640px) {
+      .hero {
+        padding: 34px 0 44px;
+      }
+      .sim-controls-grid,
+      .arch-flow,
+      .sim-stats {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .sim-shell,
+      .cta-band {
+        padding: 20px;
+      }
+      .hero-actions .btn {
+        width: 100%;
       }
     }
   </style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  <div class="bg-grid" aria-hidden="true"></div>
-  <div class="bg-aura" aria-hidden="true"></div>
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-aura"></div>
+  </div>
 
-  <!-- Navbar -->
-  <div class="nav-wrap" id="site-nav-wrap" data-mobile-breakpoint="820">
+  <!-- Section 1: Navigation -->
+  <div class="nav-wrap" id="site-nav-wrap" data-mobile-breakpoint="860">
     <nav class="nav" aria-label="Primary navigation">
       <a class="brand" href="/">
-        <img src="brand/svg/amortia-mark.svg" alt="Amortia Prism Logo" width="32" height="32" />
+        <img src="brand/svg/amortia-mark.svg" alt="Amortia prism emblem" width="30" height="30" />
         <span class="brand-word">Amort<span class="accent">ia</span></span>
       </a>
-      <div class="nav-links">
-        <a href="#platform">Platform</a>
-        <a href="about.html">About</a>
-        <a href="#architecture">Architecture</a>
-        <a href="#pricing">Pricing</a>
-        <a href="research.html">Research</a>
-        <a href="docs/">Docs</a>
-        <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub</a>
+
+      <div class="nav-primary">
+        <div class="nav-item">
+          <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="dd-product">
+            Product
+            <svg class="nav-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="nav-dropdown" id="dd-product" hidden>
+            <a href="#spend-firewall">
+              <span class="dd-title">Spend Firewall</span>
+              <span class="dd-desc">Per-agent USD/token limits and instant kill-switch</span>
+            </a>
+            <a href="#audit-receipts">
+              <span class="dd-title">Audit &amp; Receipts</span>
+              <span class="dd-desc">Signed SHA-256 WORM receipts verifiable offline</span>
+            </a>
+            <a href="#integrations">
+              <span class="dd-title">Agent Infrastructure</span>
+              <span class="dd-desc">Claude Code, MCP, A2A, Traefik/NGINX /authz &amp; Cloud IAM</span>
+            </a>
+            <a href="#optional-settlement">
+              <span class="dd-title">Optional Settlement</span>
+              <span class="dd-desc">Base L2 USDC batching &amp; W3C DID when you need it</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="nav-item">
+          <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="dd-developers">
+            Developers
+            <svg class="nav-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="nav-dropdown" id="dd-developers" hidden>
+            <a href="#quickstart">
+              <span class="dd-title">Quickstart</span>
+              <span class="dd-desc">Run a local allow/block/verify test in 60 seconds</span>
+            </a>
+            <a href="docs/" data-track-event="documentation_opened" data-track-section="nav">
+              <span class="dd-title">Documentation</span>
+              <span class="dd-desc">Architecture, rollout guides, Helm, and schemas</span>
+            </a>
+            <a href="docs/reference/http-api/">
+              <span class="dd-title">API Reference</span>
+              <span class="dd-desc">HTTP endpoints, /authz, OpenAPI 3.1, and Python SDK</span>
+            </a>
+            <a href="docs/demos/wire-walkthrough.html">
+              <span class="dd-title">Wire Protocol Inspector</span>
+              <span class="dd-desc">Step-by-step HTTP 402, EIP-712, and receipt trace</span>
+            </a>
+            <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener" data-track-event="github_clicked" data-track-section="nav">
+              <span class="dd-title">GitHub (Apache-2.0)</span>
+              <span class="dd-desc">Source code, Foundry contracts, and release notes</span>
+            </a>
+          </div>
+        </div>
+
+        <a class="nav-link" href="research.html">Research</a>
+        <a class="nav-link" href="#pricing" data-track-event="pricing_viewed" data-track-section="nav">Pricing</a>
+
+        <div class="nav-item">
+          <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="dd-company">
+            Company
+            <svg class="nav-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="nav-dropdown" id="dd-company" hidden>
+            <a href="about.html">
+              <span class="dd-title">About</span>
+              <span class="dd-desc">Origin, Zurich BDLT lineage, and maintainer</span>
+            </a>
+            <a href="#security-trust">
+              <span class="dd-title">Security &amp; Trust</span>
+              <span class="dd-desc">Data handling, audit status, and procurement facts</span>
+            </a>
+            <a href="legal.html">
+              <span class="dd-title">Legal &amp; Privacy</span>
+              <span class="dd-desc">Imprint, Swiss FADP/GDPR data flows, and licensing</span>
+            </a>
+          </div>
+        </div>
       </div>
+
       <div class="nav-cta">
-        <a class="btn btn-primary" href="#book-demo">Book a Demo</a>
+        <a class="btn btn-primary btn-sm desktop-only" href="#request-pilot" data-track-event="pilot_requested" data-track-section="header">Request a Pilot</a>
+        <a class="btn btn-primary btn-sm mobile-only" href="#interactive-demo">Try Demo</a>
         <button
           type="button"
           class="nav-toggle"
@@ -498,314 +798,1333 @@
         </button>
       </div>
     </nav>
-    <div class="mobile-menu" id="mobile-menu" hidden>
-      <div class="mobile-menu-links" role="menu">
-        <a href="#platform" role="menuitem">Platform</a>
-        <a href="about.html" role="menuitem">About</a>
-        <a href="#architecture" role="menuitem">Architecture</a>
-        <a href="#pricing" role="menuitem">Pricing</a>
-        <a href="research.html" role="menuitem">Research</a>
-        <a href="docs/" role="menuitem">Docs</a>
-        <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener" role="menuitem">GitHub</a>
-      </div>
-    </div>
-  </div>
 
-  <!-- Hero -->
-  <main id="main-content">
-  <header class="hero">
-    <div class="container">
-      <div class="pill">
-        <span class="pill-group"><span class="dot"></span>OPEN-SOURCE APACHE-2.0 <span class="pill-sep" aria-hidden="true">&middot;</span> v1.0.0 GA</span>
-        <span class="pill-sep pill-sep-mid" aria-hidden="true">&middot;</span>
-        <span class="pill-group">MCP &amp; A2A <span class="pill-sep" aria-hidden="true">&middot;</span> BASE L2 USDC</span>
-      </div>
-      <h1>The Economic &amp; Audit Layer for <span class="grad-text">Autonomous AI Agents</span></h1>
-      <p class="lead">
-        Wrap unmodified <strong>MCP servers</strong> and <strong>A2A agents</strong> in 60 seconds with hard spend firewalls, composable SLA metering, and signed SHA-256 receipts&mdash;plus optional <strong>Base L2 USDC</strong> batch settlement.
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary btn-lg" href="#book-demo">Book a 15-Min Demo &rarr;</a>
-        <a class="btn btn-secondary btn-lg" href="docs/">Explore Architecture Docs</a>
-        <a class="btn btn-ghost btn-lg" href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub (Apache-2.0)</a>
-      </div>
-
-      <!-- Interactive Quickstart -->
-      <div class="code-shell">
-        <div class="code-head">
-          <div class="tabs" role="tablist" aria-label="Quickstart examples">
-            <button class="tab active" id="tab-cli" type="button" role="tab" aria-selected="true" aria-controls="code-display" tabindex="0" data-tab="cli">1. Install &amp; Sidecar</button>
-            <button class="tab" id="tab-middleware" type="button" role="tab" aria-selected="false" aria-controls="code-display" tabindex="-1" data-tab="middleware">2. 1-Line FastMCP</button>
-            <button class="tab" id="tab-bridge" type="button" role="tab" aria-selected="false" aria-controls="code-display" tabindex="-1" data-tab="bridge">3. Claude / Cursor</button>
-          </div>
-          <button class="copy-btn" id="copy-code-btn" type="button" data-copy-code>Copy</button>
-        </div>
-        <pre class="code-body" id="code-display" role="tabpanel" aria-labelledby="tab-cli" tabindex="0"></pre>
-      </div>
-    </div>
-  </header>
-
-  <!-- Empirical Proof Strip -->
-  <div class="container">
-    <div class="metrics">
-      <div class="metric">
-        <div class="metric-val" style="color:var(--sky)">1,130&times;</div>
-        <div class="metric-lbl">Base L2 Gas Amortization</div>
-        <div class="metric-sub">78.8 L2 execution gas/call on Base Sepolia · O(1) Pull-Over-Push claims</div>
-      </div>
-      <div class="metric">
-        <div class="metric-val" style="color:var(--emerald)">24&times;&ndash;31&times;</div>
-        <div class="metric-lbl">Retry-Storm Spend Cutoff</div>
-        <div class="metric-sub">Measured live across 7 open-weights LLMs (76.8%&ndash;81.5% tokens saved)</div>
-      </div>
-      <div class="metric">
-        <div class="metric-val" style="color:#F8FAFC">0.98 ms</div>
-        <div class="metric-lbl">Live TCP Sidecar Overhead</div>
-        <div class="metric-sub">1,275 req/s peak (1,263 SQLite WAL) &middot; C libsecp256k1 + keep-alive (<a href="research/live-http-sidecar.html" style="color:var(--sky);">TN-10</a>)</div>
-      </div>
-      <div class="metric">
-        <div class="metric-val" style="color:#A5B4FC">84.5%</div>
-        <div class="metric-lbl">4-Regime Oracle Welfare (6 Engines)</div>
-        <div class="metric-sub">Simulated G/G/8 &middot; 95.3% surge / 84.5% avg (Virtual AMM) vs. 55.2% FIFO (<a href="research/pricing-metering-matrix.html" style="color:var(--sky);">TN-09</a>)</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Two-Track Platform -->
-  <section id="platform">
-    <div class="container">
-      <div class="sec-head">
-        <div class="eyebrow">Two-Track Architecture</div>
-        <h2>Zero-Crypto Spend Firewall Today. Base USDC When You Scale.</h2>
-        <p>Start with pure fiat spend governance and regulator-ready audit trails inside your VPC, or enable amortized Layer-2 USDC settlement for cross-organization agent commerce.</p>
-      </div>
-
-      <div class="grid-2">
-        <div class="card card-accent-blue">
-          <span class="tag tag-blue">AMORTIA CLOUD &middot; ZERO CRYPTO REQUIRED</span>
-          <h3>Enterprise Spend Firewall &amp; Compliance Vault</h3>
-          <p class="desc">Drop into existing API gateways and agent loops to eliminate runaway LLM retry bills and produce immutable EU AI Act / FINMA audit trails.</p>
-          <ul class="check-list">
-            <li><strong>Hard Per-Agent Budget Caps &amp; Instant Kill-Switch:</strong> Freeze runaway loops in milliseconds before GPU or API invoices explode.</li>
-            <li><strong>Universal Gateway Hook (<code>ForwardAuth</code> / <code>ext_authz</code>):</strong> Plugs directly into Traefik, NGINX, Envoy/Istio, Kong, and LiteLLM.</li>
-            <li><strong>Tamper-Evident WORM Audit Vault:</strong> Hash-chained SHA-256 <code>output_hash</code> receipts binding caller DID, tool payload, and exact metered cost.</li>
-            <li><strong>Native SRE &amp; Billing Plug-Ins:</strong> Prometheus <code>/metrics</code>, Grafana dashboards, Slack/PagerDuty alerts, and Stripe Billing Meter Events.</li>
-          </ul>
-        </div>
-
-        <div class="card card-accent-emerald">
-          <span class="tag tag-emerald">OPEN-SOURCE CORE &middot; APACHE-2.0</span>
-          <h3>Verifiable Identity &amp; Amortized L2 Settlement</h3>
-          <p class="desc">Upgrade static per-call <code>x402</code> into congestion-resilient, sub-cent Base USDC micropayments without changing a single line of upstream MCP/A2A code.</p>
-          <ul class="check-list">
-            <li><strong>W3C Decentralized Identity (<code>did:erc8004</code>):</strong> Serves <code>/.well-known/did.json</code> and verifies on-chain owner &amp; collateral before spending.</li>
-            <li><strong>Composable Pricing &amp; Metering:</strong> 6 engines (<code>fixed</code>, <code>tiered</code>, <code>eip1559</code>, <code>amm</code>, <code>latency_pid</code>, <code>priority_lanes</code>) &times; 6 metering modes (<code>per_call</code>, <code>per_tool</code>, 4&times; <code>token_asymmetric</code>, <code>cost_plus</code>, <code>outcome</code>, <code>legacy_output</code>).</li>
-            <li><strong>1-Line Middleware &amp; Desktop Bridge:</strong> <code>wrap_asgi_app()</code> for FastMCP/FastAPI plus <code>amortia-bridge</code> for Claude Desktop &amp; Cursor.</li>
-            <li><strong>Stateless Multi-Replica, OpenAI <code>/v1/*</code> &amp; WORM Audit Sinks:</strong> Native <code>/v1/chat/completions</code> &amp; <code>/v1/responses</code> (<code>vLLM</code>/Ollama/LiteLLM), OSS <code>/authz</code> + <code>amortia.yaml</code> policies, Redis/Valkey Lua CAS + pooled PostgreSQL, <code>/readyz</code> graceful draining, and Parquet + S3/GCS WORM vaults.</li>
-            <li><strong>Guarded-DP Base L2 Batch Settlement:</strong> <code>EscrowBatchSettlement.sol</code> v2 (ETH &amp; USDC, EOA + gas-bounded ERC-1271 smart wallets, 20/20 Foundry fuzz-tested) validated across 57,600 Base Mainnet blocks.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="plugins" aria-label="Supported integrations">
-        <span class="chip">FastMCP / MCP</span>
-        <span class="chip">Google A2A</span>
-        <span class="chip">Claude Desktop</span>
-        <span class="chip">Cursor / Windsurf</span>
-        <span class="chip">Traefik / Envoy</span>
-        <span class="chip">NGINX / Kong</span>
-        <span class="chip">LiteLLM</span>
-        <span class="chip">Prometheus &amp; Grafana</span>
-        <span class="chip">MLflow 3 / OTel</span>
-        <span class="chip">Stripe Metering</span>
-        <span class="chip">Base L2 USDC</span>
-        <span class="chip">Kubernetes Helm v3</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- Visual Architecture & Demo -->
-  <section id="architecture">
-    <div class="container">
-      <div class="sec-head">
-        <div class="eyebrow">How It Works</div>
-        <h2>Three Non-Invasive Layers Between Caller, Tool &amp; Base L2</h2>
-        <p>Every request stays off-chain with 0-RTT EIP-712 cumulative vouchers and signed receipts; on-chain settlement runs asynchronously only when economically optimal.</p>
-      </div>
-      <div class="visual-grid">
-        <div class="visual-card">
-          <img src="docs/assets/hero_architecture.png" alt="Amortia v1.0.0 3-layer architecture diagram" width="1400" height="700" decoding="async" />
-          <div class="visual-meta">
-            <h3>Three-Layer Economic &amp; Audit Overlay</h3>
-            <a href="docs/architecture/source-map/">Browse architecture &amp; source index &rarr;</a>
-          </div>
-        </div>
-        <div class="visual-card">
-          <video
-            autoplay
-            playsinline
-            muted
-            loop
-            preload="metadata"
-            width="1080"
-            height="620"
-            poster="docs/assets/demo_walkthrough_poster.png"
-            data-autoplay-video
-            aria-label="Amortia v1.0.0 live multi-provider A2A routing and receipt audit walkthrough"
-          >
-            <source src="docs/assets/demo_walkthrough.webm" type="video/webm" />
-            <source src="docs/assets/demo_walkthrough.mp4" type="video/mp4" />
-          </video>
-          <div class="visual-meta">
-            <h3>Live Multi-Provider Routing &amp; Receipt Audit</h3>
-            <a href="docs/demos/wire-walkthrough.html">Open interactive wire walkthrough &rarr;</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Pricing -->
-  <section id="pricing">
-    <div class="container">
-      <div class="sec-head">
-        <div class="eyebrow">Open-Core Pricing</div>
-        <h2>Free Forever Open-Source Core. Predictable Enterprise Governance.</h2>
-        <p>Self-host the complete Apache-2.0 middleware today, or partner with us on managed spend governance, compliance vaults, and Base USDC settlement.</p>
-      </div>
-
-      <div class="grid-3">
-        <div class="price-card">
-          <h3 class="price-tier">Open Source</h3>
-          <div class="price-val">$0 <span>/ forever (Apache-2.0)</span></div>
-          <div class="price-sub">Full SDK, sidecar, IDE bridge, observability stack, and Solidity contracts.</div>
-          <ul class="check-list">
-            <li><code>amortia-proxy</code>, <code>wrap_asgi_app</code> &amp; <code>amortia-bridge</code></li>
-            <li>6 pricing engines &times; 6 metering modes (<code>per_call</code>, <code>per_tool</code>, <code>token_asymmetric</code>, <code>cost_plus</code>, <code>outcome</code>, <code>legacy_output</code>)</li>
-            <li>W3C <code>did:erc8004</code> &amp; offline <code>amortia-audit verify</code></li>
-            <li>Prometheus <code>/metrics</code>, Grafana JSON &amp; Helm v3 chart</li>
-            <li>Base L2 ETH + USDC <code>EscrowBatchSettlement.sol</code> v2</li>
-          </ul>
-          <a class="btn btn-secondary" href="https://github.com/amortia/amortia" target="_blank" rel="noopener">Get Started on GitHub</a>
-        </div>
-
-        <div class="price-card featured">
-          <h3 class="price-tier">Team Cloud</h3>
-          <div class="price-val">CHF 299 <span>/ month</span></div>
-          <div class="price-sub">Managed Spend Firewall &amp; audit vault for production AI teams — zero crypto needed.</div>
-          <ul class="check-list">
-            <li>Multi-tenant Spend Firewall &amp; instant agent kill-switch</li>
-            <li><code>ForwardAuth</code> / <code>ext_authz</code> gateway integration</li>
-            <li>Hosted SHA-256 hash-chained WORM receipt vault</li>
-            <li>Slack &amp; PagerDuty real-time spend alerts</li>
-            <li>Stripe Billing Meter Events &amp; fiat invoicing</li>
-          </ul>
-          <a class="btn btn-primary" href="#book-demo" data-preset-track="Team Cloud Pilot (CHF 299/mo)">Book Design-Partner Demo</a>
-        </div>
-
-        <div class="price-card">
-          <h3 class="price-tier">Enterprise &amp; Facilitator</h3>
-          <div class="price-val">Custom <span>/ VPC or 0.25&ndash;0.50%</span></div>
-          <div class="price-sub">Regulated Swiss/EU deployments (FINMA / EU AI Act) &amp; high-volume USDC settlement.</div>
-          <ul class="check-list">
-            <li>Dedicated VPC / Kubernetes deployment &amp; SSO/RBAC</li>
-            <li>EU AI Act Art. 12 &amp; FINMA compliance export packs</li>
-            <li>Custom SLA schema enforcement &amp; slashing adapters</li>
-            <li>Managed Base USDC batch settlement facilitator</li>
-            <li>Direct founder engineering support &amp; custom SLAs</li>
-          </ul>
-          <a class="btn btn-secondary" href="#book-demo" data-preset-track="Enterprise / Regulated Deployment">Contact Founder</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Book a Demo -->
-  <section id="book-demo">
-    <div class="container">
-      <div class="demo-box">
+    <!-- Accessible Mobile Disclosure Navigation (Standard Nav Links, No role="menu" — F10) -->
+    <div class="mobile-nav" id="mobile-menu" hidden>
+      <nav class="mobile-nav-inner" aria-label="Mobile navigation">
         <div>
-          <div class="eyebrow">Live Walkthrough &amp; Design Partners</div>
-          <h2>Book a 15-Minute Demo</h2>
-          <p>
-            Deploying MCP or A2A agents in production—or building paid AI APIs on Base? Let's walk through a live sidecar deployment, runaway-spend circuit breaker, and cryptographic audit verification tailored to your stack.
-          </p>
-          <p style="font-size:14px;color:var(--muted);">
-            Originating from University of Zurich (BDLT Group) research. Currently onboarding our first 5 Zurich/EU &amp; global design partners.
-          </p>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px;">
-            <a class="btn btn-primary" href="https://cal.com/amortia-julius-landes/amortia-demo" target="_blank" rel="noopener">Open Cal.com Calendar &rarr;</a>
-            <div class="contact-chip">
-              <span style="color:var(--emerald)">&#9679;</span>
-              <span>julius.landes@amortia.cloud</span>
-              <button class="copy-btn" type="button" data-copy-text="julius.landes@amortia.cloud" data-copy-msg="Copied email!">Copy</button>
+          <div class="mobile-nav-group-title">Product</div>
+          <ul class="mobile-nav-list">
+            <li><a href="#interactive-demo">Interactive Spend Demo</a></li>
+            <li><a href="#spend-firewall">Spend Firewall &amp; Kill-Switch</a></li>
+            <li><a href="#audit-receipts">Audit &amp; Signed Receipts</a></li>
+            <li><a href="#integrations">Integrations</a></li>
+            <li><a href="#optional-settlement">Optional L2 Settlement</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="mobile-nav-group-title">Developers &amp; Research</div>
+          <ul class="mobile-nav-list">
+            <li><a href="#quickstart">Developer Quickstart</a></li>
+            <li><a href="docs/">Documentation</a></li>
+            <li><a href="docs/reference/http-api/">API Reference</a></li>
+            <li><a href="research.html">Research (12 Notes)</a></li>
+            <li><a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub (Apache-2.0)</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="mobile-nav-group-title">Commercial &amp; Trust</div>
+          <ul class="mobile-nav-list">
+            <li><a href="#pricing">Pricing</a></li>
+            <li><a href="#security-trust">Security &amp; Trust</a></li>
+            <li><a href="about.html">About</a></li>
+            <li><a href="legal.html">Legal &amp; Privacy</a></li>
+            <li><a href="#request-pilot">Request a Pilot</a></li>
+          </ul>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <main id="main-content">
+    <!-- Section 2: Hero -->
+    <header class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="status-pill">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span>Core v1.0.0 (Apache-2.0) &middot; Cloud Private Beta</span>
+            </div>
+            <h1>
+              Stop runaway AI spending.<br />
+              <span class="grad-text">Verify every tool call.</span>
+            </h1>
+            <p class="hero-lead">
+              Set spending limits for autonomous AI agents, enforce budgets before requests reach your infrastructure, and generate signed SHA-256 receipts you can verify independently.
+            </p>
+            <div class="hero-support">
+              <span>Open source (Apache-2.0)</span>
+              <span aria-hidden="true">&middot;</span>
+              <span>Self-hostable</span>
+              <span aria-hidden="true">&middot;</span>
+              <span>No cryptocurrency required</span>
+            </div>
+            <div class="hero-actions">
+              <a class="btn btn-primary btn-lg" href="#interactive-demo">Try the interactive demo</a>
+              <a class="btn btn-secondary btn-lg" href="#quickstart">Get started</a>
+            </div>
+            <p class="hero-enterprise-row">
+              Deploying across engineering teams or regulated environments?
+              <a class="inline-link" href="#request-pilot" data-track-event="pilot_requested" data-track-section="hero">Request a pilot &rarr;</a>
+            </p>
+          </div>
+
+          <!-- Hero Right: Live Cutoff Preview Card (Surfaces policy cutoff in 5 seconds — F12, F13) -->
+          <aside class="hero-demo-card" aria-label="Simulated spend firewall decision preview">
+            <div class="hero-demo-top">
+              <span class="hero-demo-title">Spend Firewall · Retry Cutoff</span>
+              <span class="tag tag-sky" id="hero-sim-cap">$20.00 daily cap</span>
+            </div>
+            <div class="ledger-rows">
+              <div class="ledger-row">
+                <span class="lbl">Budget limit</span>
+                <span class="val">$20.00</span>
+              </div>
+              <div class="ledger-row">
+                <span class="lbl">Spent (7 allowed calls)</span>
+                <span class="val">$19.40</span>
+              </div>
+              <div class="ledger-row">
+                <span class="lbl">Remaining balance</span>
+                <span class="val" style="color:var(--amber-text);">$0.60</span>
+              </div>
+            </div>
+            <div class="meter-track" role="img" aria-label="Budget utilization 97 percent">
+              <div class="meter-fill danger" style="width:97%;"></div>
+            </div>
+            <div class="decision-box">
+              <div class="decision-head">
+                <span class="decision-code">HTTP 402 · BLOCK_DAILY_BUDGET</span>
+                <span class="tag tag-rose">BLOCKED BEFORE UPSTREAM</span>
+              </div>
+              <p class="decision-sub">
+                Attempt #8 (<code>claude-sonnet-4</code>, est. <strong>$0.90</strong>) exceeds remaining <strong>$0.60</strong> by $0.30. Halted in &lt;1 ms; upstream LLM was never billed.
+              </p>
+            </div>
+            <div class="hero-demo-foot">
+              <span style="color:var(--muted);font-family:var(--font-mono);font-size:12px;">SIMULATED DATA · NO WALLET NEEDED</span>
+              <a class="inline-link" href="#interactive-demo">Adjust limit &amp; inspect receipt &darr;</a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 3: The Problem -->
+    <section class="section section-border" id="problem">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">The Operational Problem</div>
+          <h2>Autonomous agents fail loudly on your invoice before anyone notices</h2>
+          <p>Model Context Protocol (MCP) and LLM APIs make it easy for agents to act on their own. Without infrastructure-level guardrails, three failure modes show up in every production rollout.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="problem-card">
+            <span class="tag tag-rose">01 · RUNAWAY LOOPS</span>
+            <h3>Retry storms drain budgets in minutes</h3>
+            <p>A coding agent or tool workflow hits a failing test or malformed JSON schema and retries 30 times with full context windows. Provider dashboards only report the spike after the tokens are spent.</p>
+            <div class="problem-visual" aria-label="Example of retry loop spend growth">
+              <div>attempt #1..#7 &rarr; $19.40 spent</div>
+              <div style="color:var(--rose-text);">without cap: #8..#40 &rarr; $89.60 burned</div>
+              <div style="color:var(--emerald-text);">with Amortia: #8 blocked &rarr; $0.00 extra</div>
+            </div>
+          </article>
+
+          <article class="problem-card">
+            <span class="tag tag-amber">02 · NO PRE-CALL GATE</span>
+            <h3>Missing per-agent visibility &amp; kill-switches</h3>
+            <p>Shared API keys hide which agent, team, or cost center drove spend. Rate limits count requests—not dollar cost—and stopping a misbehaving agent often requires rotating keys or redeploying pods.</p>
+            <div class="problem-visual" aria-label="Example of hot-reloaded agent policy">
+              <div>agent: <code>claude-code-dev</code></div>
+              <div>max_spend_usd_per_day: <code>20.00</code></div>
+              <div style="color:var(--sky);">kill_switch: <code>true</code> (0 ms reload)</div>
+            </div>
+          </article>
+
+          <article class="problem-card">
+            <span class="tag tag-sky">03 · AUDIT BLIND SPOTS</span>
+            <h3>Hard to prove what ran without storing PII</h3>
+            <p>Finance and compliance reviewers want tamper-evident records of model calls, tools, and costs, while GDPR and Swiss FADP forbid dumping raw prompts or proprietary source code into log buckets.</p>
+            <div class="problem-visual" aria-label="Example of hash-only receipt verification">
+              <div><code>--audit-hash-only</code> &rarr; 0 raw prompts</div>
+              <div><code>SHA-256</code> chain + EIP-191 signature</div>
+              <div style="color:var(--emerald-text);"><code>amortia-audit verify</code> &rarr; PASS offline</div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: How It Works -->
+    <section class="section section-border" id="spend-firewall">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">How It Works</div>
+          <h2>Three steps between your AI agents and upstream tools</h2>
+          <p>Drop <code>amortia-proxy</code> in front of existing LLM providers, MCP servers, or API gateways with zero upstream code changes. Start with pure fiat budgets; enable cryptographic settlement only if you need it.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="step-num">1</div>
+            <h3>Define a budget or policy</h3>
+            <p>Declare hourly/daily USD caps, token ceilings, allowed models, denied tools, and kill-switches in <code>amortia.yaml</code>. Start in <code>mode: shadow</code> to observe live spend safely for 48 hours, then flip to <code>enforce</code> with zero restart.</p>
+          </article>
+
+          <article class="card">
+            <div class="step-num">2</div>
+            <h3>Evaluate and allow or block requests</h3>
+            <p>Before a request hits Anthropic, OpenAI, Gemini, vLLM, or an MCP tool, Amortia checks the agent's remaining budget in memory, Valkey/Redis Lua, or PostgreSQL—and halts over-budget calls with HTTP <code>402</code> or <code>403</code> in under 1 ms median overhead.</p>
+          </article>
+
+          <article class="card" id="audit-receipts">
+            <div class="step-num">3</div>
+            <h3>Record and verify usage offline</h3>
+            <p>Every response emits a provider-signed, SHA-256 hash-chained receipt (JSONL, Apache Parquet, S3 Object Lock WORM, or GCS Bucket Lock). Auditors verify integrity offline with <code>amortia-audit verify</code>—even with <code>--audit-hash-only</code> (zero prompt PII).</p>
+          </article>
+        </div>
+
+        <!-- Architecture View Switcher (Simplified Default + Optional Advanced Technical View) -->
+        <div class="code-shell" style="margin-top:32px;" data-tab-group="architecture">
+          <div class="code-head">
+            <div class="code-tabs" role="tablist" aria-label="Architecture detail level">
+              <button type="button" class="code-tab active" role="tab" id="arch-tab-simple" aria-selected="true" aria-controls="arch-panel-simple" tabindex="0">Simplified Request Flow</button>
+              <button type="button" class="code-tab" role="tab" id="arch-tab-advanced" aria-selected="false" aria-controls="arch-panel-advanced" tabindex="-1">Advanced Technical View &amp; Walkthrough Video</button>
+            </div>
+            <a class="inline-link" style="font-size:13.5px;" href="docs/architecture/overview/">Architecture Overview Docs &rarr;</a>
+          </div>
+
+          <div id="arch-panel-simple" role="tabpanel" aria-labelledby="arch-tab-simple" class="qs-panel">
+            <p style="font-size:14.5px;color:var(--text-2);margin-bottom:8px;">
+              <strong>Text sequence of a guarded tool call:</strong> Caller / AI Agent sends request &rarr; Amortia Spend Firewall checks policy &amp; budget &rarr; Allowed call forwards to Upstream LLM / MCP Tool (blocked call returns HTTP 402/403 immediately) &rarr; Amortia seals a signed SHA-256 receipt to WORM storage &rarr; Optional Base L2 settlement batches vouchers asynchronously only when enabled.
+            </p>
+            <div class="arch-flow" aria-label="Four-stage Amortia architecture flow">
+              <div class="arch-node">
+                <div class="arch-node-kicker">1. Caller</div>
+                <h3>AI Agent / IDE</h3>
+                <p>Claude Code, Cursor, FastMCP client, LangGraph, or A2A agent sending a virtual key <code>amk_...</code>.</p>
+              </div>
+              <div class="arch-node highlight">
+                <div class="arch-node-kicker">2. Policy Gate</div>
+                <h3>amortia-proxy</h3>
+                <p>Checks USD cap, kill-switch, allowed models, &amp; Valkey/PG counters before upstream dispatch.</p>
+              </div>
+              <div class="arch-node">
+                <div class="arch-node-kicker">3. Upstream</div>
+                <h3>LLM / MCP Tool</h3>
+                <p>Anthropic, OpenAI, Gemini, Bedrock, Vertex, vLLM, or unmodified MCP server. Real keys stay server-side.</p>
+              </div>
+              <div class="arch-node">
+                <div class="arch-node-kicker">4. Verification</div>
+                <h3>WORM Audit Vault</h3>
+                <p>Signed SHA-256 hash-chained receipts in JSONL, Parquet, S3/GCS WORM. Offline <code>amortia-audit verify</code>.</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="arch-panel-advanced" role="tabpanel" aria-labelledby="arch-tab-advanced" class="qs-panel" hidden>
+            <div class="grid-2" style="align-items:start;">
+              <div>
+                <h3 style="font-size:17px;margin-bottom:10px;">Three-Layer Architecture Diagram</h3>
+                <img
+                  src="docs/assets/hero_architecture.png"
+                  alt="Amortia 3-layer architecture diagram showing (1) Caller Agents and Gateways entering amortia-proxy, (2) Policy Engine, Dynamic Pricing, and WORM Receipt Signing layer, and (3) Upstream LLMs/MCP Tools plus optional Base L2 batch settlement."
+                  width="1400"
+                  height="700"
+                  loading="lazy"
+                  decoding="async"
+                  style="border-radius:10px;border:1px solid var(--border);margin-bottom:10px;"
+                />
+                <p style="font-size:13.5px;color:var(--muted);">
+                  Full diagram source and module map: <a class="inline-link" href="docs/architecture/source-map/">Source &amp; Spec Index</a>.
+                </p>
+              </div>
+              <div>
+                <h3 style="font-size:17px;margin-bottom:10px;">Recorded Multi-Provider &amp; Receipt Walkthrough (11.7s)</h3>
+                <!-- F08 & F19: Starts paused on poster, native controls enabled, preload="none" -->
+                <video
+                  controls
+                  playsinline
+                  preload="none"
+                  width="1080"
+                  height="620"
+                  poster="docs/assets/demo_walkthrough_poster.png"
+                  aria-label="Recorded walkthrough showing multi-provider routing, budget enforcement, and offline receipt verification. Press play to start."
+                  style="border-radius:10px;border:1px solid var(--border);background:#0B1120;margin-bottom:10px;"
+                >
+                  <source src="docs/assets/demo_walkthrough.webm" type="video/webm" />
+                  <source src="docs/assets/demo_walkthrough.mp4" type="video/mp4" />
+                </video>
+                <p style="font-size:13.5px;color:var(--muted);">
+                  Video summary: Demonstrates an agent calling a wrapped server, budget enforcement halting excess calls, and <code>amortia-audit verify</code> passing on the resulting ledger.
+                  <a class="inline-link" href="docs/demos/wire-walkthrough.html">Open interactive wire inspector &rarr;</a>
+                </p>
+              </div>
             </div>
           </div>
         </div>
 
-        <form class="form-grid" id="demo-form">
-          <div class="field">
-            <label for="demo-track">What are you interested in?</label>
-            <select id="demo-track">
-              <option value="Enterprise Spend Firewall Pilot (Zero Crypto)">Enterprise Spend Firewall Pilot (Zero Crypto)</option>
-              <option value="Team Cloud Pilot (CHF 299/mo)">Team Cloud Pilot (CHF 299/mo)</option>
-              <option value="Paid MCP/A2A & Base USDC Integration">Paid MCP/A2A &amp; Base USDC Integration</option>
-              <option value="Enterprise / Regulated Deployment">Enterprise / Regulated Deployment (FINMA / EU AI Act)</option>
-              <option value="Grant / Investor / Research Inquiry">Grant / Investor / Research Inquiry</option>
-            </select>
+        <!-- Optional Settlement Note (De-emphasized clearly for mainstream platform buyers) -->
+        <div class="settlement-banner" id="optional-settlement">
+          <div>
+            <span class="tag tag-neutral" style="margin-bottom:6px;">OPTIONAL CAPABILITY · OFF BY DEFAULT</span>
+            <h3 style="font-size:18px;margin-bottom:4px;">Need cross-organization agent micropayments later?</h3>
+            <p style="font-size:14.5px;color:var(--text-2);max-width:720px;">
+              When you run paid MCP/A2A tools across separate companies, the same open-source sidecar optionally supports W3C <code>did:erc8004</code> identity, 6 dynamic congestion-pricing engines, and amortized Base L2 ETH/USDC batch settlement (<code>EscrowBatchSettlement.sol</code> v2). Leave it off for pure fiat USD governance.
+            </p>
           </div>
-          <div class="field">
-            <label for="demo-name">Your Name &amp; Organization</label>
-            <input id="demo-name" type="text" placeholder="e.g., Alex Meyer — FinTech AG" required />
-          </div>
-          <div class="field">
-            <label for="demo-notes">Stack / Use Case (Optional)</label>
-            <textarea id="demo-notes" rows="3" placeholder="e.g., FastMCP + LiteLLM gateway, need spend caps and audit logs..."></textarea>
-          </div>
-          <button class="btn btn-primary btn-lg" type="submit" style="width:100%;">Book 15-Min Slot on Cal.com &rarr;</button>
-          <div style="font-size:12px;color:var(--muted);text-align:center;">
-            Opens <strong>cal.com/amortia-julius-landes/amortia-demo</strong> with your details pre-filled &middot; or <a href="mailto:julius.landes@amortia.cloud" style="color:var(--sky);">email directly</a>.
-          </div>
-        </form>
+          <a class="btn btn-ghost btn-sm" href="docs/capabilities/l2-settlement/">Read L2 Settlement Docs &rarr;</a>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <!-- Section 5: Interactive Product Demonstration -->
+    <section class="section section-border" id="interactive-demo">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">Interactive Spend Firewall Simulator</div>
+          <h2>Test budget cutoffs, kill-switches, and signed receipts right now</h2>
+          <p>Adjust the agent budget, fire a simulated retry storm, or flip the kill-switch. Works locally in your browser—no account, API key, wallet, or real transaction required.</p>
+        </div>
+
+        <div class="sim-shell" id="spend-simulator">
+          <div class="sim-top">
+            <div>
+              <h3 style="font-size:20px;margin-bottom:4px;">Agent Policy Sandbox · <code>claude-code-dev</code></h3>
+              <p style="font-size:13.5px;color:var(--muted);">Pre-loaded right at the retry-cutoff moment. All numbers, hashes, and signatures below are simulated locally for evaluation.</p>
+            </div>
+            <span class="tag tag-amber">SIMULATED DATA · ZERO WALLET</span>
+          </div>
+
+          <div class="sim-controls-grid">
+            <div class="sim-control">
+              <div class="sim-control-head">
+                <label for="sim-budget">Daily Agent Budget Cap (USD)</label>
+                <output id="sim-budget-val" for="sim-budget">$20.00</output>
+              </div>
+              <input id="sim-budget" type="range" min="2" max="100" step="1" value="20" />
+            </div>
+            <div class="sim-control">
+              <div class="sim-control-head">
+                <label for="sim-cost">Simulated Cost per Request (USD)</label>
+                <output id="sim-cost-val" for="sim-cost">$0.90</output>
+              </div>
+              <input id="sim-cost" type="range" min="0.10" max="5.00" step="0.10" value="0.90" />
+            </div>
+          </div>
+
+          <div class="sim-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="sim-run-one">Send Agent Request</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="sim-run-storm">Simulate Retry Storm (10&times;)</button>
+            <button type="button" class="btn btn-danger btn-sm sim-kill-btn" id="sim-kill-switch" aria-pressed="false">Trigger Kill-Switch</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="sim-reset">Reset to $0.00</button>
+            <button type="button" class="btn btn-emerald btn-sm" id="sim-download-yaml">Download amortia.yaml</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="sim-share-url">Copy Shareable Preset URL</button>
+          </div>
+
+          <div class="meter-track" aria-hidden="true">
+            <div class="meter-fill" id="sim-meter-fill" style="width:97%;"></div>
+          </div>
+
+          <div class="sim-stats">
+            <div class="sim-stat">
+              <div class="sim-stat-lbl">Budget Cap</div>
+              <div class="sim-stat-val" id="sim-stat-budget">$20.00</div>
+            </div>
+            <div class="sim-stat">
+              <div class="sim-stat-lbl">Spent</div>
+              <div class="sim-stat-val" id="sim-stat-spent">$19.40</div>
+            </div>
+            <div class="sim-stat">
+              <div class="sim-stat-lbl">Remaining</div>
+              <div class="sim-stat-val" id="sim-stat-remaining" style="color:var(--amber-text);">$0.60</div>
+            </div>
+            <div class="sim-stat">
+              <div class="sim-stat-lbl">Blocked Calls</div>
+              <div class="sim-stat-val" id="sim-stat-blocked" style="color:var(--rose-text);">1</div>
+            </div>
+            <div class="sim-stat">
+              <div class="sim-stat-lbl">Runaway Spend Prevented</div>
+              <div class="sim-stat-val" id="sim-stat-saved" style="color:var(--emerald-text);">$0.90</div>
+            </div>
+          </div>
+
+          <div class="sim-live-banner" id="sim-live-status" role="status" aria-live="polite">
+            Loaded cutoff preset: attempt #8 blocked ($0.90 exceeds $0.60 remaining).
+          </div>
+
+          <div class="sim-split">
+            <div>
+              <div class="sim-subhead">Recent Policy Decisions (Click Inspect on any call)</div>
+              <div class="scroll-region" tabindex="0" role="region" aria-label="Simulated request decision log">
+                <table class="data-table" style="min-width:480px;">
+                  <thead>
+                    <tr>
+                      <th scope="col">Call</th>
+                      <th scope="col">Endpoint / Tool</th>
+                      <th scope="col">Est. Cost</th>
+                      <th scope="col">Decision</th>
+                      <th scope="col">Receipt</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sim-log-body">
+                    <tr>
+                      <td>#8</td>
+                      <td><code>claude-sonnet-4 / retry_refactor</code></td>
+                      <td>$0.90</td>
+                      <td><span class="tag tag-rose">402 BLOCK_DAILY_BUDGET</span></td>
+                      <td><button type="button" class="copy-btn">Inspect</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <div class="sim-subhead">Sample Signed Receipt (Simulated · Zero Prompt PII)</div>
+              <div class="code-shell" style="margin-bottom:12px;">
+                <pre class="code-body" id="sim-receipt-json" tabindex="0" role="region" aria-label="Simulated signed SHA-256 receipt JSON" style="max-height:280px;overflow:auto;">{
+  "agent_id": "claude-code-dev",
+  "http_status": 402,
+  "decision": "BLOCK_DAILY_BUDGET",
+  "audit_hash_only": true,
+  "prompt_stored": false,
+  "simulated": true
+}</pre>
+              </div>
+              <div class="code-shell">
+                <pre class="code-body" id="sim-receipt-verify" tabindex="0" role="region" aria-label="Simulated offline audit verification command">$ amortia-audit verify ./claude_code_audit.parquet
+[amortia-audit] PASS (SIMULATED) | hash_chain=INTACT | prompt_pii=NONE</pre>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:var(--muted);">
+            <span>Want to inspect the raw HTTP 402 quotes, EIP-712 cumulative vouchers, and A2A failover trace?</span>
+            <a class="inline-link" href="docs/demos/wire-walkthrough.html">Open full interactive wire walkthrough &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Integrations -->
+    <section class="section section-border" id="integrations">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">Verified Integrations</div>
+          <h2>Fits into your existing AI stack without rewriting tools</h2>
+          <p>Every integration listed below is implemented and tested in Amortia Core <code>v1.0.0</code> or Amortia Cloud (Private Beta).</p>
+        </div>
+
+        <div class="grid-3">
+          <div class="int-card">
+            <h3>AI Agents &amp; Frameworks</h3>
+            <div class="chip-wrap">
+              <span class="chip">Claude Code</span>
+              <span class="chip">Claude Desktop</span>
+              <span class="chip">Cursor / Windsurf</span>
+              <span class="chip">MCP (2025-03-26)</span>
+              <span class="chip">FastMCP</span>
+              <span class="chip">Google A2A</span>
+              <span class="chip">LangGraph</span>
+              <span class="chip">PydanticAI</span>
+              <span class="chip">CrewAI</span>
+            </div>
+          </div>
+
+          <div class="int-card">
+            <h3>Model Providers</h3>
+            <div class="chip-wrap">
+              <span class="chip">Anthropic (/v1/messages)</span>
+              <span class="chip">OpenAI (/v1/*)</span>
+              <span class="chip">Google Gemini</span>
+              <span class="chip">DeepSeek</span>
+              <span class="chip">Kimi / Moonshot</span>
+              <span class="chip">OpenRouter</span>
+              <span class="chip">vLLM</span>
+              <span class="chip">Ollama</span>
+            </div>
+          </div>
+
+          <div class="int-card">
+            <h3>API Gateways &amp; Cloud IAM</h3>
+            <div class="chip-wrap">
+              <span class="chip">Traefik ForwardAuth</span>
+              <span class="chip">NGINX auth_request</span>
+              <span class="chip">Envoy / Istio ext_authz</span>
+              <span class="chip">Kong</span>
+              <span class="chip">LiteLLM</span>
+              <span class="chip">Azure OpenAI</span>
+              <span class="chip">GCP Vertex AI</span>
+              <span class="chip">AWS Bedrock (SigV4)</span>
+            </div>
+          </div>
+
+          <div class="int-card">
+            <h3>Infrastructure &amp; Storage</h3>
+            <div class="chip-wrap">
+              <span class="chip">Docker &amp; Compose</span>
+              <span class="chip">Kubernetes Helm v3</span>
+              <span class="chip">SQLite (WAL)</span>
+              <span class="chip">Valkey / Redis Lua CAS</span>
+              <span class="chip">PostgreSQL 16</span>
+              <span class="chip">Apache Parquet</span>
+              <span class="chip">S3 Object Lock WORM</span>
+              <span class="chip">GCS Bucket Lock WORM</span>
+            </div>
+          </div>
+
+          <div class="int-card">
+            <h3>Observability &amp; Alerts</h3>
+            <div class="chip-wrap">
+              <span class="chip">Prometheus /metrics</span>
+              <span class="chip">Grafana Dashboard JSON</span>
+              <span class="chip">Helm PrometheusRule</span>
+              <span class="chip">OpenTelemetry</span>
+              <span class="chip">MLflow 3</span>
+              <span class="chip">Slack Webhooks</span>
+              <span class="chip">PagerDuty v2</span>
+              <span class="chip">HMAC Webhooks</span>
+            </div>
+          </div>
+
+          <div class="int-card">
+            <h3>Billing &amp; Optional Settlement</h3>
+            <div class="chip-wrap">
+              <span class="chip">DuckDB FinOps Parquet</span>
+              <span class="chip">amortia-audit summary</span>
+              <span class="chip">Stripe Metering (Cloud Beta)</span>
+              <span class="chip">Base L2 ETH / USDC (Opt.)</span>
+              <span class="chip">ERC-1271 Wallets (Opt.)</span>
+              <span class="chip">W3C did:erc8004 (Opt.)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 7: Developer Quickstart (F11, F19, F21, F26) -->
+    <section class="section section-border" id="quickstart">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">Developer Quickstart</div>
+          <h2>Run a complete allow, block, and receipt verification test locally</h2>
+          <p>Choose your integration path. The default local spend-firewall fixture runs completely offline with zero upstream API keys or crypto wallet—proving one allowed call, one blocked <code>402</code> call, and offline receipt verification.</p>
+        </div>
+
+        <div class="code-shell" data-tab-group="quickstart">
+          <div class="code-head">
+            <div class="code-tabs" role="tablist" aria-label="Quickstart integration choices">
+              <button type="button" class="code-tab active" role="tab" id="qs-tab-local" aria-selected="true" aria-controls="qs-panel-local" tabindex="0" data-tab="local">Local Spend Firewall</button>
+              <button type="button" class="code-tab" role="tab" id="qs-tab-claude" aria-selected="false" aria-controls="qs-panel-claude" tabindex="-1" data-tab="claude-code">Claude Code</button>
+              <button type="button" class="code-tab" role="tab" id="qs-tab-mcp" aria-selected="false" aria-controls="qs-panel-mcp" tabindex="-1" data-tab="mcp">MCP Server</button>
+              <button type="button" class="code-tab" role="tab" id="qs-tab-python" aria-selected="false" aria-controls="qs-panel-python" tabindex="-1" data-tab="python">Python Middleware</button>
+              <button type="button" class="code-tab" role="tab" id="qs-tab-gateway" aria-selected="false" aria-controls="qs-panel-gateway" tabindex="-1" data-tab="gateway">API Gateway (/authz)</button>
+              <button type="button" class="code-tab" role="tab" id="qs-tab-docker" aria-selected="false" aria-controls="qs-panel-docker" tabindex="-1" data-tab="docker">Docker Sidecar</button>
+            </div>
+          </div>
+
+          <!-- Panel 1: Local Spend Firewall (DEFAULT, Server-Rendered in HTML for Instant LCP — F11, F19, F21) -->
+          <div id="qs-panel-local" class="qs-panel" role="tabpanel" aria-labelledby="qs-tab-local">
+            <div class="qs-meta-row">
+              <span><strong>Prerequisites:</strong> Python 3.12+, <code>curl</code> (zero API keys, zero crypto wallet)</span>
+              <span><strong>Proves:</strong> Policy active &rarr; 1 allowed call &rarr; 1 blocked <code>402</code> call &rarr; verified receipt</span>
+            </div>
+            <div class="code-shell">
+              <div class="code-head">
+                <span style="font-family:var(--font-mono);font-size:12.5px;color:var(--muted);">local_firewall_test.sh — complete end-to-end fixture</span>
+                <button type="button" class="copy-btn" data-copy-target="code-local" data-copy-tab="local">Copy</button>
+              </div>
+              <pre class="code-body" id="code-local" tabindex="0"><span class="c-dim"># 1. Install Amortia Core v1.0.0 (Apache-2.0)</span>
+<span class="c-kw">pip install</span> amortia
+
+<span class="c-dim"># 2. Create a strict $0.05/day policy (hash-only audit, zero raw prompt storage)</span>
+cat &lt;&lt;'EOF' &gt; amortia.yaml
+apiVersion: amortia/v1
+mode: enforce
+default_action: deny
+require_api_key: true
+audit_hash_only: true
+api_keys:
+  amk_local_demo:
+    agent_id: demo-agent
+agents:
+  demo-agent:
+    max_spend_usd_per_day: 0.05
+    allowed_models: ["gpt-4o-mini"]
+EOF
+
+<span class="c-dim"># 3. Start a tiny local mock LLM upstream (:8000) + amortia-proxy (:8080)</span>
+python3 -c '
+import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+class H(BaseHTTPRequestHandler):
+    def do_POST(self):
+        self.send_response(200); self.send_header("Content-Type","application/json"); self.end_headers()
+        self.wfile.write(json.dumps({"id":"mock-1","model":"gpt-4o-mini","choices":[{"message":{"role":"assistant","content":"ok"}}],"usage":{"prompt_tokens":1000,"completion_tokens":500}}).encode())
+    def log_message(self, *a): pass
+HTTPServer(("127.0.0.1", 8000), H).serve_forever()
+' &amp;
+MOCK_PID=$!
+
+amortia-proxy --target http://127.0.0.1:8000 --metering cost_plus \
+  --policy-file ./amortia.yaml --audit-sink ./demo_audit.jsonl \
+  --audit-hash-only --port 8080 &amp;
+PROXY_PID=$!
+sleep 2
+
+<span class="c-dim"># 4. Confirm policy_enabled is true</span>
+curl -s http://127.0.0.1:8080/healthz
+
+<span class="c-dim"># 5. Allowed call (HTTP 200) -&gt; followed by blocked call over cap (HTTP 402)</span>
+curl -i -s -X POST http://127.0.0.1:8080/v1/chat/completions \
+  -H "Authorization: Bearer amk_local_demo" -H "Content-Type: application/json" \
+  -H "X-Estimated-Cost-Usd: 0.04" \
+  -d '{"model":"gpt-4o-mini","messages":[{"role":"user","content":"ping"}]}'
+
+curl -i -s -X POST http://127.0.0.1:8080/v1/chat/completions \
+  -H "Authorization: Bearer amk_local_demo" -H "Content-Type: application/json" \
+  -H "X-Estimated-Cost-Usd: 0.04" \
+  -d '{"model":"gpt-4o-mini","messages":[{"role":"user","content":"retry storm"}]}'
+
+<span class="c-dim"># 6. Verify signed SHA-256 receipt ledger offline &amp; clean up</span>
+amortia-audit <span class="c-str">verify</span> ./demo_audit.jsonl
+kill $PROXY_PID $MOCK_PID</pre>
+            </div>
+            <div class="qs-subgrid">
+              <div class="qs-note-box">
+                <h4>Expected Output</h4>
+                <pre class="code-body" style="padding:10px 12px;font-size:13px;"># /healthz:  "policy_enabled": true
+# Call #1:   HTTP/1.1 200 OK
+# Call #2:   HTTP/1.1 402 Payment Required
+#            {"error":"BLOCK_DAILY_BUDGET"}
+# Verify:    [amortia-audit] PASS | records=1 | hash_chain=INTACT</pre>
+              </div>
+              <div class="qs-note-box">
+                <h4>Troubleshooting &amp; Next Steps</h4>
+                <p style="margin-bottom:8px;">If port <code>8080</code> or <code>8000</code> is busy, pass <code>--port 8090</code>. If <code>policy_enabled</code> is <code>false</code>, check the path passed to <code>--policy-file</code>.</p>
+                <p><a class="inline-link" href="docs/getting-started/quickstart/">Open full Quickstart guide &rarr;</a> &middot; <a class="inline-link" href="docs/reference/amortia-yaml/">amortia.yaml schema &rarr;</a></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 2: Claude Code -->
+          <div id="qs-panel-claude" class="qs-panel" role="tabpanel" aria-labelledby="qs-tab-claude" hidden>
+            <div class="qs-meta-row">
+              <span><strong>Prerequisites:</strong> Python 3.12+, Claude Code CLI, your <code>ANTHROPIC_API_KEY</code></span>
+              <span><strong>Proves:</strong> Hard $5/hr &amp; $20/day cap, Opus blocked, zero-PII Parquet audit trail</span>
+            </div>
+            <div class="code-shell">
+              <div class="code-head">
+                <span style="font-family:var(--font-mono);font-size:12.5px;color:var(--muted);">Claude Code $20/day spend cap (1 env var)</span>
+                <button type="button" class="copy-btn" data-copy-target="code-claude" data-copy-tab="claude-code">Copy</button>
+              </div>
+              <pre class="code-body" id="code-claude" tabindex="0"><span class="c-kw">pip install</span> "amortia[parquet]"
+
+<span class="c-dim"># Keep your real Anthropic key only inside amortia-proxy</span>
+export ANTHROPIC_API_KEY="sk-ant-api03-..."
+export AMORTIA_ADMIN_TOKEN="adm_local_secret"
+
+amortia-proxy \
+  --target https://api.anthropic.com \
+  --metering cost_plus \
+  --policy-file ./amortia.yaml \
+  --audit-sink ./claude_code_audit.parquet \
+  --audit-hash-only \
+  --port 8080
+
+<span class="c-dim"># In your coding terminal, point Claude Code at the local firewall</span>
+export ANTHROPIC_BASE_URL=http://127.0.0.1:8080
+export ANTHROPIC_API_KEY=amk_dev_laptop_01
+claude
+
+<span class="c-dim"># Verify signed receipts offline (zero source code stored)</span>
+amortia-audit <span class="c-str">verify</span> ./claude_code_audit.parquet</pre>
+            </div>
+            <div class="qs-subgrid">
+              <div class="qs-note-box">
+                <h4>Expected Output</h4>
+                <pre class="code-body" style="padding:10px 12px;font-size:13px;"># Over $20/day: HTTP 402 BLOCK_DAILY_BUDGET
+# Opus request: HTTP 403 BLOCK_MODEL_DENIED
+# Verify:       [amortia-audit] PASS | records=42 | receipts=42</pre>
+              </div>
+              <div class="qs-note-box">
+                <h4>Troubleshooting &amp; Next Steps</h4>
+                <p style="margin-bottom:8px;">Flip <code>kill_switch: true</code> in <code>amortia.yaml</code> to halt Claude Code immediately without restarting the proxy.</p>
+                <p><a class="inline-link" href="docs/guides/claude-code-spend-cap/">Read full Claude Code $20/Day Recipe &rarr;</a></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 3: MCP Server -->
+          <div id="qs-panel-mcp" class="qs-panel" role="tabpanel" aria-labelledby="qs-tab-mcp" hidden>
+            <div class="qs-meta-row">
+              <span><strong>Prerequisites:</strong> <code>uvx</code> (or <code>pip install amortia</code>), Claude Desktop or Cursor</span>
+              <span><strong>Proves:</strong> Session spend cap and local JSONL audit verification for remote MCP servers</span>
+            </div>
+            <div class="code-shell">
+              <div class="code-head">
+                <span style="font-family:var(--font-mono);font-size:12.5px;color:var(--muted);">claude_desktop_config.json / .cursor/mcp.json</span>
+                <button type="button" class="copy-btn" data-copy-target="code-mcp" data-copy-tab="mcp">Copy</button>
+              </div>
+              <pre class="code-body" id="code-mcp" tabindex="0">{
+  "mcpServers": {
+    "guarded-mcp-tool": {
+      "command": "uvx",
+      "args": [
+        "--from", "amortia", "amortia-bridge",
+        "--url", "http://127.0.0.1:8080",
+        "--budget-wei", "10000000000000000",
+        "--audit-log", "~/.amortia/stdio_audit.jsonl"
+      ]
+    }
+  }
+}</pre>
+            </div>
+            <div class="qs-subgrid">
+              <div class="qs-note-box">
+                <h4>Verify Receipts &amp; Print Config</h4>
+                <pre class="code-body" style="padding:10px 12px;font-size:13px;">amortia-bridge --url http://127.0.0.1:8080 --print-claude-config
+amortia-audit verify ~/.amortia/stdio_audit.jsonl</pre>
+              </div>
+              <div class="qs-note-box">
+                <h4>Troubleshooting &amp; Next Steps</h4>
+                <p style="margin-bottom:8px;">If a tool call exceeds <code>--budget-wei</code>, <code>amortia-bridge</code> halts locally before signing a new voucher.</p>
+                <p><a class="inline-link" href="docs/sdk/ide-bridge/">Read IDE &amp; Desktop MCP Bridge Docs &rarr;</a></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 4: Python Middleware -->
+          <div id="qs-panel-python" class="qs-panel" role="tabpanel" aria-labelledby="qs-tab-python" hidden>
+            <div class="qs-meta-row">
+              <span><strong>Prerequisites:</strong> Python 3.12+, existing FastMCP / FastAPI / Starlette ASGI app</span>
+              <span><strong>Proves:</strong> In-process metering, Prometheus <code>/metrics</code>, and receipt signing without a container</span>
+            </div>
+            <div class="code-shell">
+              <div class="code-head">
+                <span style="font-family:var(--font-mono);font-size:12.5px;color:var(--muted);">server.py — 1-line ASGI / FastMCP middleware</span>
+                <button type="button" class="copy-btn" data-copy-target="code-python" data-copy-tab="python">Copy</button>
+              </div>
+              <pre class="code-body" id="code-python" tabindex="0"><span class="c-kw">from</span> amortia <span class="c-kw">import</span> wrap_asgi_app
+
+<span class="c-dim"># Wrap any unmodified FastMCP / FastAPI / Starlette ASGI app in-process</span>
+app = wrap_asgi_app(
+    mcp_app,
+    pricing_mode=<span class="c-str">"latency_pid"</span>,        <span class="c-dim"># fixed | tiered | eip1559 | amm | latency_pid | priority_lanes</span>
+    target_latency_ms=250.0,
+    metering_mode=<span class="c-str">"token_asymmetric"</span>,  <span class="c-dim"># per_call | per_tool | token_asymmetric | cost_plus | outcome</span>
+    tool_multipliers={<span class="c-str">"deep_audit"</span>: 3.0},
+    storage_url=<span class="c-str">"sqlite:///./amortia_vouchers.db"</span>,
+)
+
+<span class="c-dim"># Run with: uvicorn server:app --host 127.0.0.1 --port 8080</span></pre>
+            </div>
+            <div class="qs-subgrid">
+              <div class="qs-note-box">
+                <h4>Verify Endpoints</h4>
+                <pre class="code-body" style="padding:10px 12px;font-size:13px;">curl -s http://127.0.0.1:8080/healthz
+curl -s http://127.0.0.1:8080/metrics | head -n 5</pre>
+              </div>
+              <div class="qs-note-box">
+                <h4>Troubleshooting &amp; Next Steps</h4>
+                <p style="margin-bottom:8px;">Use <code>wrap_fastmcp(server, ...)</code> when passing a FastMCP object directly instead of an ASGI callable.</p>
+                <p><a class="inline-link" href="docs/sdk/python-sdk/">Read Python SDK &amp; Middleware Docs &rarr;</a></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 5: API Gateway (/authz) -->
+          <div id="qs-panel-gateway" class="qs-panel" role="tabpanel" aria-labelledby="qs-tab-gateway" hidden>
+            <div class="qs-meta-row">
+              <span><strong>Prerequisites:</strong> Traefik, NGINX, Envoy, or Kong + running <code>amortia-proxy</code> (OSS Core v1.0.0)</span>
+              <span><strong>Proves:</strong> Pre-call gateway authorization via <code>/authz</code> &amp; post-call accounting via <code>/authz/report</code></span>
+            </div>
+            <div class="code-shell">
+              <div class="code-head">
+                <span style="font-family:var(--font-mono);font-size:12.5px;color:var(--muted);">Traefik ForwardAuth Middleware + /authz/report</span>
+                <button type="button" class="copy-btn" data-copy-target="code-gateway" data-copy-tab="gateway">Copy</button>
+              </div>
+              <pre class="code-body" id="code-gateway" tabindex="0">apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: amortia-firewall
+spec:
+  forwardAuth:
+    address: http://amortia-proxy.amortia.svc:8080/authz
+    authResponseHeaders:
+      - X-Amortia-Decision
+      - X-Amortia-Agent-Id
+      - X-Amortia-Remaining-Hour-Usd
+      - X-Amortia-Would-Block
+
+<span class="c-dim"># Report actual post-call spend back to the shared counter:</span>
+curl -X POST http://127.0.0.1:8080/authz/report \
+  -H "Content-Type: application/json" \
+  -d '{"agent_id":"claude-code-dev","actual_usd":0.042,"actual_tokens":1850}'</pre>
+            </div>
+            <div class="qs-subgrid">
+              <div class="qs-note-box">
+                <h4>Expected Decision Headers</h4>
+                <pre class="code-body" style="padding:10px 12px;font-size:13px;"># Allowed: HTTP 200 | X-Amortia-Decision: ALLOW
+# Blocked: HTTP 402 | X-Amortia-Decision: BLOCK_DAILY_BUDGET</pre>
+              </div>
+              <div class="qs-note-box">
+                <h4>Troubleshooting &amp; Next Steps</h4>
+                <p style="margin-bottom:8px;">Available directly in Open-Source Core <code>v1.0.0</code>. Pair with <code>--storage-url valkey://...</code> for multi-replica HPA consistency.</p>
+                <p><a class="inline-link" href="docs/guides/enterprise-rollout/">Read Enterprise Rollout &amp; /authz Guide &rarr;</a></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 6: Docker Sidecar -->
+          <div id="qs-panel-docker" class="qs-panel" role="tabpanel" aria-labelledby="qs-tab-docker" hidden>
+            <div class="qs-meta-row">
+              <span><strong>Prerequisites:</strong> Docker Engine / Docker Compose, <code>pip install amortia</code></span>
+              <span><strong>Proves:</strong> Scaffolded compose stack with Valkey distributed counters &amp; starter <code>amortia.yaml</code></span>
+            </div>
+            <div class="code-shell">
+              <div class="code-head">
+                <span style="font-family:var(--font-mono);font-size:12.5px;color:var(--muted);">Scaffold &amp; launch Docker sidecar</span>
+                <button type="button" class="copy-btn" data-copy-target="code-docker" data-copy-tab="docker">Copy</button>
+              </div>
+              <pre class="code-body" id="code-docker" tabindex="0"><span class="c-dim"># Scaffold docker-compose, .env, starter amortia.yaml, and verify_sidecar.sh</span>
+amortia-proxy <span class="c-str">init</span> \
+  --target http://host.docker.internal:8000 \
+  --network anvil \
+  --storage valkey \
+  --pricing amm \
+  --policy \
+  --out-dir ./my-sidecar
+
+cd my-sidecar
+docker compose -f docker-compose.amortia.yml up -d
+./verify_sidecar.sh</pre>
+            </div>
+            <div class="qs-subgrid">
+              <div class="qs-note-box">
+                <h4>Production Images &amp; Helm</h4>
+                <pre class="code-body" style="padding:10px 12px;font-size:13px;">ghcr.io/amortia/amortia/amortia-proxy:latest
+oci://ghcr.io/amortia/amortia/charts/amortia-proxy</pre>
+              </div>
+              <div class="qs-note-box">
+                <h4>Troubleshooting &amp; Next Steps</h4>
+                <p style="margin-bottom:8px;">Stop and clean up with <code>docker compose -f docker-compose.amortia.yml down -v</code>.</p>
+                <p><a class="inline-link" href="docs/deployment/docker/">Docker Deployment Docs &rarr;</a> &middot; <a class="inline-link" href="docs/deployment/kubernetes/">Kubernetes Helm Docs &rarr;</a></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 8: Research and Evidence (F16, F17) -->
+    <section class="section section-border" id="research-evidence">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">Research &amp; Empirical Evidence · 12 Published Technical Notes</div>
+          <h2>Every headline number linked to its methodology and limitations</h2>
+          <p>Amortia's controls are evaluated across <strong>12 published technical notes (TN-01 – TN-12)</strong> spanning live LLM retry tests, live GPU benchmarks, multi-replica chaos tests, testnet contracts, and discrete-event simulations. Lab results below are not production customer case studies.</p>
+        </div>
+
+        <div class="grid-3">
+          <!-- Lead with 7-Model Retry Containment (TN-03) per audit recommendation F17 -->
+          <article class="evidence-card">
+            <span class="tag tag-emerald">LIVE LOCAL LLM · TN-03</span>
+            <div class="evidence-val" style="color:var(--emerald-text);">23.9&times;&ndash;31.2&times;</div>
+            <h3>Retry-Storm Spend Cutoff</h3>
+            <p><strong>Why it matters:</strong> Halts stuck agent retry loops before they burn 76.8%–81.5% unnecessary tokens.</p>
+            <ul class="evidence-meta">
+              <li><strong>Environment:</strong> 7 live open-weights LLMs (1.5B–14.8B) on Apple Silicon (<code>vllm-metal</code>).</li>
+              <li><strong>Baseline:</strong> Uncapped agent retry loop without spend ceiling.</li>
+              <li><strong>Limitation:</strong> Synthetic fault-injection loops on local models; real savings vary by prompt size and pricing.</li>
+            </ul>
+            <div class="evidence-links">
+              <a class="inline-link" href="research/llm-retry-containment.html">Read TN-03 HTML &rarr;</a>
+              <a class="inline-link" href="research/papers/amortia-llm-retry-containment.pdf">PDF</a>
+            </div>
+          </article>
+
+          <article class="evidence-card">
+            <span class="tag tag-sky">LIVE TCP BENCHMARK · TN-10</span>
+            <div class="evidence-val" style="color:var(--sky);">0.98 ms</div>
+            <h3>Added Proxy Sidecar Latency</h3>
+            <p><strong>Why it matters:</strong> Pre-call budget enforcement and receipt signing add under 1 ms median overhead at 1,275 req/s peak.</p>
+            <ul class="evidence-meta">
+              <li><strong>Environment:</strong> 3-process live OS TCP sockets (1–100 wallets, SQLite WAL, native C <code>libsecp256k1</code>).</li>
+              <li><strong>Baseline:</strong> Direct HTTP call bypassing <code>amortia-proxy</code>.</li>
+              <li><strong>Limitation:</strong> Single-host loopback benchmark; TLS and cross-AZ hops add network RTT.</li>
+            </ul>
+            <div class="evidence-links">
+              <a class="inline-link" href="research/live-http-sidecar.html">Read TN-10 HTML &rarr;</a>
+              <a class="inline-link" href="research/papers/amortia-live-http-sidecar.pdf">PDF</a>
+            </div>
+          </article>
+
+          <article class="evidence-card">
+            <span class="tag tag-emerald">LIVE MULTI-REPLICA CHAOS · TN-12</span>
+            <div class="evidence-val" style="color:var(--text);">0 double-spends</div>
+            <h3>3-Replica Valkey, PG &amp; SIGKILL Chaos</h3>
+            <p><strong>Why it matters:</strong> Shared budgets hold exact across Kubernetes replicas with 0 leaked slots after <code>kill -9</code>.</p>
+            <ul class="evidence-meta">
+              <li><strong>Environment:</strong> 3 live proxy pods on Valkey 8, PostgreSQL 16 &amp; S3 Object Lock WORM (600/600 Parquet verified).</li>
+              <li><strong>Baseline:</strong> Single-pod in-memory counters susceptible to split-brain drift.</li>
+              <li><strong>Limitation:</strong> Local container chaos harness; multi-region WAN partitions not tested.</li>
+            </ul>
+            <div class="evidence-links">
+              <a class="inline-link" href="research/multireplica-chaos.html">Read TN-12 HTML &rarr;</a>
+              <a class="inline-link" href="research/papers/amortia-multireplica-chaos.pdf">PDF</a>
+            </div>
+          </article>
+
+          <article class="evidence-card">
+            <span class="tag tag-sky">LIVE DATACENTER GPU · TN-11</span>
+            <div class="evidence-val" style="color:var(--sky-soft);">0.014%&ndash;0.034%</div>
+            <h3>Share of Live vLLM GPU Latency</h3>
+            <p><strong>Why it matters:</strong> Proxy overhead is 1.61–1.89 ms against live CUDA inference while priority lanes lift urgent SLA +60.6 pp.</p>
+            <ul class="evidence-meta">
+              <li><strong>Environment:</strong> Live NVIDIA L4 GPU (<code>Qwen2.5-14B-AWQ</code>, C=32, 7 runs + 12 SSE streams). Reproducible Colab notebook in repo.</li>
+              <li><strong>Baseline:</strong> Unprioritized FIFO queue without AMM capacity sizing.</li>
+              <li><strong>Limitation:</strong> Single L4 GPU with one quantized 14B model.</li>
+            </ul>
+            <div class="evidence-links">
+              <a class="inline-link" href="research/live-vllm-gpu.html">Read TN-11 HTML &rarr;</a>
+              <a class="inline-link" href="research/papers/amortia-live-vllm-gpu.pdf">PDF</a>
+            </div>
+          </article>
+
+          <article class="evidence-card">
+            <span class="tag tag-neutral">TESTNET &amp; FOUNDRY EVM · TN-01</span>
+            <div class="evidence-val" style="color:var(--purple-text);">1,130.4&times;</div>
+            <h3>Optional Base L2 Gas Compression</h3>
+            <p><strong>Why it matters:</strong> For optional cross-org USDC settlement, batching vouchers cuts L2 execution gas to 78.85 gas/call.</p>
+            <ul class="evidence-meta">
+              <li><strong>Environment:</strong> Base Sepolia testnet (<code>chainId 84532</code>) + Foundry Solc 0.8.26 at 7,500 calls/batch.</li>
+              <li><strong>Baseline:</strong> Per-call on-chain ERC-20 / ETH settlement.</li>
+              <li><strong>Limitation:</strong> Testnet L2 execution gas at 7,500-call fill; real USD cost depends on L1 blob fees and batch size.</li>
+            </ul>
+            <div class="evidence-links">
+              <a class="inline-link" href="research/l2-gas-amortization.html">Read TN-01 HTML &rarr;</a>
+              <a class="inline-link" href="research/papers/amortia-l2-gas-amortization.pdf">PDF</a>
+            </div>
+          </article>
+
+          <article class="evidence-card">
+            <span class="tag tag-amber">SIMULATION + LIVE METERING · TN-09</span>
+            <div class="evidence-val" style="color:var(--amber-text);">84.5%</div>
+            <h3>Simulated 4-Regime Oracle Welfare</h3>
+            <p><strong>Why it matters:</strong> Virtual AMM preserves 95.3% surge welfare vs. 55.2% FIFO across 6 pricing engines &times; 6 metering modes.</p>
+            <ul class="evidence-meta">
+              <li><strong>Environment:</strong> 10-seed discrete-event G/G/8 simulation (4 regimes) + 10k live <code>MeteringSchedule</code> calls.</li>
+              <li><strong>Baseline:</strong> Static FIFO queue (55.2% surge welfare).</li>
+              <li><strong>Limitation:</strong> Synthetic arrival/valuation distributions; real welfare depends on actual workload mix.</li>
+            </ul>
+            <div class="evidence-links">
+              <a class="inline-link" href="research/pricing-metering-matrix.html">Read TN-09 HTML &rarr;</a>
+              <a class="inline-link" href="research/papers/amortia-pricing-metering-matrix.pdf">PDF</a>
+            </div>
+          </article>
+        </div>
+
+        <div style="margin-top:24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+          <p style="font-size:14px;color:var(--muted);">
+            Want to reproduce live benchmarks? Run our public <a class="inline-link" href="https://colab.research.google.com/github/amortia/amortia/blob/main/notebooks/amortia_live_vllm_benchmark.ipynb" target="_blank" rel="noopener">NVIDIA L4 CUDA vLLM Colab notebook</a> or browse all 12 studies.
+          </p>
+          <a class="btn btn-secondary btn-sm" href="research.html">Browse all 12 Technical Notes &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 9: Pricing & Verified Feature Matrix (F01, F02, F14) -->
+    <section class="section section-border" id="pricing">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">Transparent Open-Core Pricing</div>
+          <h2>Free Apache-2.0 core today. Scoped pilots for managed Cloud.</h2>
+          <p>Every capability below is verified directly against <code>amortia v1.0.0</code> and the <code>amortia-cloud</code> private beta repository. Deployment software pricing is strictly separated from optional L2 settlement fees.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="price-card">
+            <span class="tag tag-emerald">GENERALLY AVAILABLE · CORE v1.0.0</span>
+            <h3>Open-Source Core</h3>
+            <div class="price-val">$0 <span>/ forever (Apache-2.0)</span></div>
+            <p style="font-size:14.5px;color:var(--text-2);">Self-host the complete spend firewall, multi-provider proxy, <code>/authz</code> gateway hook, local/S3/GCS WORM receipts, and optional L2 contracts.</p>
+            <div class="price-terms">Self-hosted on your own infrastructure. Zero usage limits, zero telemetry, no crypto wallet required.</div>
+            <ul class="check-list">
+              <li><code>amortia-proxy</code>, <code>wrap_asgi_app</code>, <code>amortia-bridge</code> &amp; <code>amortia-audit</code></li>
+              <li>Per-agent/global USD caps &amp; hot-reloaded kill-switch (<code>amortia.yaml</code>)</li>
+              <li>Gateway <code>/authz</code> hook for Traefik, NGINX, Envoy, Kong &amp; LiteLLM</li>
+              <li>Valkey/Redis &amp; PostgreSQL distributed multi-replica budgets</li>
+              <li>JSONL, Parquet, S3 Object Lock &amp; GCS WORM receipts + Slack/PagerDuty webhooks</li>
+            </ul>
+            <a class="btn btn-secondary" href="docs/getting-started/quickstart/">Start locally (Quickstart)</a>
+          </article>
+
+          <article class="price-card featured">
+            <span class="tag tag-amber">PRIVATE BETA · DESIGN-PARTNER PILOT</span>
+            <h3>Team Cloud</h3>
+            <div class="price-val">CHF 299 <span>/ month (indicative pilot)</span></div>
+            <p style="font-size:14.5px;color:var(--text-2);">Managed multi-tenant spend firewall, centralized web UI kill-switch, hosted WORM vault, and 1-click compliance exports—zero crypto required.</p>
+            <div class="price-terms"><strong>Private beta availability:</strong> Onboarded via design-partner pilot. Billing starts only upon signed pilot conversion. Included request volume, retention window, and overage terms are confirmed in writing before billing begins.</div>
+            <ul class="check-list">
+              <li>Everything in Open-Source Core connected via scoped <code>amk_live_...</code> keys</li>
+              <li>Multi-tenant web console: policy CRUD, live feed &amp; proof inspector</li>
+              <li>1-click per-agent &amp; global kill-switch (<code>POST /api/v1/kill-switch/all</code>)</li>
+              <li>Hosted SHA-256 hash-chained WORM vault + EIP-191 verification on ingest</li>
+              <li>1-click signed JSON / Finance CSV exports &amp; Stripe Billing Meter Events</li>
+            </ul>
+            <a class="btn btn-primary" href="#request-pilot" data-track-event="pilot_requested" data-track-section="pricing-team">Request a 15-min pilot call</a>
+          </article>
+
+          <article class="price-card">
+            <span class="tag tag-sky">CUSTOM PILOT AGREEMENT</span>
+            <h3>Enterprise &amp; Dedicated VPC</h3>
+            <div class="price-val">Custom <span>/ fixed VPC licence</span></div>
+            <p style="font-size:14.5px;color:var(--text-2);">Single-tenant VPC or Kubernetes deployments for regulated Swiss/EU teams needing custom retention, regional Cloud IAM, and direct engineering support.</p>
+            <div class="price-terms">Fixed annual/monthly deployment &amp; support licence. Scoped by deployment architecture, retention requirements, and support hours.</div>
+            <ul class="check-list">
+              <li>Single-tenant VPC / Kubernetes rollout with regional Cloud IAM (Zurich / EU)</li>
+              <li>Custom EU AI Act Art. 12 / Swiss FINMA 2023/1 evidence export mappings</li>
+              <li>Custom retention policies (7–10 yr WORM) &amp; SIEM alert pipelines</li>
+              <li>Direct founder engineering channel &amp; scoped pilot SLA</li>
+              <li>Optional managed Base L2 USDC settlement facilitator (quoted separately)</li>
+            </ul>
+            <a class="btn btn-secondary" href="mailto:julius.landes@amortia.cloud?subject=Amortia%20Enterprise%20Pilot%20Inquiry">Contact founder via email</a>
+          </article>
+        </div>
+
+        <!-- Explicit Separation of Optional Settlement Fees (F14) -->
+        <div class="settlement-banner">
+          <div>
+            <div class="eyebrow" style="margin-bottom:4px;">Separate Optional Settlement Fee Disclosure</div>
+            <p style="font-size:14.5px;color:var(--text-2);max-width:820px;">
+              <strong>0.25%&ndash;0.50% of settled on-chain USDC volume</strong> applies <em>only</em> to teams contracting an optional managed Base L2 USDC batch settlement facilitator. Teams running the zero-crypto Spend Firewall, self-hosting Open-Source Core, or using fiat-only Team Cloud pay <strong>0% settlement fees</strong>.
+            </p>
+          </div>
+          <a class="inline-link" href="docs/cloud/">Read Cloud &amp; Pilot Terms &rarr;</a>
+        </div>
+
+        <!-- Single Verified Feature Comparison Table (F02) -->
+        <div style="margin-top:36px;">
+          <h3 style="font-size:20px;margin-bottom:14px;">Verified Capability Matrix (Open-Source Core v1.0.0 vs. Team Cloud Private Beta vs. Enterprise)</h3>
+          <div class="scroll-region" tabindex="0" role="region" aria-label="Capability comparison between Open Source Core, Team Cloud, and Enterprise">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Capability</th>
+                  <th scope="col">Open-Source Core (v1.0.0 GA)</th>
+                  <th scope="col">Team Cloud (Private Beta)</th>
+                  <th scope="col">Enterprise (Custom Pilot)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Self-hosting (Docker, Helm v3, Python ASGI)</strong></td>
+                  <td>Included (Apache-2.0)</td>
+                  <td>Sidecars connect to hosted control plane</td>
+                  <td>Dedicated single-tenant VPC / K8s</td>
+                </tr>
+                <tr>
+                  <td><strong>Per-agent USD &amp; token spending policies</strong></td>
+                  <td>Included (<code>amortia.yaml</code> + SQLite / Valkey / PostgreSQL)</td>
+                  <td>Included + centralized web UI policy CRUD</td>
+                  <td>Included + multi-team policy governance</td>
+                </tr>
+                <tr>
+                  <td><strong>Emergency kill-switch (per-agent &amp; global)</strong></td>
+                  <td>Included (hot-reloaded <code>amortia.yaml</code>, zero restart)</td>
+                  <td>Included + 1-click UI &amp; <code>/api/v1/kill-switch/all</code></td>
+                  <td>Included + custom incident playbooks</td>
+                </tr>
+                <tr>
+                  <td><strong>Gateway ForwardAuth / ext_authz hook</strong></td>
+                  <td>Included (<code>/authz</code> &amp; <code>/authz/report</code> for Traefik, NGINX, Envoy, Kong)</td>
+                  <td>Included (hosted <code>/api/v1/ext-authz</code>)</td>
+                  <td>Included (dedicated low-latency VPC hook)</td>
+                </tr>
+                <tr>
+                  <td><strong>Signed receipts &amp; offline verification</strong></td>
+                  <td>Included (JSONL, Parquet, S3/GCS WORM + <code>amortia-audit verify</code>)</td>
+                  <td>Hosted multi-tenant SHA-256 WORM vault + live EIP-191 check</td>
+                  <td>Dedicated WORM vault + 7–10 yr retention</td>
+                </tr>
+                <tr>
+                  <td><strong>Zero-PII hash-only logging (<code>--audit-hash-only</code>)</strong></td>
+                  <td>Included (no raw prompts or source code stored)</td>
+                  <td>Included</td>
+                  <td>Included + Zurich / EU regional Cloud IAM</td>
+                </tr>
+                <tr>
+                  <td><strong>Alerting &amp; observability</strong></td>
+                  <td>Prometheus <code>/metrics</code>, Grafana JSON, OTel/MLflow, Slack/PagerDuty/HMAC webhooks</td>
+                  <td>Managed Slack Block Kit &amp; PagerDuty dispatcher + live feed</td>
+                  <td>Custom SIEM / SOC alert pipelines</td>
+                </tr>
+                <tr>
+                  <td><strong>Compliance-supporting exports</strong></td>
+                  <td><code>amortia-audit verify/summary</code> + DuckDB Parquet queries</td>
+                  <td>1-click signed JSON bundle &amp; Finance CSV export</td>
+                  <td>Custom control mappings &amp; auditor packs</td>
+                </tr>
+                <tr>
+                  <td><strong>Fiat billing &amp; metering</strong></td>
+                  <td>Self-built via Parquet / CLI summary</td>
+                  <td>Stripe Billing Meter Events (<code>1 unit = $0.0001</code>)</td>
+                  <td>Custom ERP / chargeback integration</td>
+                </tr>
+                <tr>
+                  <td><strong>Optional Base L2 ETH/USDC settlement</strong></td>
+                  <td>Included (<code>EscrowBatchSettlement.sol</code> v2 + <code>amortia-settler</code>)</td>
+                  <td>Optional add-on</td>
+                  <td>Optional managed facilitator (0.25–0.50% settled USDC)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 10: Security, Trust & Procurement (F18) -->
+    <section class="section section-border" id="security-trust">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">Security, Trust &amp; Procurement Transparency</div>
+          <h2>Clear technical facts—no inflated claims or hidden caveats</h2>
+          <p>Evaluating infrastructure for autonomous AI agents requires candid answers about data residency, cryptographic guarantees, audit status, and who operates the project.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card trust-card">
+            <span class="tag tag-emerald" style="margin-bottom:10px;">DATA HANDLING &amp; RESIDENCY</span>
+            <h3>Zero prompts stored in hash-only mode</h3>
+            <p style="margin-bottom:10px;">Enable <code>--audit-hash-only</code> (or <code>audit_hash_only: true</code>) so Amortia persists only SHA-256 request/response digests, signatures, token counts, and USD costs—never raw prompts or source code.</p>
+            <p style="font-size:13.5px;color:var(--muted);">Supports self-hosted VPC deployment and regional Cloud IAM (Azure Switzerland North, GCP Vertex AI <code>europe-west6</code> Zurich, AWS Bedrock <code>eu-central-2</code> Zurich).</p>
+          </article>
+
+          <article class="card trust-card">
+            <span class="tag tag-sky" style="margin-bottom:10px;">ASSURANCE &amp; LIMITATIONS</span>
+            <h3>Honest audit &amp; certification status</h3>
+            <p style="margin-bottom:10px;">CI runs Bandit SAST, <code>pip-audit</code>, Trivy container scans, CycloneDX SBOM generation, Slither static analysis, and 20 Foundry unit/fuzz tests (1,000 runs).</p>
+            <p style="font-size:13.5px;color:var(--amber-text);"><strong>Important limitation:</strong> Neither the Solidity contracts nor Amortia Cloud have yet undergone an external third-party audit or formal SOC 2 / ISO 27001 certification. Do not custody material mainnet funds without an independent smart-contract audit.</p>
+          </article>
+
+          <article class="card trust-card">
+            <span class="tag tag-neutral" style="margin-bottom:10px;">COMPLIANCE SUPPORT &amp; OPERATOR</span>
+            <h3>Controls support &amp; direct accountability</h3>
+            <p style="margin-bottom:10px;">Amortia provides technical primitives that <em>support</em> internal compliance programs (EU AI Act Art. 12/14/15 record-keeping &amp; stop controls, Swiss FINMA 2023/1 WORM retention)—not formal regulatory certification.</p>
+            <p style="font-size:13.5px;color:var(--muted);">Operated by founder <strong>Julius Lhamo Landes</strong> (Zurich, Switzerland; pre-incorporation open-source initiative). Vulnerability reports acknowledged within 72h via <a href="https://github.com/amortia/amortia/security/advisories/new" target="_blank" rel="noopener">GitHub Security Advisories</a>.</p>
+          </article>
+        </div>
+
+        <div style="margin-top:20px;display:flex;flex-wrap:wrap;gap:12px;">
+          <a class="btn btn-secondary btn-sm" href="docs/guides/compliance-eu-ai-act-finma/">EU AI Act &amp; FINMA Control Map</a>
+          <a class="btn btn-secondary btn-sm" href="docs/guides/enterprise-rollout/">Shadow Mode &amp; WORM Rollout Guide</a>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/amortia/amortia/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/amortia/amortia/blob/main/contracts/SECURITY_AUDIT_CHECKLIST.md" target="_blank" rel="noopener">Contract Audit Checklist</a>
+          <a class="btn btn-ghost btn-sm" href="legal.html">Legal, Privacy &amp; Data Flows</a>
+          <a class="btn btn-ghost btn-sm" href="about.html">About &amp; Maintainer</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 11: FAQ -->
+    <section class="section section-border" id="faq">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">Frequently Asked Questions</div>
+          <h2>Straight answers to engineering &amp; procurement questions</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Do I need cryptocurrency or a blockchain wallet?</summary>
+            <div class="faq-a">
+              No. The spend firewall, hourly/daily USD limits, emergency kill-switch, Claude Code budget cap, <code>/authz</code> gateway hook, multi-provider LLM failover, and offline-verifiable SHA-256 WORM receipts all work with zero cryptocurrency wallet or blockchain RPC. Base L2 USDC settlement is strictly optional.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Can I self-host Amortia?</summary>
+            <div class="faq-a">
+              Yes. Amortia Core <code>v1.0.0</code> is licensed under Apache-2.0. You can run it locally via <code>pip install amortia</code>, wrap a Python ASGI/FastMCP app in-process, deploy with Docker Compose, or run multi-replica Kubernetes pods using the official Helm v3 chart with Valkey/Redis or PostgreSQL.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Does Amortia store prompts or source code?</summary>
+            <div class="faq-a">
+              Not when <code>--audit-hash-only</code> (or <code>audit_hash_only: true</code> in <code>amortia.yaml</code>) is enabled. In hash-only mode, Amortia stores only SHA-256 digests of the canonical request and response (<code>task_hash</code>, <code>output_hash</code>), provider signatures, token counts, model names, and USD costs—zero raw prompt text or source code.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>How does budget enforcement work across multiple pods?</summary>
+            <div class="faq-a">
+              Single-node deployments track rolling spend windows in memory or SQLite. Multi-replica Kubernetes deployments pass <code>--storage-url valkey://...</code> (atomic Lua sliding-window counters) or <code>--storage-url postgresql://...</code> (<code>amortia_policy_usage</code> table) so every replica enforces the exact same hourly/daily cap without split-brain drift.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>What happens when a budget is exceeded?</summary>
+            <div class="faq-a">
+              In <code>mode: enforce</code>, Amortia rejects the request before it reaches the upstream LLM or MCP tool with HTTP <code>402 Payment Required</code> (<code>BLOCK_HOURLY_BUDGET</code> or <code>BLOCK_DAILY_BUDGET</code>) and can trigger Slack, PagerDuty, or signed HMAC webhooks. In <code>mode: shadow</code>, the request is allowed through while stamping <code>x-amortia-would-block: true</code> and incrementing Prometheus metrics so you can tune caps safely first.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>How much latency does Amortia introduce?</summary>
+            <div class="faq-a">
+              In our 3-process loopback TCP benchmark (<a href="research/live-http-sidecar.html">TN-10</a>), <code>amortia-proxy</code> added <code>0.98 ms</code> median overhead at 1,275 req/s peak. Against a live NVIDIA L4 CUDA vLLM server (<a href="research/live-vllm-gpu.html">TN-11</a>), proxy overhead measured <code>1.61–1.89 ms</code> (<code>0.014%–0.034%</code> of total inference time). Production deployments with TLS termination and cross-AZ hops will also include network RTT.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Can I integrate Amortia with existing gateways and LLM routers?</summary>
+            <div class="faq-a">
+              Yes. You can either route traffic through <code>amortia-proxy</code> (compatible with OpenAI, Anthropic, Gemini, Azure OpenAI, AWS Bedrock, GCP Vertex AI, vLLM, Ollama, LiteLLM, MCP, and A2A) or keep your existing Traefik, NGINX, Envoy/Istio, or Kong ingress and call Amortia's built-in <code>/authz</code> endpoint as a pre-call spend gate.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>What is included in Open-Source Core vs. Amortia Cloud?</summary>
+            <div class="faq-a">
+              Open-Source Core (<code>v1.0.0</code>, Apache-2.0) includes the proxy sidecar, Python middleware, IDE bridge, <code>amortia.yaml</code> policies, hot-reloaded kill-switch, <code>/authz</code> gateway hook, Valkey/PostgreSQL counters, S3/GCS WORM Parquet sinks, Prometheus/Grafana/OTel observability, webhooks, and L2 contracts. Amortia Cloud (Private Beta) adds a hosted multi-tenant web console, 1-click UI kill-switch, hosted hash-chained WORM vault, 1-click JSON/CSV compliance export bundles, and Stripe Billing Meter Events. See the <a href="#pricing">verified comparison table</a> above.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Is Amortia ready for production?</summary>
+            <div class="faq-a">
+              Open-Source Core <code>v1.0.0</code> is published on PyPI, GHCR, and Helm OCI with automated CI tests, security scans, and a <code>mode: shadow</code> rollout path suitable for staged production adoption after your own internal review. Amortia Cloud is in <strong>Private Beta</strong> for design-partner pilots. If you plan to use optional on-chain Base L2 smart-contract custody with material funds, wait for an independent commercial smart-contract audit first.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>How does Amortia differ from existing AI gateways like LiteLLM or Portkey?</summary>
+            <div class="faq-a">
+              General LLM gateways focus on model routing and prompt observability. Amortia focuses specifically on <strong>hard pre-call spend enforcement</strong> (for both LLM APIs and MCP/A2A tool calls), <strong>offline-verifiable cryptographic SHA-256 WORM receipts</strong> without storing raw prompts, congestion-aware pricing controllers (Virtual AMM, Latency PID, Priority Lanes), and optional Base L2 settlement—and works <em>alongside</em> LiteLLM, Traefik, or Envoy via <code>/authz</code>.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 12: Final Conversion Section (F03, F15 — Zero PII in Booking URL) -->
+    <section class="section section-border" id="request-pilot">
+      <div class="container">
+        <div class="cta-band">
+          <div class="grid-2" style="align-items:center;gap:32px;">
+            <div>
+              <div class="eyebrow">Start Locally or Scope a Pilot</div>
+              <h2 style="font-size:clamp(26px,3.4vw,36px);margin-bottom:12px;">Protect your first agent in 60 seconds—or walk through a pilot with the founder</h2>
+              <p style="color:var(--text-2);font-size:15.5px;margin-bottom:18px;">
+                On a 15-minute technical call, Julius demonstrates a live local spend firewall, retry-storm cutoff, <code>--audit-hash-only</code> receipt verification, and Team Cloud Private Beta / VPC deployment scope tailored to your stack.
+              </p>
+              <div class="hero-actions" style="margin-bottom:12px;">
+                <a class="btn btn-secondary btn-lg" href="docs/getting-started/quickstart/">Run the local quickstart</a>
+                <a class="btn btn-ghost btn-lg" href="https://github.com/amortia/amortia" target="_blank" rel="noopener" data-track-event="github_clicked" data-track-section="footer-cta">View on GitHub</a>
+              </div>
+            </div>
+
+            <div class="card card-elev">
+              <span class="tag tag-amber" style="margin-bottom:10px;">TEAM CLOUD PRIVATE BETA &amp; ENTERPRISE PILOTS</span>
+              <h3 style="font-size:21px;margin-bottom:8px;">Request a 15-minute pilot call</h3>
+              <p style="font-size:14.5px;color:var(--text-2);margin-bottom:18px;">
+                Pick a slot directly on Cal.com—or email Julius directly if you prefer asynchronous technical review.
+              </p>
+              <a
+                class="btn btn-primary btn-lg"
+                style="width:100%;margin-bottom:12px;"
+                href="https://cal.com/amortia-julius-landes/amortia-demo"
+                target="_blank"
+                rel="noopener"
+                data-track-event="calendar_opened"
+                data-track-section="pilot-cta"
+              >
+                Schedule 15-min call on Cal.com &rarr;
+              </a>
+              <p style="font-size:12.5px;color:var(--muted);margin-bottom:16px;">
+                Privacy notice: Opens <code>cal.com/amortia-julius-landes/amortia-demo</code> in a new tab with <strong>zero personal data in the URL</strong>. Optional context is collected directly by Cal.com under its scheduling flow. See <a class="inline-link" href="legal.html">Legal &amp; Privacy</a>.
+              </p>
+              <div class="contact-chip">
+                <span style="color:var(--emerald-text);" aria-hidden="true">&#9679;</span>
+                <span>Prefer email? <a class="inline-link" href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a></span>
+                <button class="copy-btn" type="button" data-copy-text="julius.landes@amortia.cloud" data-copy-msg="Copied julius.landes@amortia.cloud">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- Footer -->
-  <footer>
+  <!-- Shared Footer -->
+  <footer class="site-footer">
     <div class="container">
-      <div class="foot-top">
+      <div class="foot-grid">
         <div>
-          <a class="brand" href="/" style="margin-bottom:8px;">
-            <img src="brand/svg/amortia-mark.svg" alt="Amortia" width="32" height="32" />
+          <a class="brand" href="/" style="margin-bottom:10px;">
+            <img src="brand/svg/amortia-mark.svg" alt="Amortia prism emblem" width="30" height="30" />
             <span class="brand-word">Amort<span class="accent">ia</span></span>
           </a>
-          <div style="font-size:13.5px;color:var(--muted);max-width:360px;">
-            Verifiable identity, dynamic congestion pricing, cryptographic receipt auditing, and Layer-2 settlement for MCP &amp; A2A agents.
-          </div>
+          <p style="font-size:14px;color:var(--muted);max-width:340px;margin-bottom:10px;">
+            Open-source spend firewall, per-agent budget enforcement, and verifiable cryptographic receipts for autonomous AI agents.
+          </p>
+          <p style="font-family:var(--font-mono);font-size:12px;color:var(--muted);">
+            Core v1.0.0 (Apache-2.0) &middot; Cloud Private Beta
+          </p>
         </div>
-        <div class="foot-links">
-          <a href="research.html">Research</a>
-          <a href="docs/">Documentation</a>
-          <a href="llms.txt">llms.txt</a>
-          <a href="about.html">About</a>
-          <a href="brand/brand-kit.html">Brand Kit</a>
-          <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub</a>
-          <a href="https://pypi.org/project/amortia/" target="_blank" rel="noopener">PyPI</a>
-          <a href="https://github.com/amortia/amortia/blob/main/contracts/SECURITY_AUDIT_CHECKLIST.md" target="_blank" rel="noopener">Audit Checklist</a>
-          <a href="https://github.com/amortia/amortia/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
-          <a href="legal.html">Legal &amp; Privacy</a>
+
+        <div>
+          <div class="foot-col-title">Product</div>
+          <ul class="foot-list">
+            <li><a href="#interactive-demo">Interactive Demo</a></li>
+            <li><a href="#spend-firewall">Spend Firewall</a></li>
+            <li><a href="#audit-receipts">Audit &amp; Receipts</a></li>
+            <li><a href="#integrations">Integrations</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="foot-col-title">Developers</div>
+          <ul class="foot-list">
+            <li><a href="docs/getting-started/quickstart/">Quickstart (60s)</a></li>
+            <li><a href="docs/">Documentation</a></li>
+            <li><a href="docs/reference/http-api/">API Reference</a></li>
+            <li><a href="docs/demos/wire-walkthrough.html">Wire Inspector</a></li>
+            <li><a href="llms.txt">llms.txt</a></li>
+            <li><a href="openapi.json">OpenAPI 3.1</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="foot-col-title">Company &amp; Trust</div>
+          <ul class="foot-list">
+            <li><a href="research.html">Research (12 Notes)</a></li>
+            <li><a href="about.html">About &amp; Founder</a></li>
+            <li><a href="#security-trust">Security &amp; Trust</a></li>
+            <li><a href="legal.html">Legal &amp; Privacy</a></li>
+            <li><a href="brand/brand-kit.html">Brand Kit</a></li>
+            <li><a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub</a></li>
+            <li><a href="https://pypi.org/project/amortia/" target="_blank" rel="noopener">PyPI</a></li>
+          </ul>
         </div>
       </div>
+
       <div class="foot-legal">
-        <span>&copy; 2026 Julius Lhamo Landes &mdash; Amortia&trade;. Open-source SDK licensed under Apache-2.0. Brand assets &amp; Amortia Cloud &copy; All rights reserved.</span>
-        <span>Zurich, Switzerland &middot; <a href="legal.html">Impressum &amp; Privacy</a> &middot; <a href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a></span>
+        <span>&copy; 2026 Julius Lhamo Landes &mdash; Amortia&trade;. Open-source Core licensed under Apache-2.0. Brand assets &amp; Amortia Cloud &copy; All rights reserved.</span>
+        <span>Zurich, Switzerland &middot; <a href="legal.html">Imprint &amp; Privacy</a> &middot; <a href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a></span>
       </div>
     </div>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/analytics.js" defer></script>
   <script src="js/main.js" defer></script>
 </body>
 </html>

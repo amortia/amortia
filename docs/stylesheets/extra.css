@@ -1,4 +1,36 @@
-/* Subtle Amortia brand alignment on top of MkDocs Material's native slate theme */
+/* ==========================================================================
+   Amortia Docs Theme, Self-Hosted Fonts, Contrast, Underline & Reflow Fixes
+   Resolves F05, F06, F07, F09, F20, F23
+   ========================================================================== */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../assets/fonts/inter-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("../assets/fonts/space-grotesk-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+
+:root {
+  --md-text-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --md-code-font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 
 [data-md-color-scheme="slate"] {
   --md-primary-fg-color: #0b1120;
@@ -9,14 +41,15 @@
   --md-accent-fg-color: #38bdf8;
   --md-typeset-a-color: #38bdf8;
   --md-code-bg-color: #131924;
+  --md-code-hl-comment-color: #94a3b8;
 }
 
 [data-md-color-scheme="default"] {
   --md-primary-fg-color: #0f172a;
   --md-primary-fg-color--light: #1e293b;
   --md-primary-fg-color--dark: #090e1a;
-  --md-accent-fg-color: #0284c7;
-  --md-typeset-a-color: #0284c7;
+  --md-accent-fg-color: #0369a1;
+  --md-typeset-a-color: #0369a1;
 }
 
 .md-header__button.md-logo img,
@@ -25,12 +58,110 @@
   width: auto;
 }
 
-.md-typeset table:not([class]) {
-  font-size: 0.78rem;
+/* F07: Persistent underline on inline prose and footer links (WCAG 1.4.1) */
+.md-typeset a:not(.md-button):not(.headerlink):not(.md-icon),
+.md-footer-meta a,
+.md-copyright a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.md-typeset a:focus-visible,
+.md-nav__link:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color) !important;
+  outline-offset: 2px;
+}
+
+/* F05: Prevent mobile horizontal overflow on dynamic-pricing, configuration & all docs pages */
+.md-main,
+.md-main__inner,
+.md-content,
+.md-content__inner,
+.md-typeset,
+.md-typeset__scrollwrap,
+.md-typeset__table {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.md-typeset__scrollwrap {
+  position: relative !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+.md-typeset__table {
+  position: relative !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  display: block;
+  width: 100%;
+}
+
+.md-typeset .katex {
+  position: relative !important;
+  max-width: 100%;
+}
+
+.md-typeset .highlight,
+.md-typeset pre {
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .md-typeset code {
-  font-size: 0.82em;
+  font-size: 0.84em;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.md-typeset pre code {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.md-typeset table:not([class]) {
+  font-size: 0.8rem;
+}
+
+.md-typeset__scrollwrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.md-typeset .arithmatex,
+.md-typeset .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.md-typeset .katex {
+  max-width: 100%;
+}
+
+.md-typeset p .katex,
+.md-typeset li .katex,
+.md-typeset td .katex {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+}
+
+.md-typeset .katex-display {
+  margin: 1.1rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--md-code-bg-color);
+  border: 1px solid rgba(148, 163, 184, 0.18);
 }
 
 .excalidraw-img {
@@ -40,15 +171,10 @@
   margin: 1.5rem auto;
 }
 
-.md-typeset .arithmatex {
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-
-.md-typeset .katex-display {
-  margin: 1.1rem 0;
-  padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  background: var(--md-code-bg-color);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+/* F06: Ensure code comments meet >=4.5:1 WCAG AA contrast in slate mode */
+[data-md-color-scheme="slate"] .highlight .c,
+[data-md-color-scheme="slate"] .highlight .c1,
+[data-md-color-scheme="slate"] .highlight .cm,
+[data-md-color-scheme="slate"] .highlight .cs {
+  color: #94a3b8;
 }

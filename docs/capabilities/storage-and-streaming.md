@@ -1,3 +1,8 @@
+---
+description: "Configure durable multi-replica storage (SQLite WAL, Valkey/Redis Lua CAS, PostgreSQL 16), S3/GCS WORM Parquet sinks, and SSE streaming token metering."
+math: true
+---
+
 # Durable Storage, Audit Sinks & SSE Streaming
 
 Production sidecars must survive container restarts without losing unsettled EIP-712 vouchers, scale across stateless Kubernetes replicas without nonce races, stream immutable audit receipts to compliance vaults, and meter real-time SSE responses without buffering entire LLM outputs in memory.

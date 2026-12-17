@@ -1,3 +1,8 @@
+---
+description: "Learn how Amortia seals EIP-191 signed SHA-256 hash-chained receipts in JSONL, Parquet, S3 Object Lock, or GCS WORM and verifies them offline with amortia-audit."
+math: true
+---
+
 # Cryptographic Receipts & `amortia-audit`
 
 Every paid MCP or A2A call routed through Amortia produces a verifiable cryptographic chain linking the request input, provider identity, signed payment authorization, exact response payload, and optional Layer-2 settlement transaction.

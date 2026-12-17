@@ -1,3 +1,8 @@
+---
+description: "Enable optional Base L2 ETH and Circle USDC batch settlement using EscrowBatchSettlement.sol v2 and the autonomous Guarded-DP amortia-settler daemon."
+math: true
+---
+
 # Layer-2 Batch Settlement & `amortia-settler`
 
 Settling individual sub-cent agent calls directly on-chain does not scale. Amortia keeps all per-call execution off-chain in **cumulative EIP-712 payment channels** and amortizes settlement into periodic Base Layer-2 batch transactions.

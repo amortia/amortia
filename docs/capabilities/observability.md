@@ -1,3 +1,7 @@
+---
+description: "Monitor AI agent spend, blocked calls, and p95 latency with Amortia's Prometheus /metrics, Grafana dashboards, Helm PrometheusRule, OpenTelemetry, and MLflow 3."
+---
+
 # Prometheus, Grafana & MLflow 3 Observability
 
 Amortia exposes standard open-source observability primitives out of the box—so you plug it directly into your existing SRE and GenAI monitoring stack instead of adopting a proprietary dashboard.

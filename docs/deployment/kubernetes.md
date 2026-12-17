@@ -1,3 +1,7 @@
+---
+description: "Run stateless multi-replica Amortia sidecars and gateways on Kubernetes with the official Helm v3 chart, HPA, PDB, Valkey, and ServiceMonitor."
+---
+
 # Kubernetes Sidecars & Helm Chart
 
 Amortia ships a production **Helm v3 chart** (`charts/amortia-proxy`, published to GHCR OCI at `oci://ghcr.io/amortia/amortia/charts/amortia-proxy`) and a standalone raw Kubernetes manifest (`deploy/k8s-sidecar.yaml`).

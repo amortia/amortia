@@ -65,7 +65,11 @@
   </script>
   <link rel="preload" as="font" type="font/woff2" href="fonts/space-grotesk-latin.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/inter-latin.woff2" crossorigin />
-  <link rel="stylesheet" href="css/fonts.css" />
+  <style>
+    @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url("fonts/inter-latin.woff2") format("woff2")}
+    @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:600 700;font-display:swap;src:url("fonts/space-grotesk-latin.woff2") format("woff2")}
+    @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 600;font-display:swap;src:url("fonts/jetbrains-mono-latin.woff2") format("woff2")}
+  </style>
   <style>
     :root {
       --bg: #070B16;
@@ -93,8 +97,10 @@
       color: var(--text);
       line-height: 1.65;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
     }
+    .bg-stage { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+    .card, .founder-card, .contact-card, .stat-card { min-width: 0; }
+    .card a.inline, .contact-card a { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
     a { color: inherit; text-decoration: none; }
     a:focus-visible, button:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
     .skip-link {
@@ -342,9 +348,9 @@
     .foot-links a:hover { color: var(--sky); }
     .foot-legal {
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
-      font-size: 12.5px; color: #64748B;
+      font-size: 13px; color: var(--muted);
     }
-    .foot-legal a { color: var(--muted); }
+    .foot-legal a { color: var(--sky); text-decoration: underline; text-underline-offset: 3px; }
 
     @media (max-width: 860px) {
       .nav { padding: 0 16px; gap: 10px; }
@@ -366,8 +372,10 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  <div class="bg-grid" aria-hidden="true"></div>
-  <div class="bg-aura" aria-hidden="true"></div>
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-aura"></div>
+  </div>
 
   <div class="nav-wrap" id="site-nav-wrap" data-mobile-breakpoint="860">
     <nav class="nav" aria-label="Primary navigation">
@@ -376,16 +384,16 @@
         <span class="brand-word">Amort<span class="accent">ia</span></span>
       </a>
       <div class="nav-links">
-        <a href="/#platform">Platform</a>
-        <a href="about.html" class="active">About</a>
-        <a href="/#architecture">Architecture</a>
-        <a href="/#pricing">Pricing</a>
-        <a href="research.html">Research</a>
+        <a href="/#interactive-demo">Demo</a>
+        <a href="/#spend-firewall">Product</a>
         <a href="docs/">Docs</a>
+        <a href="research.html">Research</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="about.html" class="active" aria-current="page">About</a>
         <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub</a>
       </div>
       <div class="nav-cta">
-        <a class="btn btn-primary" href="/#book-demo">Book a Demo</a>
+        <a class="btn btn-primary" href="/#request-pilot">Request a Pilot</a>
         <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
           <svg id="nav-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
           <svg id="nav-icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="display:none;"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>
@@ -393,15 +401,17 @@
       </div>
     </nav>
     <div class="mobile-menu" id="mobile-menu" hidden>
-      <div class="mobile-menu-links" role="menu">
-        <a href="/#platform" role="menuitem">Platform</a>
-        <a href="about.html" class="active" role="menuitem">About</a>
-        <a href="/#architecture" role="menuitem">Architecture</a>
-        <a href="/#pricing" role="menuitem">Pricing</a>
-        <a href="research.html" role="menuitem">Research</a>
-        <a href="docs/" role="menuitem">Docs</a>
-        <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener" role="menuitem">GitHub</a>
-      </div>
+      <nav class="mobile-menu-links" aria-label="Mobile navigation">
+        <a href="/">Home</a>
+        <a href="/#interactive-demo">Interactive Demo</a>
+        <a href="/#spend-firewall">Product</a>
+        <a href="docs/">Docs</a>
+        <a href="research.html">Research (12 Notes)</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="about.html" class="active" aria-current="page">About</a>
+        <a href="legal.html">Legal &amp; Privacy</a>
+        <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub</a>
+      </nav>
     </div>
   </div>
 
@@ -488,7 +498,7 @@
         </div>
 
         <div class="disclaimer-note">
-          <strong>Academic Provenance Note:</strong> Amortia&trade; originated from independent M.Sc. thesis research at the University of Zurich (BDLT Group) and is maintained independently as an Apache-2.0 open-source project. The University of Zurich is not the operator or commercial guarantor of Amortia&trade;. See <a href="legal.html" style="color:var(--sky);text-decoration:underline;">Legal Notice &amp; Licensing</a>.
+          <strong>Academic Provenance &amp; Commercial Status:</strong> Amortia&trade; originated from independent M.Sc. thesis research at the University of Zurich (BDLT Group) and is maintained independently as an Apache-2.0 open-source project (Core <code>v1.0.0</code> GA; Amortia Cloud in <strong>Private Beta</strong>). The University of Zurich is not the operator or commercial guarantor of Amortia&trade;. Smart contracts are verified on Base Sepolia and covered by Foundry fuzzing + Slither CI, but have not yet undergone an external commercial audit. See <a href="legal.html" style="color:var(--sky);text-decoration:underline;">Legal Notice &amp; Licensing</a>.
         </div>
       </div>
     </section>
@@ -580,6 +590,7 @@
       </div>
     </div>
   </footer>
+  <script src="js/analytics.js" defer></script>
   <script src="js/main.js" defer></script>
 </body>
 </html>

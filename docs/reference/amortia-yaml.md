@@ -1,3 +1,7 @@
+---
+description: "Complete amortia.yaml (apiVersion: amortia/v1) schema reference for per-agent budgets, kill-switches, virtual API keys, webhooks, upstreams, and failover."
+---
+
 # `amortia.yaml` Configuration Schema Reference
 
 Pass a declarative YAML or JSON policy file via `--policy-file ./amortia.yaml` (or `AMORTIA_POLICY_FILE`). Changes on disk are **automatically hot-reloaded** via file `mtime` inspection on the next request — or force-reloaded via `POST /admin/policy/reload`.

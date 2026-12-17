@@ -1,3 +1,8 @@
+---
+description: "Command-line reference for amortia-proxy, amortia-audit, amortia-bridge, and amortia-settler flags, subcommands, and exit codes."
+math: true
+---
+
 # CLI Reference
 
 Installing `amortia` (`pip install amortia`) registers four branded CLI entrypoints alongside backwards-compatible `econ-*` aliases:

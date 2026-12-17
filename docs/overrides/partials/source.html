@@ -1,0 +1,19 @@
+<!-- Static GitHub repository link — eliminates live client-side GitHub API requests on docs load (F20, F23) -->
+<a
+  href="{{ config.repo_url }}"
+  title="Open Amortia repository on GitHub (Core v1.0.0 · Apache-2.0)"
+  class="md-source"
+  target="_blank"
+  rel="noopener"
+>
+  <div class="md-source__icon md-icon">
+    {% set icon = config.theme.icon.repo or "fontawesome/brands/github" %}
+    {% include ".icons/" ~ icon ~ ".svg" %}
+  </div>
+  <div class="md-source__repository">
+    amortia/amortia
+    <ul class="md-source__facts">
+      <li class="md-source__fact">v1.0.0 · Apache-2.0</li>
+    </ul>
+  </div>
+</a>

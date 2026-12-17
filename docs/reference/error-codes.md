@@ -1,3 +1,8 @@
+---
+description: "Reference for Amortia HTTP headers, 402/403/429 policy block codes, shadow-mode diagnostic headers, and troubleshooting steps."
+math: true
+---
+
 # HTTP Headers, Error Codes & Troubleshooting
 
 Use this reference to debug policy blocks, `x402` payment rejections, virtual-key auth errors, and multi-replica channel conflicts in production.

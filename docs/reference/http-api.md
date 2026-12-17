@@ -1,3 +1,7 @@
+---
+description: "HTTP and OpenAPI 3.1 endpoint reference for amortia-proxy including /healthz, /readyz, /authz, /admin/policy, /v1/* LLM routes, /mcp, and /a2a."
+---
+
 # HTTP & OpenAPI Endpoint Reference
 
 Every route exposed by `amortia-proxy` (and `wrap_asgi_app()` / `wrap_fastmcp()`). Download the machine-readable OpenAPI 3.1 schema generated directly from FastAPI at **[`https://amortia.cloud/openapi.json`](https://amortia.cloud/openapi.json)** (or `GET /openapi.json` / `GET /docs` on any running `amortia-proxy`).

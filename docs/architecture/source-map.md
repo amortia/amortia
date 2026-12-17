@@ -1,3 +1,7 @@
+---
+description: "Navigate Amortia's Python package modules, Solidity settlement contracts, Helm charts, deployment manifests, and specification references."
+---
+
 # Architecture & Source Index
 
 Complete mapping between every Amortia subsystem, its underlying standard or paper, its documentation guide, and its exact Apache-2.0 source files in `amortia/amortia`.

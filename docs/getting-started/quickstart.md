@@ -1,76 +1,170 @@
-# Quickstart
+---
+title: Quickstart (60s Local Spend Firewall Test)
+description: Install Amortia Core v1.0.0 and run a complete local spend-firewall test with one allowed request, one blocked HTTP 402 request, and offline SHA-256 receipt verification—no API keys or crypto wallet required.
+---
 
-Choose the integration path that fits your stack. Every path leaves your upstream MCP or A2A implementation untouched.
+# Quickstart (60-Second End-to-End Test)
+
+Run a complete, self-contained spend firewall test locally in 60 seconds—**zero upstream API keys and zero cryptocurrency wallet required**. You will see `policy_enabled: true`, one allowed request (`200 OK`), one blocked request over budget (`402 Payment Required`), and offline cryptographic receipt verification (`PASS`).
 
 ---
 
 ## 1. Install the Package
 
+**Prerequisites:** Python `3.12+` and `curl`.
+
 ```bash
 pip install amortia
 ```
 
-This installs the `amortia` facade (`import amortia`), the internal packages (`amortia.core`, `amortia.proxy`, `amortia.router`), and four CLI commands (alongside backwards-compatible `econ-*` aliases):
+This installs the `amortia` Python package and four CLI commands:
 
-| Command | Alias | Purpose |
-| :--- | :--- | :--- |
-| `amortia-proxy` | `amortia-proxy` | Run the economic reverse-proxy sidecar or scaffold configs via `amortia-proxy init` |
-| `amortia-settler` | `amortia-settler` | Autonomous Guarded-DP Base L2 batch settlement daemon |
-| `amortia-audit` | `amortia-audit` | Offline & on-chain cryptographic ledger verification (`verify`) |
-| `amortia-bridge` | `amortia-bridge` | Local stdio-to-HTTP bridge for Claude Desktop, Cursor, Windsurf, and Cline |
+| Command | Purpose |
+| :--- | :--- |
+| `amortia-proxy` | HTTP/SSE spend-firewall reverse proxy, `/authz` gateway hook, and `amortia-proxy init` scaffolder |
+| `amortia-audit` | Offline & on-chain cryptographic ledger verification (`verify`, `summary`) |
+| `amortia-bridge` | Local stdio-to-HTTP MCP bridge for Claude Desktop, Cursor, Windsurf, and Cline |
+| `amortia-settler` | Optional autonomous Guarded-DP Base L2 batch settlement daemon |
 
 ---
 
-## 2. Wrap an Upstream Server
+## 2. Recommended First Test: Self-Contained Local Spend Firewall
 
-=== "Option A: CLI Sidecar (Any Language)"
+### Step A — Create a strict `$0.05/day` policy (`amortia.yaml`)
 
-    Point `amortia-proxy` at any existing MCP or A2A HTTP server (Python, TypeScript, Go, Rust, or vLLM) running on port `8000`:
+```bash
+cat <<'EOF' > amortia.yaml
+apiVersion: amortia/v1
+mode: enforce
+default_action: deny
+require_api_key: true
+audit_hash_only: true
+api_keys:
+  amk_local_demo:
+    agent_id: demo-agent
+agents:
+  demo-agent:
+    max_spend_usd_per_day: 0.05
+    allowed_models: ["gpt-4o-mini"]
+EOF
+```
 
-    ```bash
-    # Offline zero-crypto budget firewall mode (Anvil preset, no testnet funds required)
-    amortia-proxy \
-      --target http://127.0.0.1:8000 \
-      --network anvil \
-      --pricing eip1559 \
-      --storage-url sqlite:///./vouchers.db \
-      --port 8080
-    ```
+### Step B — Start a tiny local mock upstream (`:8000`) + `amortia-proxy` (`:8080`)
 
-    Verify the sidecar endpoints:
+```bash
+python3 -c '
+import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+class H(BaseHTTPRequestHandler):
+    def do_POST(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps({
+            "id": "mock-1",
+            "model": "gpt-4o-mini",
+            "choices": [{"message": {"role": "assistant", "content": "ok"}}],
+            "usage": {"prompt_tokens": 1000, "completion_tokens": 500}
+        }).encode())
+    def log_message(self, *args): pass
+HTTPServer(("127.0.0.1", 8000), H).serve_forever()
+' &
+MOCK_PID=$!
 
-    ```bash
-    curl -s http://127.0.0.1:8080/healthz | python3 -m json.tool
-    curl -s http://127.0.0.1:8080/.well-known/did.json | python3 -m json.tool
-    curl -s http://127.0.0.1:8080/econ/status | python3 -m json.tool
-    ```
+amortia-proxy \
+  --target http://127.0.0.1:8000 \
+  --metering cost_plus \
+  --policy-file ./amortia.yaml \
+  --audit-sink ./demo_audit.jsonl \
+  --audit-hash-only \
+  --port 8080 &
+PROXY_PID=$!
+sleep 2
+```
 
-    Expected `/healthz` output:
+### Step C — Verify the policy is active (`policy_enabled: true`)
 
-    ```json
-    {
-      "status": "ok",
-      "draining": false,
-      "pricing_mode": "eip1559",
-      "metering_mode": "legacy_output",
-      "chain_id": 31337,
-      "storage_backend": "sqlite",
-      "policy_enabled": false
-    }
-    ```
+```bash
+curl -s http://127.0.0.1:8080/healthz | python3 -m json.tool
+```
 
-=== "Option B: 1-Line Python / FastMCP Middleware"
+Expected `/healthz` output:
+
+```json
+{
+  "status": "ok",
+  "draining": false,
+  "pricing_mode": "eip1559",
+  "metering_mode": "cost_plus",
+  "chain_id": 31337,
+  "storage_backend": "memory",
+  "policy_enabled": true
+}
+```
+
+### Step D — Send 1 allowed call (`200 OK`) and 1 over-budget call (`402`)
+
+```bash
+# Call 1 ($0.04 <= $0.05 cap) -> ALLOWED (HTTP 200)
+curl -i -s -X POST http://127.0.0.1:8080/v1/chat/completions \
+  -H "Authorization: Bearer amk_local_demo" \
+  -H "Content-Type: application/json" \
+  -H "X-Estimated-Cost-Usd: 0.04" \
+  -d '{"model":"gpt-4o-mini","messages":[{"role":"user","content":"ping"}]}'
+
+# Call 2 (+$0.04 exceeds $0.05 cap) -> BLOCKED BEFORE UPSTREAM (HTTP 402)
+curl -i -s -X POST http://127.0.0.1:8080/v1/chat/completions \
+  -H "Authorization: Bearer amk_local_demo" \
+  -H "Content-Type: application/json" \
+  -H "X-Estimated-Cost-Usd: 0.04" \
+  -d '{"model":"gpt-4o-mini","messages":[{"role":"user","content":"retry storm"}]}'
+```
+
+Expected decision on Call 2:
+
+```http
+HTTP/1.1 402 Payment Required
+{"error":"BLOCK_DAILY_BUDGET","detail":"..."}
+```
+
+### Step E — Verify the signed SHA-256 receipt ledger offline & clean up
+
+```bash
+amortia-audit verify ./demo_audit.jsonl
+kill $PROXY_PID $MOCK_PID
+rm -f ./amortia.yaml ./demo_audit.jsonl
+```
+
+Expected output:
+
+```text
+[amortia-audit] PASS | records=1 | vouchers=0 | receipts=1 | identities=1 | ...
+```
+
+### Troubleshooting
+- **Port already in use:** Pass `--port 8090` to `amortia-proxy` and update the `curl` URLs accordingly.
+- **`policy_enabled` is `false`:** Confirm `--policy-file ./amortia.yaml` points to an existing readable YAML file with `apiVersion: amortia/v1`.
+- **Want to test without blocking traffic first?** Change `mode: enforce` to `mode: shadow` in `amortia.yaml` — over-budget calls return `200 OK` with `x-amortia-would-block: true`.
+
+---
+
+## 3. Alternative Integration Paths
+
+=== "Claude Code ($20/Day Cap)"
+
+    Cap Claude Code with one environment variable (`ANTHROPIC_BASE_URL=http://127.0.0.1:8080`) and zero raw source-code storage in Parquet.
+    See the complete **[Cap Claude Code Spend at \$20/Day Recipe](../guides/claude-code-spend-cap.md)**.
+
+=== "1-Line Python / FastMCP Middleware"
 
     Wrap an existing FastMCP, FastAPI, or Starlette ASGI app in-process with zero Docker sidecar:
 
     ```python
     from amortia import wrap_fastmcp
 
-    # Accepts a FastMCP server object (auto-detects .http_app / .streamable_http_app / .sse_app)
-    # or any standard ASGI application via wrap_asgi_app(app, ...)
     app = wrap_fastmcp(
         my_fastmcp_server,
-        network="base-sepolia",
+        network="anvil",
         pricing_mode="eip1559",
         storage_url="sqlite:///./data/vouchers.db",
     )
@@ -79,19 +173,20 @@ This installs the `amortia` facade (`import amortia`), the internal packages (`a
     Run with Uvicorn:
 
     ```bash
-    uvicorn my_server:app --host 0.0.0.0 --port 8080
+    uvicorn my_server:app --host 127.0.0.1 --port 8080
     ```
 
-=== "Option C: Scaffold a Docker Sidecar Bundle"
+=== "Docker Sidecar Bundle"
 
-    Generate a ready-to-run `.env.amortia`, `docker-compose.amortia.yml`, and executable `verify_sidecar.sh` in one command:
+    Generate a ready-to-run `.env.amortia`, `docker-compose.amortia.yml`, starter `amortia.yaml`, and executable `verify_sidecar.sh`:
 
     ```bash
     amortia-proxy init \
       --target http://host.docker.internal:8000 \
-      --network base-sepolia \
-      --asset usdc \
-      --storage sqlite \
+      --network anvil \
+      --storage valkey \
+      --pricing amm \
+      --policy \
       --out-dir ./my-sidecar
 
     cd my-sidecar
@@ -99,67 +194,25 @@ This installs the `amortia` facade (`import amortia`), the internal packages (`a
     ./verify_sidecar.sh
     ```
 
----
+=== "Claude Desktop / Cursor MCP Bridge"
 
-## 3. Call & Verify from an Agent Client
+    Print a ready-to-paste `mcpServers` block for `claude_desktop_config.json` or `.cursor/mcp.json`:
 
-Use `EconomicMCPClient` to automatically negotiate HTTP `402` quotes, enforce a hard session budget ceiling, verify the provider's signed `SHA-256` receipt, and append to a hash-chained JSONL ledger:
+    ```bash
+    amortia-bridge \
+      --url http://127.0.0.1:8080 \
+      --budget-wei 10000000000000000 \
+      --audit-log ~/.amortia/stdio_audit.jsonl \
+      --print-claude-config
+    ```
 
-```python
-import asyncio
-from amortia import EconomicMCPClient, verify_audit_ledger
-
-async def main() -> None:
-    client = EconomicMCPClient(
-        private_key="0x<CLIENT_PRIVATE_KEY>",
-        budget_wei=10**16,          # Hard ceiling (0.01 ETH or 10_000_000_000_000_000 base units)
-        max_units_per_call=5,
-        verify_receipts=True,
-        audit_log_path="/tmp/amortia_audit.jsonl",
-    )
-
-    response, receipt = await client.call_tool(
-        proxy_url="http://127.0.0.1:8080",
-        tool_name="compute_digest",
-        arguments={"text": "hello-amortia"},
-    )
-    print("Tool result:", response)
-    print("Metered cost:", receipt.actual_cost, "output_hash:", receipt.output_hash)
-
-    report = verify_audit_ledger("/tmp/amortia_audit.jsonl")
-    print("Ledger valid:", report.valid, "records:", report.total_records)
-
-asyncio.run(main())
-```
-
-Verify the ledger independently from the CLI:
-
-```bash
-amortia-audit verify /tmp/amortia_audit.jsonl
-```
-
-Expected output:
-
-```text
-[amortia-audit] PASS | records=1 | vouchers=1 | receipts=1 | identities=1 | total_metered_wei=100000000000000
-  DIDs: did:erc8004:31337:0x0000000000000000000000000000000000008004:1
-```
-
-!!! tip "Looking for Zero-Crypto Multi-Provider LLM Firewalls (Claude Code, Gemini, OpenAI, DeepSeek, Kimi)?"
-    Jump straight to the **[Multi-Provider LLM Gateway Guide](../guides/multi-provider-gateway.md)** or **[Cap Claude Code Spend at \$20/Day](../guides/claude-code-spend-cap.md)**.
+    See the [IDE & Desktop Bridge guide](../sdk/ide-bridge.md) for `--require-did` and Base RPC owner verification options.
 
 ---
 
-## 4. Connect Claude Desktop or Cursor
+## 4. Next Steps
 
-Print a ready-to-paste `mcpServers` block for `claude_desktop_config.json` or `.cursor/mcp.json`:
-
-```bash
-amortia-bridge \
-  --url http://127.0.0.1:8080 \
-  --budget-wei 10000000000000000 \
-  --audit-log ~/.amortia/stdio_audit.jsonl \
-  --print-claude-config
-```
-
-See the [IDE & Desktop Bridge guide](../sdk/ide-bridge.md) for `--require-did` and Base RPC owner verification options.
+- **[Cap Claude Code Spend ($20/Day)](../guides/claude-code-spend-cap.md)** — Production recipe for local coding agents.
+- **[Multi-Provider LLM Gateway](../guides/multi-provider-gateway.md)** — Route Anthropic, OpenAI, Gemini, DeepSeek, Kimi, Azure, Vertex, and Bedrock with failover.
+- **[Enterprise Rollout](../guides/enterprise-rollout.md)** — Shadow mode, Valkey/PostgreSQL HPA counters, S3/GCS WORM, and Traefik/NGINX `/authz`.
+- **[EU AI Act & Swiss FINMA Control Map](../guides/compliance-eu-ai-act-finma.md)** — Technical controls supporting regulated deployments.

@@ -1,6 +1,6 @@
 site_name: Amortia Docs
 site_url: https://amortia.cloud/docs/
-site_description: Open-source W3C DID identity, EIP-1559/Virtual-AMM dynamic pricing, SHA-256 receipt auditing, and amortized Base L2 USDC/ETH settlement for unmodified MCP servers and A2A agents.
+site_description: Open-source AI agent spend firewall, per-agent budget caps, signed SHA-256 receipts, /authz gateway hook, and optional Base L2 USDC settlement for MCP and A2A agents.
 repo_name: amortia/amortia
 repo_url: https://github.com/amortia/amortia
 edit_uri: edit/main/docs/
@@ -11,12 +11,11 @@ site_dir: build/docs
 
 theme:
   name: material
+  custom_dir: docs/overrides
   language: en
   logo: assets/amortia-mark.svg
   favicon: assets/favicon.png
-  font:
-    text: Inter
-    code: JetBrains Mono
+  font: false
   palette:
     # Default dark mode (slate) with optional light toggle
     - scheme: slate
@@ -50,11 +49,8 @@ theme:
 
 extra_css:
   - stylesheets/extra.css
-  - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css
 
 extra_javascript:
-  - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js
-  - https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js
   - javascripts/katex.js
 
 extra:

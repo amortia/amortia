@@ -3,90 +3,204 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Legal Notice, Privacy &amp; Licensing — Amortia</title>
+  <title>Legal Notice, Privacy &amp; Licensing | Amortia</title>
+  <meta name="description" content="Amortia imprint (Zurich, Switzerland), Apache-2.0 and commercial licensing boundaries, Swiss FADP &amp; EU GDPR privacy disclosures, external infrastructure inventory, and smart-contract disclaimers." />
+  <link rel="canonical" href="https://amortia.cloud/legal.html" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="brand/svg/amortia-mark.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="brand/png/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="brand/png/apple-touch-icon-180.png" />
   <link rel="manifest" href="site.webmanifest" />
-  <link rel="stylesheet" href="css/fonts.css" />
+  <meta name="theme-color" content="#070B16" />
+
+  <meta property="og:site_name" content="Amortia" />
+  <meta property="og:title" content="Legal Notice, Privacy &amp; Licensing | Amortia" />
+  <meta property="og:description" content="Imprint, Swiss FADP &amp; EU GDPR data-flow inventory, Cal.com scheduling disclosure, Apache-2.0 licensing, and smart-contract disclaimers." />
+  <meta property="og:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+  <meta property="og:url" content="https://amortia.cloud/legal.html" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Legal Notice, Privacy &amp; Licensing | Amortia" />
+  <meta name="twitter:description" content="Imprint, Swiss FADP &amp; EU GDPR data-flow inventory, and Apache-2.0 licensing for Amortia." />
+  <meta name="twitter:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "url": "https://amortia.cloud/legal.html",
+    "name": "Legal Notice, Privacy & Licensing — Amortia",
+    "isPartOf": { "@id": "https://amortia.cloud/#website" },
+    "publisher": { "@id": "https://amortia.cloud/#organization" }
+  }
+  </script>
+
+  <link rel="preload" as="font" type="font/woff2" href="fonts/space-grotesk-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/inter-latin.woff2" crossorigin />
   <style>
-    :root {
-      --bg: #070B16; --surface: #0F172A; --border: #1E293B;
-      --text: #F8FAFC; --muted: #94A3B8; --sky: #38BDF8; --emerald: #10B981;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
-    .wrap { max-width: 820px; margin: 0 auto; padding: 48px 24px 88px; }
-    nav { display: flex; align-items: center; justify-content: space-between; padding-bottom: 24px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; color: var(--text); text-decoration: none; }
-    .brand img { width: 30px; height: 30px; display: block; }
-    .brand-word .accent { color: var(--sky); }
-    nav a.back { color: var(--sky); text-decoration: none; font-size: 14px; font-weight: 500; }
-    nav a.back:hover { text-decoration: underline; }
-    h1 { font-family: 'Space Grotesk', sans-serif; font-size: 32px; letter-spacing: -0.02em; margin-bottom: 8px; }
-    .sub { color: var(--muted); font-size: 14px; margin-bottom: 36px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; margin-bottom: 22px; }
-    h2 { font-family: 'Space Grotesk', sans-serif; font-size: 20px; margin-bottom: 12px; color: var(--text); }
-    p, li { color: #CBD5E1; font-size: 15px; margin-bottom: 10px; }
-    ul { padding-left: 20px; }
-    a { color: var(--sky); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    code { font-family: 'JetBrains Mono', monospace; font-size: 13px; background: #1E293B; padding: 2px 6px; border-radius: 5px; color: #E2E8F0; }
-    footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url("fonts/inter-latin.woff2") format("woff2")}
+    @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:600 700;font-display:swap;src:url("fonts/space-grotesk-latin.woff2") format("woff2")}
+    @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 600;font-display:swap;src:url("fonts/jetbrains-mono-latin.woff2") format("woff2")}
+    .legal-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 26px; margin-bottom: 20px; }
+    .legal-card h2 { font-size: 21px; margin-bottom: 12px; }
+    .legal-card p, .legal-card li { color: var(--text-2); font-size: 15px; margin-bottom: 10px; }
+    .legal-card ul { padding-left: 20px; }
+    .review-note { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: var(--radius-md); padding: 14px 16px; margin-top: 12px; font-size: 14px; color: var(--text-2); }
   </style>
+  <link rel="stylesheet" href="css/design-system.css" />
 </head>
 <body>
-  <div class="wrap">
-    <nav>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-aura"></div>
+  </div>
+
+  <div class="nav-wrap" id="site-nav-wrap" data-mobile-breakpoint="860">
+    <nav class="nav" aria-label="Primary navigation">
       <a class="brand" href="/">
-        <img src="brand/svg/amortia-mark.svg" alt="Amortia" width="30" height="30" />
+        <img src="brand/svg/amortia-mark.svg" alt="Amortia prism emblem" width="30" height="30" />
         <span class="brand-word">Amort<span class="accent">ia</span></span>
       </a>
-      <a class="back" href="/">&larr; Back to Amortia Home</a>
+      <div class="nav-primary">
+        <a class="nav-link" href="/#interactive-demo">Demo</a>
+        <a class="nav-link" href="docs/">Docs</a>
+        <a class="nav-link" href="research.html">Research</a>
+        <a class="nav-link" href="/#pricing">Pricing</a>
+        <a class="nav-link" href="about.html">About</a>
+        <a class="nav-link active" href="legal.html" aria-current="page">Legal &amp; Privacy</a>
+      </div>
+      <div class="nav-cta">
+        <a class="btn btn-primary btn-sm desktop-only" href="/#request-pilot">Request a Pilot</a>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
+          <svg id="nav-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
+          <svg id="nav-icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="display:none;"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>
+        </button>
+      </div>
     </nav>
-
-    <h1>Legal Notice, Privacy &amp; Licensing</h1>
-    <p class="sub">Last updated: December 2026 &middot; Jurisdiction: Zurich, Switzerland</p>
-
-    <div class="card">
-      <h2>1. Imprint (Impressum)</h2>
-      <p><strong>Amortia&trade;</strong> is an independent open-source software project and pre-incorporation technology initiative operated by:</p>
-      <p>
-        <strong>Julius Lhamo Landes</strong><br />
-        Zurich, Switzerland<br />
-        Email: <a href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a><br />
-        Website: <a href="https://amortia.cloud">https://amortia.cloud</a><br />
-        GitHub Organization: <a href="https://github.com/amortia" target="_blank" rel="noopener">https://github.com/amortia</a>
-      </p>
+    <div class="mobile-nav" id="mobile-menu" hidden>
+      <nav class="mobile-nav-inner" aria-label="Mobile navigation">
+        <ul class="mobile-nav-list">
+          <li><a href="/">Home</a></li>
+          <li><a href="/#interactive-demo">Interactive Demo</a></li>
+          <li><a href="docs/">Documentation</a></li>
+          <li><a href="research.html">Research (12 Notes)</a></li>
+          <li><a href="/#pricing">Pricing</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="legal.html" class="active" aria-current="page">Legal &amp; Privacy</a></li>
+        </ul>
+      </nav>
     </div>
-
-    <div class="card">
-      <h2>2. Copyright, Open-Source &amp; Trademark Notice</h2>
-      <ul>
-        <li><strong>Open-Source Core (<code>amortia/amortia</code>):</strong> Copyright &copy; 2026 Julius Lhamo Landes. Licensed under the <a href="https://github.com/amortia/amortia/blob/main/LICENSE" target="_blank" rel="noopener">Apache License, Version 2.0</a>. See the repository <code>NOTICE</code> file for attribution details.</li>
-        <li><strong>Amortia Cloud &amp; Brand Assets:</strong> &copy; 2026 Julius Lhamo Landes. All rights reserved. The name <strong>Amortia&trade;</strong>, the Amortia Prism emblem, visual identity assets, and the commercial <code>Amortia Cloud</code> control plane are proprietary and not covered by the Apache-2.0 grant except for factual reference as permitted under Section 6 of the Apache License 2.0.</li>
-        <li><strong>Research Provenance:</strong> Amortia originated from independent M.Sc. thesis research at the University of Zurich (BDLT Group). The University of Zurich is not the operator or commercial guarantor of Amortia&trade; or Amortia Cloud.</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <h2>3. Privacy Notice (Swiss FADP &amp; EU GDPR)</h2>
-      <ul>
-        <li><strong>Zero Tracking Cookies &amp; Zero Third-Party Analytics:</strong> This static website (<code>amortia.cloud</code>) sets no marketing, advertising, or behavioral tracking cookies and loads no third-party analytics trackers.</li>
-        <li><strong>Infrastructure &amp; Security Logs:</strong> Traffic is served via GitHub Pages behind Cloudflare edge security (DDoS protection, TLS encryption, WAF). Standard technical connection metadata (such as IP address and request timestamp) may be transiently processed by Cloudflare and GitHub strictly for network security and delivery.</li>
-        <li><strong>Demo Inquiries &amp; Email:</strong> If you contact <a href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a> to request a demo or enterprise pilot, your message is handled via iCloud+ Custom Email Domain solely to respond to your inquiry. You may request deletion of your correspondence at any time by emailing <a href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a>.</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <h2>4. Smart Contract &amp; Software Disclaimer</h2>
-      <p>All open-source software and smart contracts in <code>amortia/amortia</code> are provided "AS IS", without warranty of any kind, express or implied, as set forth in the Apache License 2.0. Production mainnet custody of material funds requires an independent smart-contract security audit.</p>
-    </div>
-
-    <footer>
-      <span>&copy; 2026 Julius Lhamo Landes &mdash; Amortia&trade;. All rights reserved.</span>
-      <span><a href="/">Home</a> &middot; <a href="about.html">About</a> &middot; <a href="docs/">Docs</a> &middot; <a href="brand/brand-kit.html">Brand Kit</a> &middot; <a href="https://github.com/amortia/amortia/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a></span>
-    </footer>
   </div>
+
+  <main id="main-content" class="section-tight">
+    <div class="narrow">
+      <div class="eyebrow">Imprint, Data Flows &amp; Licensing</div>
+      <h1 style="font-size:clamp(30px,4.2vw,42px);margin-bottom:8px;">Legal Notice, Privacy &amp; Licensing</h1>
+      <p style="color:var(--muted);font-size:14.5px;margin-bottom:32px;">Last updated: 17 December 2026 &middot; Jurisdiction: Zurich, Switzerland</p>
+
+      <section class="legal-card" aria-labelledby="imprint-heading">
+        <h2 id="imprint-heading">1. Imprint (Impressum) &amp; Operator</h2>
+        <p><strong>Amortia&trade;</strong> is an independent open-source software project and pre-incorporation technology initiative operated by:</p>
+        <p>
+          <strong>Julius Lhamo Landes</strong><br />
+          Zurich, Switzerland<br />
+          Email: <a href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a><br />
+          Website: <a href="https://amortia.cloud">https://amortia.cloud</a><br />
+          GitHub Organization: <a href="https://github.com/amortia" target="_blank" rel="noopener">https://github.com/amortia</a>
+        </p>
+      </section>
+
+      <section class="legal-card" aria-labelledby="licensing-heading">
+        <h2 id="licensing-heading">2. Copyright, Open-Source &amp; Trademark Notice</h2>
+        <ul>
+          <li><strong>Open-Source Core (<code>amortia/amortia</code>, v1.0.0):</strong> Copyright &copy; 2026 Julius Lhamo Landes. Licensed under the <a href="https://github.com/amortia/amortia/blob/main/LICENSE" target="_blank" rel="noopener">Apache License, Version 2.0</a>. See the repository <code>NOTICE</code> file for attribution details.</li>
+          <li><strong>Amortia Cloud (Private Beta) &amp; Brand Assets:</strong> &copy; 2026 Julius Lhamo Landes. All rights reserved. The name <strong>Amortia&trade;</strong>, the Amortia Prism emblem, visual identity assets, and the commercial <code>Amortia Cloud</code> control plane are proprietary and not covered by the Apache-2.0 grant except for factual reference as permitted under Section 6 of the Apache License 2.0.</li>
+          <li><strong>Research Provenance:</strong> Amortia originated from independent M.Sc. thesis research at the University of Zurich (BDLT Group). The University of Zurich is not the operator, contracting entity, or commercial guarantor of Amortia&trade; or Amortia Cloud.</li>
+        </ul>
+      </section>
+
+      <section class="legal-card" aria-labelledby="privacy-heading">
+        <h2 id="privacy-heading">3. Privacy Notice &amp; External Service Inventory (Swiss FADP &amp; EU GDPR)</h2>
+        <p>We separate data processing across (a) static website visitors, (b) outbound scheduling or email inquiries, and (c) separate commercial Amortia Cloud pilots (governed by separate pilot terms).</p>
+
+        <div class="scroll-region" tabindex="0" role="region" aria-label="External infrastructure and third-party data-flow inventory" style="margin:16px 0;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Service / Recipient</th>
+                <th scope="col">Purpose</th>
+                <th scope="col">Data Processed &amp; Cookies</th>
+                <th scope="col">When Triggered</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>GitHub Pages</strong> (GitHub, Inc.)</td>
+                <td>Static website &amp; documentation hosting</td>
+                <td>Standard HTTP request metadata (IP address, user agent, timestamp) for delivery and abuse prevention.</td>
+                <td>Every page load on <code>amortia.cloud</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Cloudflare, Inc.</strong></td>
+                <td>CDN, TLS termination, DDoS protection &amp; WAF</td>
+                <td>Transient connection metadata and strictly necessary security cookies (such as <code>cf_clearance</code> when edge challenge protection triggers).</td>
+                <td>Every page load on <code>amortia.cloud</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>jsDelivr CDN</strong> (KaTeX math rendering)</td>
+                <td>Client-side rendering of mathematical formulas</td>
+                <td>Standard CDN HTTP request metadata (IP address, user agent).</td>
+                <td>Only on math-enabled research articles and math-enabled documentation pages (not loaded on Homepage, About, Legal, Brand Kit, or non-math docs).</td>
+              </tr>
+              <tr>
+                <td><strong>Cal.com, Inc.</strong></td>
+                <td>Optional 15-minute technical demo &amp; pilot scheduling</td>
+                <td>Name, email, timezone, and optional scheduling notes entered directly on Cal.com. <strong>No personal details are passed in URL query strings from <code>amortia.cloud</code>.</strong></td>
+                <td>Only if you explicitly click the external Cal.com scheduling link.</td>
+              </tr>
+              <tr>
+                <td><strong>Apple iCloud+ Custom Email Domain</strong></td>
+                <td>Direct email correspondence for demos, pilots, research, and security reports</td>
+                <td>Sender email address, headers, and message content you choose to send to <code>julius.landes@amortia.cloud</code>.</td>
+                <td>Only if you email us directly.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ul>
+          <li><strong>Zero Behavioral Trackers &amp; Zero Advertising Cookies:</strong> <code>amortia.cloud</code> loads no third-party behavioral analytics, fingerprinting scripts, or advertising cookies. All web fonts (Inter, Space Grotesk, JetBrains Mono) are self-hosted locally on <code>amortia.cloud</code> (zero requests to Google Fonts). An optional first-party aggregate analytics module is included in the codebase in a <strong>disabled state</strong> and will remain disabled until privacy review, consent assessment, and retention configuration are completed.</li>
+          <li><strong>Retention &amp; Deletion:</strong> Email inquiries are retained only as long as needed to handle your inquiry, pilot evaluation, or statutory obligations. You may request access, correction, or deletion of your correspondence at any time by emailing <a href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a>.</li>
+          <li><strong>Your Rights (Swiss FADP &amp; EU GDPR):</strong> Where applicable, you have rights to request information/access, rectification, erasure, restriction of processing, data portability, and to lodge a complaint with the Swiss Federal Data Protection and Information Commissioner (FDPIC) or your local EU supervisory authority.</li>
+        </ul>
+
+        <div class="review-note">
+          <strong>Transparency Note — Items Flagged for Legal Counsel Review Before Paid Scaling:</strong> Exact cross-border transfer safeguard wording (Swiss-US DPF / EU SCCs for GitHub, Cloudflare, Cal.com, and iCloud+), exact edge-log retention windows per vendor, formal DPA templates for Amortia Cloud pilot customers, and formal legal entity details upon incorporation are scheduled for review with Swiss/EU privacy counsel prior to general commercial availability of Amortia Cloud.
+        </div>
+      </section>
+
+      <section class="legal-card" aria-labelledby="disclaimer-heading">
+        <h2 id="disclaimer-heading">4. Software, Compliance &amp; Smart-Contract Disclaimer</h2>
+        <ul>
+          <li><strong>Apache-2.0 As-Is Warranty:</strong> All open-source software and smart contracts in <code>amortia/amortia</code> are provided "AS IS", without warranty of any kind, express or implied, as set forth in the Apache License 2.0.</li>
+          <li><strong>No Formal Regulatory Certification:</strong> Amortia provides technical controls (spend caps, kill-switches, hash-only WORM logs) designed to <em>support</em> enterprise compliance programs (such as EU AI Act Art. 12/14/15 and Swiss FINMA Circ. 2023/1). Using Amortia does not by itself confer legal compliance or regulatory certification.</li>
+          <li><strong>Smart-Contract Audit Status:</strong> Contracts in <code>contracts/</code> are verified on Base Sepolia and covered by Foundry fuzz tests and Slither CI, but have <strong>not yet undergone an external commercial smart-contract security audit</strong>. Production mainnet custody of material funds requires an independent audit first.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="foot-legal">
+        <span>&copy; 2026 Julius Lhamo Landes &mdash; Amortia&trade;. Open-source Core licensed under Apache-2.0.</span>
+        <span><a href="/">Home</a> &middot; <a href="about.html">About</a> &middot; <a href="docs/">Docs</a> &middot; <a href="research.html">Research</a> &middot; <a href="brand/brand-kit.html">Brand Kit</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/analytics.js" defer></script>
+  <script src="js/main.js" defer></script>
 </body>
 </html>

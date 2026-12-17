@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {% set page_title = (page.title ~ " — Amortia Docs") if page and page.title else config.site_name %}
+  {% set page_desc = (page.meta.description if page and page.meta and page.meta.description else config.site_description) %}
+  {% set page_url = page.canonical_url if page and page.canonical_url else config.site_url %}
+  <meta property="og:site_name" content="Amortia" />
+  <meta property="og:title" content="{{ page_title | e }}" />
+  <meta property="og:description" content="{{ page_desc | e }}" />
+  <meta property="og:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+  <meta property="og:url" content="{{ page_url | e }}" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{{ page_title | e }}" />
+  <meta name="twitter:description" content="{{ page_desc | e }}" />
+  <meta name="twitter:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://amortia.cloud/"},
+      {"@type": "ListItem", "position": 2, "name": "Documentation", "item": "https://amortia.cloud/docs/"}{% if page and page.title and page.canonical_url != "https://amortia.cloud/docs/" %},
+      {"@type": "ListItem", "position": 3, "name": {{ page.title | tojson }}, "item": {{ page_url | tojson }}}{% endif %}
+    ]
+  }
+  </script>
+  {% if page and page.meta and page.meta.math %}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <style>
+    .md-typeset .arithmatex,
+    .md-typeset .katex-display {
+      max-width: 100% !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      -webkit-overflow-scrolling: touch;
+    }
+    .md-typeset .katex-display > .katex {
+      max-width: 100%;
+    }
+  </style>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  {% if page and page.meta and page.meta.math %}
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  {% endif %}
+{% endblock %}

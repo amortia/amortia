@@ -1,3 +1,7 @@
+---
+description: "Deploy amortia-proxy with Docker and Docker Compose sidecars, pre-built GHCR multi-arch images, and automated amortia-proxy init scaffolding."
+---
+
 # Docker Images & Compose Sidecars
 
 Amortia publishes official multi-architecture container images (`linux/amd64` and `linux/arm64` for Apple Silicon and AWS Graviton) to **GitHub Container Registry (GHCR)**.

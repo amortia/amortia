@@ -1,3 +1,8 @@
+---
+description: "Configure Amortia's 6 pricing engines (fixed, tiered, EIP-1559, Virtual AMM, Latency PID, Priority Lanes) and 6 metering schedules for AI agents."
+math: true
+---
+
 # Dynamic Pricing, Metering & Spend Firewall
 
 Amortia separates pricing into two **orthogonal, composable axes**:

@@ -1,3 +1,7 @@
+---
+description: "Release history and changelog for Amortia from initial skeleton through v1.0.0 GA including Cloud IAM streaming failover, SBOM CI, and compliance guides."
+---
+
 # Changelog & Release History
 
 All open-source releases of `amortia` on [PyPI](https://pypi.org/project/amortia/) and [GitHub Releases](https://github.com/amortia/amortia/releases). Every mechanism is empirically validated in our [12 Technical Notes](../research/index.md).

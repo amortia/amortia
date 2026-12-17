@@ -7,6 +7,8 @@ on:
       - "site/**"
       - "docs/**"
       - "packages/**"
+      - "scripts/build_site.py"
+      - "scripts/qa_audit.py"
       - "scripts/generate_llms_txt.py"
       - "scripts/export_openapi.py"
       - "mkdocs.yml"
@@ -45,16 +47,14 @@ jobs:
         with:
           enablement: true
 
-      - name: Assemble static site, generate llms.txt & openapi.json, and build MkDocs Material docs
+      - name: Assemble static site, generate llms.txt & openapi.json, build MkDocs docs, and run QA gate
         run: |
-          mkdir -p _site/brand
-          cp -r site/* _site/
-          cp -r brand/* _site/brand/
-          cp brand/png/favicon.ico _site/favicon.ico
+          mkdir -p _site
+          PYTHONPATH=packages mkdocs build --strict -d _site/docs
+          python scripts/build_site.py --repo-root . --out-dir _site --preserve-docs
           python scripts/generate_llms_txt.py --repo-root . --out-dir _site
           PYTHONPATH=packages python scripts/export_openapi.py --out _site/openapi.json
-          PYTHONPATH=packages mkdocs build --strict -d _site/docs
-          touch _site/.nojekyll
+          python scripts/qa_audit.py --repo-root . --site-dir _site
           chmod -R a+rX _site
           ls -la _site _site/docs _site/docs/demos
 

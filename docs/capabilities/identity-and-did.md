@@ -1,3 +1,7 @@
+---
+description: "Verify AI agent counterparties with W3C did:erc8004 decentralized identity documents, /.well-known/did.json discovery, and on-chain ownership checks."
+---
+
 # W3C DID Identity (`did:erc8004`)
 
 Amortia binds every proxied MCP server or A2A specialist agent to a **W3C DID Core v1.0** decentralized identifier anchored to an on-chain **ERC-8004 Identity Registry**, without requiring any changes to the upstream server.

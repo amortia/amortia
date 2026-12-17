@@ -1,3 +1,8 @@
+---
+description: "Discover Amortia Core v1.0.0: open-source AI agent spend firewall, per-agent USD budgets, signed SHA-256 receipts, /authz gateway hook, and optional Base L2 settlement."
+math: true
+---
+
 # What is Amortia?
 
 **Amortia** is an open-source (**Apache-2.0**) spend-firewall, multi-provider LLM gateway, W3C DID identity, and cryptographic audit middleware for unmodified **Anthropic Claude (Claude Code)**, **Google Gemini**, **OpenAI / DeepSeek / Kimi / vLLM**, **Model Context Protocol (MCP)** tool servers, and **Agent2Agent (A2A)** specialist agents.
