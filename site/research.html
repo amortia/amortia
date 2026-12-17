@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Research &amp; Benchmarks — Amortia</title>
-  <meta name="description" content="Empirical benchmarks, mechanism-design technical notes (HTML &amp; PDF), and reproducible evaluation suites from Amortia Research." />
+  <meta name="description" content="12 empirical benchmark technical notes (HTML &amp; PDF) validating Amortia's AI agent spend firewall, sub-millisecond sidecar latency, multi-replica SIGKILL chaos, live GPU vLLM, and optional L2 settlement." />
   <link rel="canonical" href="https://amortia.cloud/research.html" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="brand/svg/amortia-mark.svg" />
@@ -14,7 +14,7 @@
   <meta name="theme-color" content="#070B16" />
   <meta property="og:site_name" content="Amortia" />
   <meta property="og:title" content="Research &amp; Benchmarks — Amortia" />
-  <meta property="og:description" content="12 empirical technical notes: 24x–31x LLM retry-storm cutoff, 0.98 ms live TCP sidecar overhead, 3-replica SIGKILL chaos, live NVIDIA L4 CUDA vLLM, and 1,130x Base L2 gas amortization." />
+  <meta property="og:description" content="12 empirical technical notes: 24x–31x LLM retry-storm cutoff, 0.98 ms live TCP sidecar overhead, 3-replica SIGKILL chaos, live NVIDIA L4 CUDA vLLM, and optional 1,130x Base L2 gas amortization." />
   <meta property="og:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
   <meta property="og:url" content="https://amortia.cloud/research.html" />
   <meta property="og:type" content="website" />
@@ -32,250 +32,90 @@
   </script>
   <link rel="preload" as="font" type="font/woff2" href="fonts/space-grotesk-latin.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/inter-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/jetbrains-mono-latin.woff2" crossorigin />
   <style>
     @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url("fonts/inter-latin.woff2") format("woff2")}
     @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:600 700;font-display:swap;src:url("fonts/space-grotesk-latin.woff2") format("woff2")}
     @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 600;font-display:swap;src:url("fonts/jetbrains-mono-latin.woff2") format("woff2")}
   </style>
+  <link rel="stylesheet" href="css/design-system.css" />
   <style>
-    :root {
-      --bg: #070B16;
-      --surface: #0F172A;
-      --surface-alt: #131E38;
-      --border: #1E293B;
-      --border-hi: #334155;
-      --text: #F8FAFC;
-      --text-2: #CBD5E1;
-      --muted: #94A3B8;
-      --blue: #0052FF;
-      --sky: #38BDF8;
-      --emerald: #10B981;
-      --amber: #F59E0B;
-      --purple: #A78BFA;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
-    .bg-stage { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
-    .paper-card, .repo-banner > *, .grid-2 > * { min-width: 0; }
-    .paper-card p a, .repo-banner p a { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
-    a { color: inherit; text-decoration: none; }
-    a:focus-visible, button:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
-    .skip-link {
-      position: absolute; left: 16px; top: -64px; z-index: 100;
-      padding: 10px 16px; border-radius: 10px;
-      background: var(--blue); color: #fff; font-weight: 600; font-size: 14px;
-      border: 2px solid var(--sky); transition: top .15s ease;
-    }
-    .skip-link:focus { top: 14px; }
-    code {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.86em;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid var(--border);
-      padding: 2px 6px;
-      border-radius: 6px;
-      color: #E2E8F0;
-    }
-
-    .bg-grid {
-      position: fixed; inset: 0; pointer-events: none; z-index: -2;
-      background-image:
-        linear-gradient(to right, rgba(51, 65, 85, 0.14) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(51, 65, 85, 0.14) 1px, transparent 1px);
-      background-size: 72px 72px;
-      mask-image: radial-gradient(ellipse 80% 55% at 50% 0%, #000 40%, transparent 100%);
-    }
-    .bg-aura {
-      position: fixed; top: -180px; left: 50%; transform: translateX(-50%);
-      width: 960px; height: 500px; pointer-events: none; z-index: -1;
-      background: radial-gradient(ellipse at center, rgba(0, 82, 255, 0.22) 0%, rgba(16, 185, 129, 0.08) 48%, transparent 76%);
-      filter: blur(42px);
-    }
-
-    .nav-wrap {
-      position: sticky; top: 0; z-index: 40;
-      background: rgba(7, 11, 22, 0.82);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(30, 41, 59, 0.85);
-    }
-    .nav {
-      max-width: 1160px; margin: 0 auto; padding: 14px 24px;
-      display: flex; align-items: center; justify-content: space-between; gap: 20px;
-    }
-    .brand {
-      display: flex; align-items: center; gap: 10px;
-      font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; letter-spacing: -0.02em;
-    }
-    .brand img { width: 32px; height: 32px; display: block; }
-    .brand-word .accent { color: var(--sky); }
-    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 500; color: var(--muted); }
-    .nav-links a:hover, .nav-links a.active { color: var(--text); }
-    .nav-cta { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-    .nav-cta .btn { white-space: nowrap; }
-    .nav-toggle {
-      display: none; align-items: center; justify-content: center;
-      width: 40px; height: 40px; border-radius: 10px;
-      background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border-hi);
-      color: var(--text); cursor: pointer; flex-shrink: 0;
-    }
-    .nav-toggle:hover { border-color: var(--sky); }
-    .mobile-menu { border-top: 1px solid var(--border); background: rgba(7, 11, 22, 0.98); padding: 12px 20px 18px; }
-    .mobile-menu[hidden] { display: none; }
-    .mobile-menu-links { display: flex; flex-direction: column; gap: 4px; max-width: 1160px; margin: 0 auto; }
-    .mobile-menu-links a { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--text-2); }
-    .mobile-menu-links a:hover, .mobile-menu-links a.active { background: var(--surface); color: var(--sky); }
-
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      font-weight: 600; font-size: 14px; border-radius: 10px; padding: 10px 18px;
-      transition: all .16s ease; cursor: pointer; border: 1px solid transparent;
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--blue), #0284C7);
-      color: #fff; box-shadow: 0 6px 24px rgba(0, 82, 255, 0.32);
-    }
-    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(0, 82, 255, 0.44); }
-    .btn-ghost { color: var(--text-2); padding: 9px 14px; border-color: var(--border); background: rgba(15,23,42,0.55); }
-    .btn-ghost:hover { border-color: var(--sky); color: var(--text); }
-
-    .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
-
-    .hero { padding: 78px 0 54px; text-align: center; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500;
-      color: #93C5FD; background: rgba(19, 30, 56, 0.85);
-      border: 1px solid rgba(37, 99, 235, 0.55);
-      padding: 6px 15px; border-radius: 999px; margin-bottom: 22px;
-    }
-    .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    .hero { padding: 72px 0 48px; text-align: center; }
     .hero h1 {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: clamp(34px, 5.2vw, 56px);
-      font-weight: 700; line-height: 1.09; letter-spacing: -0.03em;
-      max-width: 840px; margin: 0 auto 18px;
+      font-size: clamp(34px, 5vw, 54px); font-weight: 700; line-height: 1.09; letter-spacing: -0.03em;
+      max-width: 860px; margin: 18px auto 18px;
     }
     .grad-text {
-      background: linear-gradient(95deg, #F8FAFC 10%, #38BDF8 58%, #10B981 100%);
+      background: linear-gradient(95deg, #F8FAFC 10%, #38BDF8 58%, #34D399 100%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
     .hero p.lead {
-      font-size: clamp(15.5px, 1.9vw, 18px); color: var(--muted);
-      max-width: 720px; margin: 0 auto 28px; line-height: 1.65;
+      font-size: clamp(15.5px, 1.9vw, 18px); color: var(--text-2);
+      max-width: 760px; margin: 0 auto 28px; line-height: 1.65;
     }
-
-    section { padding: 48px 0; }
-    .sec-head { max-width: 740px; margin-bottom: 30px; }
-    .eyebrow {
-      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
-      letter-spacing: 0.1em; text-transform: uppercase; color: var(--sky); margin-bottom: 8px;
+    .track-bar {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 10px;
     }
-    .sec-head h2 {
-      font-family: 'Space Grotesk', sans-serif; font-size: clamp(24px, 3.2vw, 34px);
-      letter-spacing: -0.025em; line-height: 1.18; margin-bottom: 10px;
-    }
-    .sec-head p { color: var(--muted); font-size: 15.5px; }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
     .paper-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
       padding: 26px; display: flex; flex-direction: column; gap: 14px;
-      transition: border-color .16s ease;
+      transition: border-color .16s ease; min-width: 0;
     }
     .paper-card:hover { border-color: var(--border-hi); }
     .paper-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .badge {
-      font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
       padding: 4px 10px; border-radius: 999px; letter-spacing: 0.03em;
     }
     .badge-verified { background: rgba(16, 185, 129, 0.14); color: #6EE7B7; border: 1px solid rgba(16, 185, 129, 0.35); }
     .badge-soon { background: rgba(245, 158, 11, 0.12); color: #FCD34D; border: 1px solid rgba(245, 158, 11, 0.35); }
     .badge-format { background: rgba(56, 189, 248, 0.12); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.3); }
-
-    .paper-card h3 {
-      font-family: 'Space Grotesk', sans-serif; font-size: 20px; line-height: 1.28; letter-spacing: -0.015em;
-    }
+    .paper-card h3 { font-size: 20px; line-height: 1.28; letter-spacing: -0.015em; }
     .paper-card p { font-size: 14.5px; color: var(--text-2); flex: 1; }
     .stat-row {
       display: flex; flex-wrap: wrap; gap: 8px;
       padding-top: 10px; border-top: 1px solid rgba(30, 41, 59, 0.9);
     }
     .stat-pill {
-      font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #E2E8F0;
+      font-family: var(--font-mono); font-size: 12px; color: #E2E8F0;
       background: #0B1120; border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px;
     }
     .stat-pill strong { color: var(--sky); }
     .paper-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 2px; }
-    .link-disabled {
-      font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted);
-      border: 1px dashed var(--border-hi); padding: 6px 11px; border-radius: 8px;
-    }
     .link-live {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px; min-height: 38px;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600;
       padding: 7px 13px; border-radius: 8px; transition: all .16s ease;
     }
     .link-live-primary {
-      background: linear-gradient(135deg, var(--blue), #0284C7);
-      color: #fff; border: 1px solid rgba(56, 189, 248, 0.35);
+      background: var(--blue); color: #fff; border: 1px solid rgba(56, 189, 248, 0.35);
       box-shadow: 0 4px 14px rgba(0, 82, 255, 0.25);
     }
-    .link-live-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0, 82, 255, 0.38); }
+    .link-live-primary:hover { background: var(--blue-hi); transform: translateY(-1px); }
     .link-live-pdf {
       background: rgba(16, 185, 129, 0.12); color: #6EE7B7;
       border: 1px solid rgba(16, 185, 129, 0.38);
     }
     .link-live-pdf:hover { background: rgba(16, 185, 129, 0.22); border-color: #34D399; color: #ECFDF5; }
-
     .repo-banner {
       background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(16, 29, 61, 0.92));
       border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 20px; padding: 34px;
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 28px; align-items: center;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 28px; align-items: center;
     }
-    .repo-banner h2 { font-family: 'Space Grotesk', sans-serif; font-size: 26px; margin-bottom: 10px; }
+    .repo-banner > * { min-width: 0; }
+    .repo-banner h2 { font-size: 26px; margin-bottom: 10px; }
     .repo-banner p { font-size: 14.5px; color: var(--text-2); margin-bottom: 14px; }
     .tree-box {
       background: #0B1120; border: 1px solid var(--border-hi); border-radius: 12px;
-      padding: 18px 20px; font-family: 'JetBrains Mono', monospace; font-size: 13px;
+      padding: 18px 20px; font-family: var(--font-mono); font-size: 13px;
       line-height: 1.7; color: #E2E8F0; overflow-x: auto; max-width: 100%;
     }
     .tree-box .dir { color: var(--sky); font-weight: 600; }
     .tree-box .dim { color: var(--muted); }
-
-    footer {
-      border-top: 1px solid var(--border); margin-top: 52px; padding: 40px 0 52px;
-      background: rgba(7, 11, 22, 0.9);
-    }
-    .foot-top {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
-      gap: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
-    }
-    .foot-links { display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; color: var(--muted); }
-    .foot-links a:hover { color: var(--sky); }
-    .foot-legal {
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
-      font-size: 13px; color: var(--muted);
-    }
-    .foot-legal a { color: var(--sky); text-decoration: underline; text-underline-offset: 3px; }
-    @media (max-width: 820px) {
-      .nav { padding: 12px 16px; gap: 10px; }
-      .nav-links { display: none; }
-      .nav-toggle { display: inline-flex; }
-      .nav-cta .btn-primary { padding: 8px 12px; font-size: 13px; }
+    @media (max-width: 640px) {
+      .link-live { min-height: 44px; }
       .hero { padding-top: 44px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
@@ -286,120 +126,45 @@
     <div class="bg-aura"></div>
   </div>
 
-  <div class="nav-wrap" id="site-nav-wrap" data-mobile-breakpoint="820">
-    <nav class="nav" aria-label="Primary navigation">
-      <a class="brand" href="/">
-        <img src="brand/svg/amortia-mark.svg" alt="Amortia Prism Logo" width="32" height="32" />
-        <span class="brand-word">Amort<span class="accent">ia</span></span>
-      </a>
-      <div class="nav-links">
-        <a href="/#interactive-demo">Demo</a>
-        <a href="/#spend-firewall">Product</a>
-        <a href="docs/">Docs</a>
-        <a href="research.html" class="active" aria-current="page">Research</a>
-        <a href="/#pricing">Pricing</a>
-        <a href="about.html">About</a>
-        <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub</a>
-      </div>
-      <div class="nav-cta">
-        <a class="btn btn-primary" href="/#request-pilot">Request a Pilot</a>
-        <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
-          <svg id="nav-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
-          <svg id="nav-icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="display:none;"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>
-        </button>
-      </div>
-    </nav>
-    <div class="mobile-menu" id="mobile-menu" hidden>
-      <nav class="mobile-menu-links" aria-label="Mobile navigation">
-        <a href="/">Home</a>
-        <a href="/#interactive-demo">Interactive Demo</a>
-        <a href="/#spend-firewall">Product</a>
-        <a href="docs/">Docs</a>
-        <a href="research.html" class="active" aria-current="page">Research (12 Notes)</a>
-        <a href="/#pricing">Pricing</a>
-        <a href="about.html">About</a>
-        <a href="legal.html">Legal &amp; Privacy</a>
-        <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub</a>
-      </nav>
-    </div>
-  </div>
+  <!-- @include:header root="" active="research" -->
 
   <main id="main-content">
   <header class="hero">
     <div class="container">
-      <div class="pill">
-        <span class="dot"></span>
-        AMORTIA RESEARCH &middot; EMPIRICAL BENCHMARKS &amp; MECHANISM DESIGN
+      <div class="status-pill">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Amortia Research &middot; 12 Empirical Benchmark Technical Notes</span>
       </div>
-      <h1>Evidence-Backed Economics for <span class="grad-text">Autonomous Agent Networks</span></h1>
+      <h1>Measured Evidence for <span class="grad-text">AI Spend Firewalls &amp; Agent Infrastructure</span></h1>
       <p class="lead">
-        Every pricing controller, optimal-stopping settler, and Layer-2 settlement rail in Amortia is validated against real Base Mainnet blocks, live open-weights LLMs, live NVIDIA datacenter CUDA <code>vLLM</code> GPUs, historical DeFi shocks, and multi-process OS TCP stress tests. All <strong>12 standalone HTML articles</strong> and publication-grade LaTeX PDFs are freely readable below (including a public <a href="https://colab.research.google.com/github/amortia/amortia/blob/main/notebooks/amortia_live_vllm_benchmark.ipynb" target="_blank" rel="noopener" style="color:var(--sky);text-decoration:underline;">1-click Colab live GPU benchmark</a>); full internal harnesses live in our <code>amortia-research</code> repository (available to academic &amp; grant reviewers on request).
+        Every budget cutoff, sub-millisecond proxy sidecar, multi-replica Valkey/PostgreSQL chaos guarantee, live NVIDIA GPU benchmark, and optional Layer-2 settlement contract in Amortia is validated empirically. All <strong>12 standalone HTML articles</strong> and publication-grade LaTeX PDFs are freely readable below—organized into <strong>Track A (Zero-Crypto Spend Firewall &amp; Systems)</strong> and <strong>Track B (Optional L2 Settlement)</strong>, including a public <a class="inline-link" href="https://colab.research.google.com/github/amortia/amortia/blob/main/notebooks/amortia_live_vllm_benchmark.ipynb" target="_blank" rel="noopener">1-click Colab live GPU benchmark</a>.
       </p>
-      <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;">
-        <a class="btn btn-primary" href="docs/capabilities/dynamic-pricing/">Read Formal Equations in Docs &rarr;</a>
-        <a class="btn btn-ghost" href="mailto:julius.landes@amortia.cloud?subject=Amortia%20Research%20Collaboration">Request Early Paper Preprint</a>
+      <div class="track-bar">
+        <a class="btn btn-primary btn-sm" href="#track-enterprise">Track A: Spend Firewall &amp; Systems (7 Notes)</a>
+        <a class="btn btn-secondary btn-sm" href="#track-settlement">Track B: Optional L2 Settlement (5 Notes)</a>
+        <a class="btn btn-ghost btn-sm" href="docs/capabilities/dynamic-pricing/">Formal Equations in Docs &rarr;</a>
       </div>
     </div>
   </header>
 
-  <!-- Section 1: Core Empirical Findings -->
-  <section id="findings">
+  <!-- Track A: Enterprise Spend Firewall, Latency & Distributed Resilience (Zero Crypto Required) -->
+  <section class="section-tight" id="track-enterprise">
     <div class="container">
       <div class="sec-head">
-        <div class="eyebrow">Published Technical Notes &middot; Empirical Benchmarks</div>
-        <h2>Measured Results Powering Amortia</h2>
-        <p>Twelve empirical benchmark studies (TN-01 &ndash; TN-12) published as standalone HTML technical notes (with KaTeX math) and downloadable LaTeX PDF papers. Note: lab, testnet, and simulation measurements are distinguished from production customer deployments.</p>
+        <div class="eyebrow">Track A &middot; Zero-Crypto Spend Firewall, Sidecar Latency &amp; Multi-Replica Resilience</div>
+        <h2>Core Production Systems Benchmarks (7 Technical Notes)</h2>
+        <p>Empirical measurements of retry-storm containment, sub-millisecond TCP sidecar overhead, 3-pod <code>SIGKILL</code> chaos recovery, live NVIDIA L4 CUDA <code>vLLM</code> inference, and congestion-aware SLA scheduling. Zero cryptocurrency required. Lab and simulation setups are distinguished from production customer deployments.</p>
       </div>
 
       <div class="grid-2">
-        <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.4);">
-          <div class="paper-top">
-            <span class="badge badge-verified">VERIFIED ON BASE SEPOLIA</span>
-            <span class="badge badge-format">TN-01 &middot; PUBLISHED (HTML &amp; PDF)</span>
-          </div>
-          <h3><a href="research/l2-gas-amortization.html" style="color:inherit;">1,130&times; Layer-2 Gas Amortization &amp; O(1) Pull-Over-Push Solvency</a></h3>
-          <p>
-            Compares naive per-call on-chain <code>x402</code> settlement (~89k gas/call) against Amortia's cumulative EIP-712 payment channels and <code>EscrowBatchSettlement.sol</code> across native ETH and Circle USDC on Base Sepolia.
-          </p>
-          <div class="stat-row">
-            <span class="stat-pill"><strong>78.85</strong> gas/call (7,500 calls/tx)</span>
-            <span class="stat-pill"><strong>37,478</strong> gas O(1) claim</span>
-            <span class="stat-pill"><strong>$2.93</strong> / 1M calls</span>
-          </div>
-          <div class="paper-actions">
-            <a class="link-live link-live-primary" href="research/l2-gas-amortization.html">Read HTML Article &rarr;</a>
-            <a class="link-live link-live-pdf" href="research/papers/amortia-l2-gas-amortization.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
-          </div>
-        </article>
-
-        <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.4);">
-          <div class="paper-top">
-            <span class="badge badge-verified">57,600 REAL BASE MAINNET BLOCKS</span>
-            <span class="badge badge-format">TN-02 &middot; PUBLISHED (HTML &amp; PDF)</span>
-          </div>
-          <h3><a href="research/guarded-dp-stopping.html" style="color:inherit;">Strictly Causal Guarded-DP Optimal Stopping Under L2 Fee Surges</a></h3>
-          <p>
-            Replays real Base Mainnet <code>eth_feeHistory</code> regimes (including the March 26, 2024 29.50&nbsp;gwei surge) showing why naive online DP loses <code>&minus;15.94%</code> on L2 execution gas during regime shifts&mdash;and how a CV volatility gate + directional Page-CUSUM guard secures strictly non-negative <strong>L2 execution-gas</strong> savings (excluding L1 DA/blob fees) across every regime.
-          </p>
-          <div class="stat-row">
-            <span class="stat-pill"><strong>+6.14%</strong> Burst</span>
-            <span class="stat-pill"><strong>+8.14%</strong> Surge (+24.1 pp)</span>
-            <span class="stat-pill"><strong>+13.39%</strong> Shift</span>
-          </div>
-          <div class="paper-actions">
-            <a class="link-live link-live-primary" href="research/guarded-dp-stopping.html">Read HTML Article &rarr;</a>
-            <a class="link-live link-live-pdf" href="research/papers/amortia-guarded-dp-stopping.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
-          </div>
-        </article>
-
-        <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.4);">
+        <article class="paper-card" style="border-color: rgba(16, 185, 129, 0.5);">
           <div class="paper-top">
             <span class="badge badge-verified">7 LIVE OPEN-WEIGHTS LLMS</span>
             <span class="badge badge-format">TN-03 &middot; PUBLISHED (HTML &amp; PDF)</span>
           </div>
-          <h3><a href="research/llm-retry-containment.html" style="color:inherit;">Runaway LLM Retry-Storm Containment &amp; Sub-1% Proxy Overhead</a></h3>
+          <h3><a href="research/llm-retry-containment.html">Runaway LLM Retry-Storm Containment &amp; Sub-1% Proxy Overhead</a></h3>
           <p>
-            Evaluates EIP-1559 dynamic pricing (&delta;&eta; &lt; 2 stability) and local client circuit breaking across 7 Apple Silicon <code>vllm-metal</code> models (<code>Qwen2.5</code> 1.5B&ndash;14.8B, <code>Llama-3.2</code>, <code>Phi-3.5</code>, <code>Mistral-7B</code>) under adversarial retry loops and multi-provider A2A urgency routing.
+            Evaluates hard spend cutoffs, dynamic pricing (&delta;&eta; &lt; 2 stability), and local client circuit breaking across 7 live Apple Silicon <code>vllm-metal</code> models (<code>Qwen2.5</code> 1.5B&ndash;14.8B, <code>Llama-3.2</code>, <code>Phi-3.5</code>, <code>Mistral-7B</code>) under adversarial retry loops and multi-provider A2A urgency routing.
           </p>
           <div class="stat-row">
             <span class="stat-pill"><strong>23.9&times;&ndash;31.2&times;</strong> spend cut</span>
@@ -412,112 +177,72 @@
           </div>
         </article>
 
-        <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.4);">
+        <article class="paper-card" style="border-color: rgba(16, 185, 129, 0.5);">
           <div class="paper-top">
-            <span class="badge badge-verified">276,937 UNISWAP V2 EVENTS</span>
-            <span class="badge badge-format">TN-04 &middot; PUBLISHED (HTML &amp; PDF)</span>
+            <span class="badge badge-verified">LIVE 3-PROCESS TCP &middot; 1&ndash;100 AGENTS</span>
+            <span class="badge badge-format">TN-10 &middot; PUBLISHED (HTML &amp; PDF)</span>
           </div>
-          <h3><a href="research/usdc-depeg-solvency.html" style="color:inherit;">Stablecoin Denomination &amp; Solvency Under Currency Depeg Shocks</a></h3>
+          <h3><a href="research/live-http-sidecar.html">Live Multi-Process TCP/HTTP Sidecar Stress, Keep-Alive Pooling &amp; Native <code>libsecp256k1</code></a></h3>
           <p>
-            Quantifies two-sided escrow insolvency risk across four historical on-chain liquidity crises. Volatile tokens fail symmetrically (<code>PEPE</code> +39.1&nbsp;pp client exhaustion; <code>WLUNA</code> &minus;98.9% provider haircut), whereas Circle USDC bounds even an SVB-scale depeg at <code>&minus;4.73%</code> (20.9&times; safer).
+            End-to-end OS-socket stress test of real <code>amortia-proxy</code> (Memory &amp; SQLite WAL, 20 parallel SSE streams, 2,591 signed receipts)&mdash;delivering 14.4&times; peak RPS, sub-millisecond added p50 overhead, and 0.0000% live <code>VirtualAMMPool</code> error.
           </p>
           <div class="stat-row">
-            <span class="stat-pill"><strong>20.9&times;</strong> lower insolvency</span>
-            <span class="stat-pill"><strong>&minus;4.73%</strong> USDC SVB worst</span>
-            <span class="stat-pill"><strong>94.69%</strong> SVB efficiency</span>
+            <span class="stat-pill"><strong>0.98 ms</strong> added p50 @ C=1</span>
+            <span class="stat-pill"><strong>1,275 req/s</strong> peak (1,263 SQLite)</span>
+            <span class="stat-pill"><strong>0</strong> errors &middot; <strong>2,591</strong> receipts</span>
           </div>
           <div class="paper-actions">
-            <a class="link-live link-live-primary" href="research/usdc-depeg-solvency.html">Read HTML Article &rarr;</a>
-            <a class="link-live link-live-pdf" href="research/papers/amortia-usdc-depeg-solvency.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+            <a class="link-live link-live-primary" href="research/live-http-sidecar.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-live-http-sidecar.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+          </div>
+        </article>
+
+        <article class="paper-card" style="border-color: rgba(16, 185, 129, 0.5);">
+          <div class="paper-top">
+            <span class="badge badge-verified">LIVE 3-REPLICA &middot; VALKEY 8 &middot; POSTGRES 16 &middot; S3 WORM</span>
+            <span class="badge badge-format">TN-12 &middot; PUBLISHED (HTML &amp; PDF)</span>
+          </div>
+          <h3><a href="research/multireplica-chaos.html">Live Stateless Multi-Replica Scaling, <code>SIGKILL</code> Chaos Recovery &amp; S3 WORM Parquet Auditing</a></h3>
+          <p>
+            3 independent OS <code>amortia-proxy</code> pods (zero sticky routing) against real Valkey&nbsp;8, PostgreSQL&nbsp;16, and RustFS S3 Object Lock (WORM)&mdash;verifying <strong>0 errors</strong> across 4,824 stateless calls, <strong>10/10</strong> single-winner 24-way races, <strong>0.0 leaked slots</strong> after hard <code>kill -9</code>, and <strong>600/600</strong> verified WORM Parquet receipts.
+          </p>
+          <div class="stat-row">
+            <span class="stat-pill"><strong>2.51 ms</strong> p50 &middot; <strong>1,060 req/s</strong></span>
+            <span class="stat-pill"><strong>0</strong> double-spends &middot; <strong>0.0</strong> leaked slots</span>
+            <span class="stat-pill"><strong>600/600</strong> WORM (<strong>2,370 rec/s</strong>)</span>
+          </div>
+          <div class="paper-actions">
+            <a class="link-live link-live-primary" href="research/multireplica-chaos.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-multireplica-chaos.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+          </div>
+        </article>
+
+        <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.5);">
+          <div class="paper-top">
+            <span class="badge badge-verified">LIVE NVIDIA L4 CUDA vLLM &middot; 14B-AWQ</span>
+            <span class="badge badge-format">TN-11 &middot; PUBLISHED (HTML &amp; PDF)</span>
+          </div>
+          <h3><a href="research/live-vllm-gpu.html">Live Datacenter GPU Validation: CUDA <code>vLLM</code> Continuous Batching &amp; AMM Capacity Sizing</a></h3>
+          <p>
+            End-to-end live NVIDIA L4 evaluation of <code>Qwen2.5-14B-Instruct-AWQ</code> behind <code>amortia-proxy</code> across 7 live policy runs and 12 concurrent SSE streams&mdash;measuring <strong>0.014%&ndash;0.034%</strong> sidecar overhead and proving Proposition 2's capacity bound (+60.6&nbsp;pp SLA, &minus;40% GPU latency).
+          </p>
+          <div class="stat-row">
+            <span class="stat-pill"><strong>1.61&ndash;1.89 ms</strong> (0.014%&ndash;0.034%)</span>
+            <span class="stat-pill"><strong>75.8%</strong> Priority SLA &middot; <strong>&minus;40%</strong> lat</span>
+            <span class="stat-pill"><strong>506/506</strong> audit &middot; <strong>12/12</strong> SSE</span>
+          </div>
+          <div class="paper-actions">
+            <a class="link-live link-live-primary" href="research/live-vllm-gpu.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-live-vllm-gpu.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
           </div>
         </article>
 
         <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.4);">
-          <div class="paper-top">
-            <span class="badge badge-verified">SIMULATED 10-SEED G/G/8 BENCHMARK</span>
-            <span class="badge badge-format">TN-05 &middot; PUBLISHED (HTML &amp; PDF)</span>
-          </div>
-          <h3><a href="research/latency-pid-vs-eip1559.html" style="color:inherit;">Tail-Latency PID vs. Call-Count EIP-1559 on Heavy-Tailed Reasoning Workloads</a></h3>
-          <p>
-            Benchmarks <code>LatencyPIDController</code> against call-count EIP-1559 and static FIFO caps under heavy-tailed reasoning mixes&mdash;uncovering the <em>zero-traffic freeze</em> and <em>multiplicative double-integrator</em> traps and proving velocity-form log-price PI.
-          </p>
-          <div class="stat-row">
-            <span class="stat-pill"><strong>89%&ndash;90%</strong> urgent SLA (all 3)</span>
-            <span class="stat-pill"><strong>0.70 s</strong> wave p95 (21.6&times;)</span>
-            <span class="stat-pill"><strong>#1</strong> welfare in all regimes</span>
-          </div>
-          <div class="paper-actions">
-            <a class="link-live link-live-primary" href="research/latency-pid-vs-eip1559.html">Read HTML Article &rarr;</a>
-            <a class="link-live link-live-pdf" href="research/papers/amortia-latency-pid-vs-eip1559.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
-          </div>
-        </article>
-
-        <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.4);">
-          <div class="paper-top">
-            <span class="badge badge-verified">SIMULATED G/G/8 + LIVE ASYNCIO</span>
-            <span class="badge badge-format">TN-06 &middot; PUBLISHED (HTML &amp; PDF)</span>
-          </div>
-          <h3><a href="research/priority-lanes-isolation.html" style="color:inherit;">Priority SLA Lane Isolation &amp; Tip-Spread Equilibrium Under Saturated Fleets</a></h3>
-          <p>
-            Benchmarks <code>PriorityLaneController</code> + <code>AsyncPriorityGate</code> across 135% overload and rational agent Wardrop self-selection&mdash;proving EIP-1559 shedding eliminates strict-priority starvation while preserving 99.8% Urgent SLA.
-          </p>
-          <div class="stat-row">
-            <span class="stat-pill"><strong>190.5 ms</strong> urg p95 @ 135%</span>
-            <span class="stat-pill"><strong>65%&rarr;0.7%</strong> starvation cut</span>
-            <span class="stat-pill"><strong>9.50&times;</strong> live gate (0.71&nbsp;&mu;s)</span>
-          </div>
-          <div class="paper-actions">
-            <a class="link-live link-live-primary" href="research/priority-lanes-isolation.html">Read HTML Article &rarr;</a>
-            <a class="link-live link-live-pdf" href="research/papers/amortia-priority-lanes-isolation.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
-          </div>
-        </article>
-
-        <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.4);">
-          <div class="paper-top">
-            <span class="badge badge-verified">800 LIVE ASGI CALLS + FOUNDRY</span>
-            <span class="badge badge-format">TN-07 &middot; PUBLISHED (HTML &amp; PDF)</span>
-          </div>
-          <h3><a href="research/outcome-slashing.html" style="color:inherit;">Outcome-Conditional Billing &amp; Optimistic Schema Slashing Overhead</a></h3>
-          <p>
-            Evaluates zero-cost breach metering (<code>metering="outcome"</code>) paired with <code>StakeSlashingAdapter.sol</code> across injected HTTP 503s, timeouts, and schema hallucinations&mdash;proving 100% fault protection at 0.34&nbsp;&mu;s and 356&times;&ndash;3,563&times; L2 gas compression.
-          </p>
-          <div class="stat-row">
-            <span class="stat-pill"><strong>100%</strong> 0-wei fault protection</span>
-            <span class="stat-pill"><strong>0.34 &mu;s</strong> inline check</span>
-            <span class="stat-pill"><strong>3.71&times;</strong> refute gas defense</span>
-          </div>
-          <div class="paper-actions">
-            <a class="link-live link-live-primary" href="research/outcome-slashing.html">Read HTML Article &rarr;</a>
-            <a class="link-live link-live-pdf" href="research/papers/amortia-outcome-slashing.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
-          </div>
-        </article>
-
-        <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.4);">
-          <div class="paper-top">
-            <span class="badge badge-verified">FOUNDRY SOLC 0.8.26 &middot; 56 RUNS</span>
-            <span class="badge badge-format">TN-08 &middot; PUBLISHED (HTML &amp; PDF)</span>
-          </div>
-          <h3><a href="research/usdc-smart-wallets.html" style="color:inherit;">Base Mainnet USDC Multi-Tenant Settlement &amp; Smart-Wallet Signers</a></h3>
-          <p>
-            Compares EOA EIP-712, Coinbase CDP 1-of-1, Session-Key, and 2-of-3 Safe ERC-1271 signers across 100-tenant Base USDC batches&mdash;proving enterprise custody adds &lt;$0.45/1M calls and bounded <code>staticcall{50k}</code> blocks gas-bomb DoS.
-          </p>
-          <div class="stat-row">
-            <span class="stat-pill"><strong>+$0.10&ndash;$0.45</strong> / 1M ERC-1271</span>
-            <span class="stat-pill"><strong>+$0.0011</strong> gasless 4337</span>
-            <span class="stat-pill"><strong>49/49</strong> DoS liveness</span>
-          </div>
-          <div class="paper-actions">
-            <a class="link-live link-live-primary" href="research/usdc-smart-wallets.html">Read HTML Article &rarr;</a>
-            <a class="link-live link-live-pdf" href="research/papers/amortia-usdc-smart-wallets.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
-          </div>
-        </article>
-
-        <article class="paper-card" style="border-color: rgba(16, 185, 129, 0.45);">
           <div class="paper-top">
             <span class="badge badge-verified">6&times;6 MATRIX &middot; 10-SEED G/G/8 + 10K CALLS</span>
             <span class="badge badge-format">TN-09 &middot; PUBLISHED (HTML &amp; PDF)</span>
           </div>
-          <h3><a href="research/pricing-metering-matrix.html" style="color:inherit;">Composable Agent Economics: All 6 Pricing Engines &amp; 6 Metering Schedules</a></h3>
+          <h3><a href="research/pricing-metering-matrix.html">Composable Agent Economics: All 6 Pricing Engines &amp; 6 Metering Schedules</a></h3>
           <p>
             Unified benchmark comparing all 6 pricing engines + FIFO against a Clairvoyant Oracle across 4 regimes and all 6 metering schedules under equal +16.7% margin&mdash;proving Little's-Law concurrency sensing in slot-reserved <code>VirtualAMMPool</code> (84.5% macro welfare) and exact margin lock in <code>cost_plus</code>.
           </p>
@@ -532,81 +257,174 @@
           </div>
         </article>
 
-        <article class="paper-card" style="border-color: rgba(16, 185, 129, 0.5);">
+        <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.4);">
           <div class="paper-top">
-            <span class="badge badge-verified">LIVE 3-PROCESS TCP &middot; 1&ndash;100 WALLETS</span>
-            <span class="badge badge-format">TN-10 &middot; PUBLISHED (HTML &amp; PDF)</span>
+            <span class="badge badge-verified">SIMULATED G/G/8 + LIVE ASYNCIO</span>
+            <span class="badge badge-format">TN-06 &middot; PUBLISHED (HTML &amp; PDF)</span>
           </div>
-          <h3><a href="research/live-http-sidecar.html" style="color:inherit;">Live Multi-Process TCP/HTTP Sidecar Stress, Keep-Alive Pooling &amp; Native <code>libsecp256k1</code></a></h3>
+          <h3><a href="research/priority-lanes-isolation.html">Priority SLA Lane Isolation &amp; Tip-Spread Equilibrium Under Saturated Fleets</a></h3>
           <p>
-            End-to-end OS-socket stress test of real <code>amortia-proxy</code> (Memory &amp; SQLite WAL, 20 parallel SSE streams, 2,591 signed receipts)&mdash;catching two <code>v0.5.1</code> bottlenecks and delivering 14.4&times; peak RPS, sub-millisecond added p50 overhead, and 0.0000% live <code>VirtualAMMPool</code> error in <code>v0.5.2</code>.
+            Benchmarks <code>PriorityLaneController</code> + <code>AsyncPriorityGate</code> across 135% overload and rational agent Wardrop self-selection&mdash;proving dynamic shedding eliminates strict-priority starvation while preserving 99.8% Urgent SLA.
           </p>
           <div class="stat-row">
-            <span class="stat-pill"><strong>0.98 ms</strong> added p50 @ C=1</span>
-            <span class="stat-pill"><strong>1,275 req/s</strong> peak (1,263 SQLite)</span>
-            <span class="stat-pill"><strong>0.0000%</strong> live AMM err &middot; <strong>0</strong> errors</span>
+            <span class="stat-pill"><strong>190.5 ms</strong> urg p95 @ 135%</span>
+            <span class="stat-pill"><strong>65%&rarr;0.7%</strong> starvation cut</span>
+            <span class="stat-pill"><strong>9.50&times;</strong> live gate (0.71&nbsp;&mu;s)</span>
           </div>
           <div class="paper-actions">
-            <a class="link-live link-live-primary" href="research/live-http-sidecar.html">Read HTML Article &rarr;</a>
-            <a class="link-live link-live-pdf" href="research/papers/amortia-live-http-sidecar.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+            <a class="link-live link-live-primary" href="research/priority-lanes-isolation.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-priority-lanes-isolation.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
           </div>
         </article>
 
-        <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.5);">
+        <article class="paper-card" style="border-color: rgba(56, 189, 248, 0.4);">
           <div class="paper-top">
-            <span class="badge badge-verified">LIVE NVIDIA L4 CUDA vLLM &middot; 14B-AWQ</span>
-            <span class="badge badge-format">TN-11 &middot; PUBLISHED (HTML &amp; PDF)</span>
+            <span class="badge badge-verified">SIMULATED 10-SEED G/G/8 BENCHMARK</span>
+            <span class="badge badge-format">TN-05 &middot; PUBLISHED (HTML &amp; PDF)</span>
           </div>
-          <h3><a href="research/live-vllm-gpu.html" style="color:inherit;">Live Datacenter GPU Validation: CUDA <code>vLLM</code> Continuous Batching &amp; AMM Capacity Sizing</a></h3>
+          <h3><a href="research/latency-pid-vs-eip1559.html">Tail-Latency PID vs. Call-Count EIP-1559 on Heavy-Tailed Reasoning Workloads</a></h3>
           <p>
-            End-to-end live NVIDIA L4 evaluation of <code>Qwen2.5-14B-Instruct-AWQ</code> behind <code>amortia-proxy</code> across 7 live policy runs and 12 concurrent SSE streams&mdash;measuring <strong>0.014%&ndash;0.034%</strong> sidecar overhead, proving &amp; live-verifying Proposition 2's AMM capacity bound (+60.6&nbsp;pp SLA, &minus;40% GPU latency), and motivating <code>v0.5.3</code>'s 60&nbsp;s LLM timeout.
+            Benchmarks <code>LatencyPIDController</code> against call-count EIP-1559 and static FIFO caps under heavy-tailed reasoning mixes&mdash;uncovering the <em>zero-traffic freeze</em> and <em>multiplicative double-integrator</em> traps and proving velocity-form log-price PI.
           </p>
           <div class="stat-row">
-            <span class="stat-pill"><strong>1.61&ndash;1.89 ms</strong> (0.014%&ndash;0.034%)</span>
-            <span class="stat-pill"><strong>75.8%</strong> Priority SLA &middot; <strong>&minus;40%</strong> AMM lat</span>
-            <span class="stat-pill"><strong>506/506</strong> audit &middot; <strong>12/12</strong> SSE</span>
+            <span class="stat-pill"><strong>89%&ndash;90%</strong> urgent SLA (all 3)</span>
+            <span class="stat-pill"><strong>0.70 s</strong> wave p95 (21.6&times;)</span>
+            <span class="stat-pill"><strong>#1</strong> welfare in all regimes</span>
           </div>
           <div class="paper-actions">
-            <a class="link-live link-live-primary" href="research/live-vllm-gpu.html">Read HTML Article &rarr;</a>
-            <a class="link-live link-live-pdf" href="research/papers/amortia-live-vllm-gpu.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
-          </div>
-        </article>
-
-        <article class="paper-card" style="border-color: rgba(16, 185, 129, 0.5);">
-          <div class="paper-top">
-            <span class="badge badge-verified">LIVE 3-REPLICA &middot; VALKEY 8 &middot; POSTGRES 16 &middot; S3 WORM</span>
-            <span class="badge badge-format">TN-12 &middot; PUBLISHED (HTML &amp; PDF)</span>
-          </div>
-          <h3><a href="research/multireplica-chaos.html" style="color:inherit;">Live Stateless Multi-Replica Scaling, <code>SIGKILL</code> Chaos Recovery &amp; S3 WORM Parquet Auditing</a></h3>
-          <p>
-            3 independent OS <code>amortia-proxy</code> pods (zero sticky routing) against real Valkey&nbsp;8, PostgreSQL&nbsp;16, and RustFS S3 Object Lock (WORM)&mdash;verifying <strong>0 errors</strong> across 4,824 stateless calls, <strong>10/10</strong> single-winner 24-way races, <strong>0.0 leaked AMM slots</strong> after hard <code>kill -9</code>, and <strong>600/600</strong> verified WORM Parquet receipts.
-          </p>
-          <div class="stat-row">
-            <span class="stat-pill"><strong>2.51 ms</strong> p50 &middot; <strong>1,060 req/s</strong></span>
-            <span class="stat-pill"><strong>0</strong> double-spends &middot; <strong>0.0</strong> leaked slots</span>
-            <span class="stat-pill"><strong>600/600</strong> WORM (<strong>2,370 rec/s</strong>)</span>
-          </div>
-          <div class="paper-actions">
-            <a class="link-live link-live-primary" href="research/multireplica-chaos.html">Read HTML Article &rarr;</a>
-            <a class="link-live link-live-pdf" href="research/papers/amortia-multireplica-chaos.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+            <a class="link-live link-live-primary" href="research/latency-pid-vs-eip1559.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-latency-pid-vs-eip1559.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
           </div>
         </article>
       </div>
     </div>
   </section>
 
-  <!-- Section 2: Dedicated amortia-research Repo Preview -->
-  <section id="repo">
+  <!-- Track B: Optional Base L2 Settlement & Mechanism Design -->
+  <section class="section-tight section-border" id="track-settlement">
+    <div class="container">
+      <div class="sec-head">
+        <div class="eyebrow">Track B &middot; Optional Cross-Org Settlement &amp; Mechanism Design (Off by Default)</div>
+        <h2>Optional Base Layer-2 USDC Settlement &amp; Solvency Research (5 Technical Notes)</h2>
+        <p>For organizations using Amortia's optional cross-company Base L2 USDC settlement rails, smart-wallet custody, and outcome-conditional slashing. Not required for the Spend Firewall, Claude Code caps, or SHA-256 WORM audit vault.</p>
+      </div>
+
+      <div class="grid-2">
+        <article class="paper-card">
+          <div class="paper-top">
+            <span class="badge badge-verified">VERIFIED ON BASE SEPOLIA</span>
+            <span class="badge badge-format">TN-01 &middot; PUBLISHED (HTML &amp; PDF)</span>
+          </div>
+          <h3><a href="research/l2-gas-amortization.html">1,130&times; Layer-2 Gas Amortization &amp; O(1) Pull-Over-Push Solvency</a></h3>
+          <p>
+            Compares naive per-call on-chain <code>x402</code> settlement (~89k gas/call) against Amortia's cumulative EIP-712 payment channels and <code>EscrowBatchSettlement.sol</code> across native ETH and Circle USDC on Base Sepolia.
+          </p>
+          <div class="stat-row">
+            <span class="stat-pill"><strong>78.85</strong> gas/call (7,500 calls/tx)</span>
+            <span class="stat-pill"><strong>37,478</strong> gas O(1) claim</span>
+            <span class="stat-pill"><strong>$2.93</strong> / 1M calls</span>
+          </div>
+          <div class="paper-actions">
+            <a class="link-live link-live-primary" href="research/l2-gas-amortization.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-l2-gas-amortization.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+          </div>
+        </article>
+
+        <article class="paper-card">
+          <div class="paper-top">
+            <span class="badge badge-verified">57,600 REAL BASE MAINNET BLOCKS</span>
+            <span class="badge badge-format">TN-02 &middot; PUBLISHED (HTML &amp; PDF)</span>
+          </div>
+          <h3><a href="research/guarded-dp-stopping.html">Strictly Causal Guarded-DP Optimal Stopping Under L2 Fee Surges</a></h3>
+          <p>
+            Replays real Base Mainnet <code>eth_feeHistory</code> regimes (including the March 26, 2024 29.50&nbsp;gwei surge) showing why naive online DP loses <code>&minus;15.94%</code> on L2 execution gas during regime shifts&mdash;and how a CV volatility gate + directional Page-CUSUM guard secures strictly non-negative <strong>L2 execution-gas</strong> savings (excluding L1 DA/blob fees) across every regime.
+          </p>
+          <div class="stat-row">
+            <span class="stat-pill"><strong>+6.14%</strong> Burst</span>
+            <span class="stat-pill"><strong>+8.14%</strong> Surge (+24.1 pp)</span>
+            <span class="stat-pill"><strong>+13.39%</strong> Shift</span>
+          </div>
+          <div class="paper-actions">
+            <a class="link-live link-live-primary" href="research/guarded-dp-stopping.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-guarded-dp-stopping.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+          </div>
+        </article>
+
+        <article class="paper-card">
+          <div class="paper-top">
+            <span class="badge badge-verified">276,937 UNISWAP V2 EVENTS</span>
+            <span class="badge badge-format">TN-04 &middot; PUBLISHED (HTML &amp; PDF)</span>
+          </div>
+          <h3><a href="research/usdc-depeg-solvency.html">Stablecoin Denomination &amp; Solvency Under Currency Depeg Shocks</a></h3>
+          <p>
+            Quantifies two-sided escrow insolvency risk across four historical on-chain liquidity crises. Volatile tokens fail symmetrically (<code>PEPE</code> +39.1&nbsp;pp client exhaustion; <code>WLUNA</code> &minus;98.9% provider haircut), whereas Circle USDC bounds even an SVB-scale depeg at <code>&minus;4.73%</code> (20.9&times; safer).
+          </p>
+          <div class="stat-row">
+            <span class="stat-pill"><strong>20.9&times;</strong> lower insolvency</span>
+            <span class="stat-pill"><strong>&minus;4.73%</strong> USDC SVB worst</span>
+            <span class="stat-pill"><strong>94.69%</strong> SVB efficiency</span>
+          </div>
+          <div class="paper-actions">
+            <a class="link-live link-live-primary" href="research/usdc-depeg-solvency.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-usdc-depeg-solvency.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+          </div>
+        </article>
+
+        <article class="paper-card">
+          <div class="paper-top">
+            <span class="badge badge-verified">800 LIVE ASGI CALLS + FOUNDRY</span>
+            <span class="badge badge-format">TN-07 &middot; PUBLISHED (HTML &amp; PDF)</span>
+          </div>
+          <h3><a href="research/outcome-slashing.html">Outcome-Conditional Billing &amp; Optimistic Schema Slashing Overhead</a></h3>
+          <p>
+            Evaluates zero-cost breach metering (<code>metering="outcome"</code>) paired with <code>StakeSlashingAdapter.sol</code> across injected HTTP 503s, timeouts, and schema hallucinations&mdash;proving 100% fault protection at 0.34&nbsp;&mu;s and 356&times;&ndash;3,563&times; L2 gas compression.
+          </p>
+          <div class="stat-row">
+            <span class="stat-pill"><strong>100%</strong> 0-charge fault protection</span>
+            <span class="stat-pill"><strong>0.34 &mu;s</strong> inline check</span>
+            <span class="stat-pill"><strong>3.71&times;</strong> refute gas defense</span>
+          </div>
+          <div class="paper-actions">
+            <a class="link-live link-live-primary" href="research/outcome-slashing.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-outcome-slashing.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+          </div>
+        </article>
+
+        <article class="paper-card">
+          <div class="paper-top">
+            <span class="badge badge-verified">FOUNDRY SOLC 0.8.26 &middot; 56 RUNS</span>
+            <span class="badge badge-format">TN-08 &middot; PUBLISHED (HTML &amp; PDF)</span>
+          </div>
+          <h3><a href="research/usdc-smart-wallets.html">Base Mainnet USDC Multi-Tenant Settlement &amp; Smart-Wallet Signers</a></h3>
+          <p>
+            Compares EOA EIP-712, Coinbase CDP 1-of-1, Session-Key, and 2-of-3 Safe ERC-1271 signers across 100-tenant Base USDC batches&mdash;proving enterprise custody adds &lt;$0.45/1M calls and bounded <code>staticcall{50k}</code> blocks gas-bomb DoS.
+          </p>
+          <div class="stat-row">
+            <span class="stat-pill"><strong>+$0.10&ndash;$0.45</strong> / 1M ERC-1271</span>
+            <span class="stat-pill"><strong>+$0.0011</strong> gasless 4337</span>
+            <span class="stat-pill"><strong>49/49</strong> DoS liveness</span>
+          </div>
+          <div class="paper-actions">
+            <a class="link-live link-live-primary" href="research/usdc-smart-wallets.html">Read HTML Article &rarr;</a>
+            <a class="link-live link-live-pdf" href="research/papers/amortia-usdc-smart-wallets.pdf" target="_blank" rel="noopener">Download PDF Paper &darr;</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dedicated amortia-research Repo Preview -->
+  <section class="section-tight" id="repo">
     <div class="container">
       <div class="repo-banner">
         <div>
           <span class="badge badge-soon" style="margin-bottom:14px;display:inline-block;">DEDICATED REPO &middot; OPENING SOON</span>
           <h2><code>amortia/amortia-research</code></h2>
           <p>
-            To keep the core <code>amortia</code> runtime lean and dependency-light, all reproducible benchmark harnesses, pinned datasets, Jupyter notebooks, HTML technical notes, and LaTeX PDF papers will live in a dedicated public research repository.
+            To keep the core <code>amortia</code> runtime lean and dependency-light, all reproducible benchmark harnesses, pinned datasets, Jupyter notebooks, HTML technical notes, and LaTeX PDF papers live in a dedicated research repository.
           </p>
           <p style="font-size:13.5px;color:var(--muted);">
-            Interested in reproducing a benchmark, co-authoring an evaluation, or testing your own MCP/A2A agent fleet? Reach out directly at <a href="mailto:julius.landes@amortia.cloud" style="color:var(--sky);">julius.landes@amortia.cloud</a>.
+            Interested in reproducing a benchmark, co-authoring an evaluation, or testing your own MCP/A2A agent fleet? Reach out directly at <a class="inline-link" href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a>.
           </p>
         </div>
         <pre class="tree-box" tabindex="0" role="region" aria-label="Amortia research repository directory tree"><span class="dir">amortia/amortia-research/</span>       <span class="dim"># Opening publicly soon (Apache-2.0 / CC-BY-4.0)</span>
@@ -626,35 +444,7 @@
   </section>
   </main>
 
-  <footer>
-    <div class="container">
-      <div class="foot-top">
-        <div>
-          <a class="brand" href="/" style="margin-bottom:8px;">
-            <img src="brand/svg/amortia-mark.svg" alt="Amortia" width="32" height="32" />
-            <span class="brand-word">Amort<span class="accent">ia</span></span>
-          </a>
-          <div style="font-size:13.5px;color:var(--muted);max-width:360px;">
-            Empirical benchmarks, mechanism design, and open-source economic infrastructure for MCP &amp; A2A agents.
-          </div>
-        </div>
-        <div class="foot-links">
-          <a href="/">Home</a>
-          <a href="research.html">Research</a>
-          <a href="docs/">Documentation</a>
-          <a href="about.html">About</a>
-          <a href="brand/brand-kit.html">Brand Kit</a>
-          <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub</a>
-          <a href="https://pypi.org/project/amortia/" target="_blank" rel="noopener">PyPI</a>
-          <a href="legal.html">Legal &amp; Privacy</a>
-        </div>
-      </div>
-      <div class="foot-legal">
-        <span>&copy; 2026 Julius Lhamo Landes &mdash; Amortia&trade;. Open-source SDK licensed under Apache-2.0.</span>
-        <span>Zurich, Switzerland &middot; <a href="legal.html">Impressum &amp; Privacy</a> &middot; <a href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a></span>
-      </div>
-    </div>
-  </footer>
+  <!-- @include:footer root="" -->
   <script src="js/analytics.js" defer></script>
   <script src="js/main.js" defer></script>
 </body>

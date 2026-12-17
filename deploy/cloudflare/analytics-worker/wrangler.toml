@@ -1,0 +1,11 @@
+name = "amortia-analytics-events"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+routes = [
+  { pattern = "amortia.cloud/api/events", zone_name = "amortia.cloud" }
+]
+
+[[analytics_engine_datasets]]
+binding = "AMORTIA_EVENTS"
+dataset = "amortia_site_events"

@@ -193,3 +193,32 @@ button:focus-visible,
 .md-source__fact--version::before {
   background-color: #94a3b8;
 }
+
+/* A06: Subtle bridge banner connecting /docs/ back to amortia.cloud Pricing & Pilot */
+.md-banner {
+  background: #070b16;
+  border-bottom: 1px solid #1e293b;
+  color: #cbd5e1;
+  font-size: 0.72rem;
+}
+.amortia-docs-bridge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.amortia-docs-bridge .bridge-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.amortia-docs-bridge a {
+  color: #38bdf8;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 500;
+}
+.amortia-docs-bridge a:hover {
+  color: #7dd3fc;
+}

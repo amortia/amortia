@@ -239,6 +239,22 @@ def run_qa(repo_root: Path, site_dir: Path, verify_docs_from_source: bool = Fals
                     continue
                 errors.append(f"[F04] Broken image src in {rel}: {src} -> {resolved}")
 
+        # A06/A11: Ensure zero unexpanded @include: partial markers remain in built HTML
+        if "@include:" in txt:
+            errors.append(f"[A06/A11] Unexpanded @include partial marker in {rel}")
+
+        # A15: Research article chart images must specify width, height, and loading="lazy" + WebP <source>
+        if rel.startswith("research/") and rel.endswith(".html"):
+            if 'type="image/webp"' not in txt:
+                errors.append(f"[A15] Research note {rel} missing WebP <picture> source")
+            for img in insp.imgs:
+                src = img.get("src", "")
+                if src.startswith("assets/"):
+                    if not img.get("width") or not img.get("height"):
+                        errors.append(f"[A15] Research chart missing width/height in {rel}: {src}")
+                    if img.get("loading") != "lazy":
+                        errors.append(f"[A15] Research chart missing loading='lazy' in {rel}: {src}")
+
         # A03/A04: All jsDelivr assets must include pinned SRI integrity & crossorigin; no inline KaTeX onload=
         if 'onload="renderMathInElement' in txt:
             errors.append(f"[A03/A04] Inline KaTeX onload handler found in {rel} (use external js/katex-init.js)")
@@ -341,9 +357,11 @@ def run_qa(repo_root: Path, site_dir: Path, verify_docs_from_source: bool = Fals
         if "<changefreq>" in sm or "<priority>" in sm:
             errors.append("[A19] Built sitemap.xml still emits deprecated <changefreq>/<priority> tags")
 
-    # 9. Verify RFC 9116 security.txt exists (A10)
+    # 9. Verify RFC 9116 security.txt exists (A10) & _partials dir is not leaked to _site/
     if not (site_dir / ".well-known/security.txt").exists():
         errors.append("[A10] Missing .well-known/security.txt in built site")
+    if (site_dir / "_partials").exists():
+        errors.append("[A11] Build-time _partials/ directory must not be copied into _site/")
 
     return errors
 

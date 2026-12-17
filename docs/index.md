@@ -20,16 +20,16 @@ Production multi-agent deployments hit four structural failure modes that neithe
 
 | Failure Mode | What Breaks Without Middleware | How Amortia Handles It |
 | :--- | :--- | :--- |
-| **Unbounded Retry Storms** | Malfunctioning LLM loops hammer paid tools or GPU backends until quotas or credit cards drain. | Client-side hard per-session budget caps (`BudgetExceededError`) and retry-storm circuit breakers halt runaway loops (**23.9x–31.2x** spend cutoff). |
-| **Congestion & Naive Pricing** | Static API pricing collapses under burst load; naive per-call on-chain payments incur prohibitive gas and latency. | Composable **6 Pricing Engines** (`fixed`, `tiered`, **EIP-1559** $0 < \delta \le 0.25$, **Virtual-AMM** $V \cdot R = k$, **Tail-Latency PID** $\mathrm{p95}_t \le L^*$, **Priority Lanes**) $\times$ **6 Metering Schedules** (`per_call`, `per_tool`, `token_asymmetric`, `cost_plus`, `outcome`, `legacy_output`), paired with off-chain **EIP-712** cumulative channels. |
-| **Unverified Agent Identity & Outputs** | Calling remote A2A/MCP endpoints offers no cryptographic proof of operator identity or response integrity. | W3C DID Core v1.0 (`did:erc8004`) served at `/.well-known/did.json`, plus provider-signed **SHA-256 `output_hash`** receipts verified across JSONL, Parquet, S3 WORM, or GCS WORM ledgers (`amortia-audit verify`). |
-| **Settlement Gas Overhead** | Settling every sub-cent tool call on-chain makes micro-payments economically unviable. | Cumulative channel vouchers amortize hundreds of calls into a single Base Layer-2 `settleBatch()` / `settleBatchToken()` call (**1,130x** L2 gas compression; **78.8 gas/call**). |
+| **Unbounded Retry Storms** | Malfunctioning LLM loops hammer paid tools or GPU backends until quotas or credit cards drain. | Hard pre-call per-agent USD/token caps (`amortia.yaml`, `BudgetExceededError`), instant global/per-agent kill-switches (`403 BLOCK_KILL_SWITCH`), and retry-storm circuit breakers halt runaway loops (**23.9x–31.2x** spend cutoff). |
+| **Zero-Crypto Governance & Congestion Control** | Static rate limits collapse under heavy reasoning bursts and lack per-agent cost/SLA isolation across gateways. | Universal `/authz` hook for Traefik, NGINX, Envoy, Kong, and LiteLLM plus **6 Composable Pricing Engines** (`fixed`, `tiered`, **EIP-1559**, **Virtual-AMM**, **Tail-Latency PID**, **Priority Lanes**) and **6 Metering Schedules** (`per_call`, `per_tool`, `token_asymmetric`, `cost_plus`, `outcome`, `legacy_output`). |
+| **Unverified Agent Identity & Audit Blind Spots** | Calling remote LLM/MCP/A2A endpoints leaves no tamper-evident proof of what ran or what it cost—while storing raw prompts creates GDPR/FADP risk. | Hash-only (`--audit-hash-only`) provider-signed **SHA-256 `output_hash`** receipts written to append-only JSONL, Parquet, S3 Object Lock WORM, or GCS Bucket Lock (`amortia-audit verify`), plus W3C DID (`did:erc8004`) identity at `/.well-known/did.json`. |
+| **Optional Cross-Org Settlement Overhead** | *(Optional — off by default)* Settling sub-cent inter-organization tool calls on-chain per request incurs prohibitive gas fees. | Cumulative EIP-712 channel vouchers amortize thousands of calls into a single Base Layer-2 `settleBatch()` / `settleBatchToken()` call (**1,130x** L2 gas compression; **78.8 gas/call**). |
 
 ---
 
 ## Core Components
 
-Amortia ships as a single Python package (`pip install amortia`), a multi-arch container image (`ghcr.io/amortia/amortia/amortia-proxy:1.0.0`), a Helm v3 chart, and audited Solidity `0.8.26` contracts:
+Amortia ships as a single Python package (`pip install amortia`), a multi-arch container image (`ghcr.io/amortia/amortia/amortia-proxy:1.0.0`), a Helm v3 chart, and Base Sepolia–verified Solidity `0.8.26` contracts (Foundry fuzz + Slither CI; external commercial audit planned prior to mainnet custody):
 
 | Component | Package / Artifact | Role |
 | :--- | :--- | :--- |

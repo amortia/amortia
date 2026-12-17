@@ -1,0 +1,151 @@
+  <div class="nav-wrap" id="site-nav-wrap" data-mobile-breakpoint="860">
+    <nav class="nav" aria-label="Primary navigation">
+      <a class="brand" href="{{HOME_URL}}">
+        <img src="{{ROOT}}brand/svg/amortia-mark.svg" alt="Amortia prism emblem" width="30" height="30" />
+        <span class="brand-word">Amort<span class="accent">ia</span></span>
+      </a>
+
+      <div class="nav-primary">
+        <div class="nav-item">
+          <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="dd-product">
+            Product
+            <svg class="nav-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="nav-dropdown" id="dd-product" hidden>
+            <a href="{{HOME_ANCHOR}}#spend-firewall">
+              <span class="dd-title">Spend Firewall</span>
+              <span class="dd-desc">Per-agent USD/token limits and instant kill-switch</span>
+            </a>
+            <a href="{{HOME_ANCHOR}}#audit-receipts">
+              <span class="dd-title">Audit &amp; Receipts</span>
+              <span class="dd-desc">Signed SHA-256 WORM receipts verifiable offline</span>
+            </a>
+            <a href="{{HOME_ANCHOR}}#integrations">
+              <span class="dd-title">Agent Infrastructure</span>
+              <span class="dd-desc">Claude Code, MCP, A2A, Traefik/NGINX /authz &amp; Cloud IAM</span>
+            </a>
+            <a href="{{HOME_ANCHOR}}#optional-settlement">
+              <span class="dd-title">Optional Settlement</span>
+              <span class="dd-desc">Base L2 USDC batching &amp; W3C DID when you need it</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="nav-item">
+          <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="dd-developers">
+            Developers
+            <svg class="nav-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="nav-dropdown" id="dd-developers" hidden>
+            <a href="{{HOME_ANCHOR}}#quickstart">
+              <span class="dd-title">Quickstart</span>
+              <span class="dd-desc">Run a local allow/block/verify test in 60 seconds</span>
+            </a>
+            <a href="{{ROOT}}docs/" data-track-event="documentation_opened" data-track-section="nav">
+              <span class="dd-title">Documentation</span>
+              <span class="dd-desc">Architecture, rollout guides, Helm, and schemas</span>
+            </a>
+            <a href="{{ROOT}}docs/reference/http-api/">
+              <span class="dd-title">API Reference</span>
+              <span class="dd-desc">HTTP endpoints, /authz, OpenAPI 3.1, and Python SDK</span>
+            </a>
+            <a href="{{ROOT}}docs/demos/wire-walkthrough.html">
+              <span class="dd-title">Wire Protocol Inspector</span>
+              <span class="dd-desc">Step-by-step budget cutoff, HTTP 402, and receipt trace</span>
+            </a>
+            <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener" data-track-event="github_clicked" data-track-section="nav">
+              <span class="dd-title">GitHub (Apache-2.0)</span>
+              <span class="dd-desc">Source code, Foundry contracts, and release notes</span>
+            </a>
+          </div>
+        </div>
+
+        <a class="nav-link{{ACTIVE_RESEARCH_CLASS}}" href="{{ROOT}}research.html"{{ACTIVE_RESEARCH_ARIA}}>Research</a>
+        <a class="nav-link" href="{{HOME_ANCHOR}}#pricing" data-track-event="pricing_viewed" data-track-section="nav">Pricing</a>
+
+        <div class="nav-item">
+          <button type="button" class="nav-trigger{{ACTIVE_COMPANY_CLASS}}" aria-expanded="false" aria-controls="dd-company">
+            Company
+            <svg class="nav-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="nav-dropdown" id="dd-company" hidden>
+            <a href="{{ROOT}}about.html"{{ACTIVE_ABOUT_ARIA}}>
+              <span class="dd-title">About</span>
+              <span class="dd-desc">Origin, Zurich BDLT lineage, and maintainer</span>
+            </a>
+            <a href="{{HOME_ANCHOR}}#security-trust">
+              <span class="dd-title">Security &amp; Trust</span>
+              <span class="dd-desc">Data handling, audit status, and procurement facts</span>
+            </a>
+            <a href="{{ROOT}}legal.html"{{ACTIVE_LEGAL_ARIA}}>
+              <span class="dd-title">Legal &amp; Privacy</span>
+              <span class="dd-desc">Imprint, Swiss FADP/GDPR data flows, and licensing</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-cta">
+        <a class="btn btn-outline-sky btn-sm desktop-only" href="{{HOME_ANCHOR}}#request-pilot" data-track-event="pilot_requested" data-track-section="header">Request a Pilot</a>
+        <a class="btn btn-outline-sky btn-sm mobile-only" href="{{HOME_ANCHOR}}#request-pilot" data-track-event="pilot_requested" data-track-section="header-mobile">Request a Pilot</a>
+        <button
+          type="button"
+          class="nav-toggle"
+          id="nav-toggle"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+        >
+          <svg id="nav-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+          <svg id="nav-icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="display:none;">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Accessible Mobile Disclosure Navigation (Standard Nav Links, No role="menu" — F10) -->
+    <div class="mobile-nav" id="mobile-menu" hidden>
+      <nav class="mobile-nav-inner" aria-label="Mobile navigation">
+        <div class="mobile-nav-cta">
+          <a class="btn btn-primary btn-sm" href="{{HOME_ANCHOR}}#request-pilot" data-track-event="pilot_requested" data-track-section="mobile-drawer">Request a Pilot</a>
+          <a class="btn btn-secondary btn-sm" href="{{HOME_ANCHOR}}#quickstart">60s Quickstart</a>
+        </div>
+        <div>
+          <div class="mobile-nav-group-title">Product</div>
+          <ul class="mobile-nav-list">
+            <li><a href="{{HOME_ANCHOR}}#interactive-demo">Interactive Spend Demo</a></li>
+            <li><a href="{{HOME_ANCHOR}}#spend-firewall">Spend Firewall &amp; Kill-Switch</a></li>
+            <li><a href="{{HOME_ANCHOR}}#audit-receipts">Audit &amp; Signed Receipts</a></li>
+            <li><a href="{{HOME_ANCHOR}}#integrations">Integrations</a></li>
+            <li><a href="{{HOME_ANCHOR}}#optional-settlement">Optional L2 Settlement</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="mobile-nav-group-title">Developers &amp; Research</div>
+          <ul class="mobile-nav-list">
+            <li><a href="{{HOME_ANCHOR}}#quickstart">Developer Quickstart</a></li>
+            <li><a href="{{ROOT}}docs/">Documentation</a></li>
+            <li><a href="{{ROOT}}docs/reference/http-api/">API Reference</a></li>
+            <li><a href="{{ROOT}}research.html"{{ACTIVE_RESEARCH_CLASS_ATTR}}{{ACTIVE_RESEARCH_ARIA}}>Research (12 Notes)</a></li>
+            <li><a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub (Apache-2.0)</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="mobile-nav-group-title">Commercial &amp; Trust</div>
+          <ul class="mobile-nav-list">
+            <li><a href="{{HOME_ANCHOR}}#pricing">Pricing</a></li>
+            <li><a href="{{HOME_ANCHOR}}#security-trust">Security &amp; Trust</a></li>
+            <li><a href="{{ROOT}}about.html"{{ACTIVE_ABOUT_CLASS_ATTR}}{{ACTIVE_ABOUT_ARIA}}>About</a></li>
+            <li><a href="{{ROOT}}legal.html"{{ACTIVE_LEGAL_CLASS_ATTR}}{{ACTIVE_LEGAL_ARIA}}>Legal &amp; Privacy</a></li>
+            <li><a href="{{HOME_ANCHOR}}#request-pilot">Request a Pilot</a></li>
+          </ul>
+        </div>
+      </nav>
+    </div>
+  </div>

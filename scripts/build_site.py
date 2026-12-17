@@ -140,12 +140,65 @@ def generate_sitemap(repo_root: Path, out_path: Path) -> int:
     return len(seen)
 
 
+def render_partials(repo_root: Path, out_dir: Path) -> int:
+    """Expand <!-- @include:header ... --> and <!-- @include:footer ... --> across built HTML pages (A06, A11)."""
+    partials_dir = repo_root / "site/_partials"
+    header_tpl = (partials_dir / "header.html").read_text(encoding="utf-8")
+    footer_tpl = (partials_dir / "footer.html").read_text(encoding="utf-8")
+
+    include_re = re.compile(r"<!--\s*@include:(header|footer)([^>]*?)-->")
+    attr_re = re.compile(r'(\w+)="([^"]*)"')
+    pages_rendered = 0
+
+    for html_file in out_dir.rglob("*.html"):
+        rel_html = str(html_file.relative_to(out_dir)).replace("\\", "/")
+        if rel_html.startswith("docs/"):
+            continue
+        txt = html_file.read_text(encoding="utf-8")
+        if "@include:" not in txt:
+            continue
+
+        def _replace(match: re.Match[str]) -> str:
+            kind = match.group(1)
+            attrs = dict(attr_re.findall(match.group(2)))
+            root = attrs.get("root", "")
+            active = attrs.get("active", "")
+            home_url = "/" if root in {"", "/", "../"} else root
+            home_anchor = "" if active == "home" else "/"
+            tpl = header_tpl if kind == "header" else footer_tpl
+            replacements = {
+                "{{ROOT}}": root,
+                "{{HOME_URL}}": home_url,
+                "{{HOME_ANCHOR}}": home_anchor,
+                "{{ACTIVE_RESEARCH_CLASS}}": " active" if active == "research" else "",
+                "{{ACTIVE_RESEARCH_CLASS_ATTR}}": ' class="active"' if active == "research" else "",
+                "{{ACTIVE_RESEARCH_ARIA}}": ' aria-current="page"' if active == "research" else "",
+                "{{ACTIVE_COMPANY_CLASS}}": " active" if active in {"about", "legal"} else "",
+                "{{ACTIVE_ABOUT_CLASS_ATTR}}": ' class="active"' if active == "about" else "",
+                "{{ACTIVE_ABOUT_ARIA}}": ' aria-current="page"' if active == "about" else "",
+                "{{ACTIVE_LEGAL_CLASS_ATTR}}": ' class="active"' if active == "legal" else "",
+                "{{ACTIVE_LEGAL_ARIA}}": ' aria-current="page"' if active == "legal" else "",
+            }
+            out = tpl
+            for key, val in replacements.items():
+                out = out.replace(key, val)
+            return out
+
+        rendered = include_re.sub(_replace, txt)
+        if rendered != txt:
+            html_file.write_text(rendered, encoding="utf-8")
+            pages_rendered += 1
+
+    return pages_rendered
+
+
 def fingerprint_assets(out_dir: Path) -> dict[str, str]:
     """Create content-hashed copies of shared CSS/JS assets and rewrite HTML references.
     Keeps original unhashed files on disk so cached HTML during rollout never 404s (F21).
     """
     targets = [
         "css/design-system.css",
+        "css/research-article.css",
         "js/main.js",
         "js/analytics.js",
         "js/katex-init.js",
@@ -195,12 +248,12 @@ def build_site(
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Copy static site files (skip .DS_Store)
+    # 1. Copy static site files (skip .DS_Store and build-time _partials)
     shutil.copytree(
         repo_root / "site",
         out_dir,
         dirs_exist_ok=True,
-        ignore=shutil.ignore_patterns(".DS_Store"),
+        ignore=shutil.ignore_patterns(".DS_Store", "_partials"),
     )
 
     # 2. Copy brand assets & root favicon
@@ -247,18 +300,24 @@ def build_site(
     legacy_dir.mkdir(parents=True, exist_ok=True)
     (legacy_dir / "index.html").write_text(LEGACY_REDIRECT_HTML, encoding="utf-8")
 
-    # 5. Generate unified sitemap.xml in out_dir (only sync back to site/sitemap.xml if explicitly requested — A23)
+    # 5. Render shared header/footer partials across all static HTML pages (A06, A11)
+    partial_pages = render_partials(repo_root, out_dir)
+
+    # 6. Generate unified sitemap.xml in out_dir (only sync back to site/sitemap.xml if explicitly requested — A23)
     url_count = generate_sitemap(repo_root, out_dir / "sitemap.xml")
     if sync_source_sitemap:
         shutil.copy2(out_dir / "sitemap.xml", repo_root / "site/sitemap.xml")
 
-    # 6. Fingerprint CSS/JS assets (F21)
+    # 7. Fingerprint CSS/JS assets (F21)
     fingerprints = fingerprint_assets(out_dir)
 
-    # 7. GitHub Pages .nojekyll
+    # 8. GitHub Pages .nojekyll
     (out_dir / ".nojekyll").touch()
 
-    print(f"[build_site] Assembled {out_dir} | sitemap URLs={url_count} | fingerprinted={fingerprints}")
+    print(
+        f"[build_site] Assembled {out_dir} | partials={partial_pages} | "
+        f"sitemap URLs={url_count} | fingerprinted={fingerprints}"
+    )
 
 
 def main() -> None:

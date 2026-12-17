@@ -482,7 +482,66 @@
       font-size: 12.5px;
       line-height: 1.55;
     }
+    .cloud-preview {
+      margin-bottom: 34px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(11, 17, 32, 0.98));
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+    .cloud-preview-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: rgba(11, 17, 32, 0.96);
+      border-bottom: 1px solid var(--border);
+    }
+    .cloud-preview-body {
+      padding: 20px;
+    }
+    .cloud-agent-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .pilot-scope-grid {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .pilot-field label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .pilot-field select {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elev);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+    }
     @media (max-width: 680px) {
+      .cloud-agent-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
       .hero-enterprise-row .inline-link {
         display: inline-flex;
         align-items: center;
@@ -802,158 +861,8 @@
     <div class="bg-aura"></div>
   </div>
 
-  <!-- Section 1: Navigation -->
-  <div class="nav-wrap" id="site-nav-wrap" data-mobile-breakpoint="860">
-    <nav class="nav" aria-label="Primary navigation">
-      <a class="brand" href="/">
-        <img src="brand/svg/amortia-mark.svg" alt="Amortia prism emblem" width="30" height="30" />
-        <span class="brand-word">Amort<span class="accent">ia</span></span>
-      </a>
-
-      <div class="nav-primary">
-        <div class="nav-item">
-          <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="dd-product">
-            Product
-            <svg class="nav-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <div class="nav-dropdown" id="dd-product" hidden>
-            <a href="#spend-firewall">
-              <span class="dd-title">Spend Firewall</span>
-              <span class="dd-desc">Per-agent USD/token limits and instant kill-switch</span>
-            </a>
-            <a href="#audit-receipts">
-              <span class="dd-title">Audit &amp; Receipts</span>
-              <span class="dd-desc">Signed SHA-256 WORM receipts verifiable offline</span>
-            </a>
-            <a href="#integrations">
-              <span class="dd-title">Agent Infrastructure</span>
-              <span class="dd-desc">Claude Code, MCP, A2A, Traefik/NGINX /authz &amp; Cloud IAM</span>
-            </a>
-            <a href="#optional-settlement">
-              <span class="dd-title">Optional Settlement</span>
-              <span class="dd-desc">Base L2 USDC batching &amp; W3C DID when you need it</span>
-            </a>
-          </div>
-        </div>
-
-        <div class="nav-item">
-          <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="dd-developers">
-            Developers
-            <svg class="nav-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <div class="nav-dropdown" id="dd-developers" hidden>
-            <a href="#quickstart">
-              <span class="dd-title">Quickstart</span>
-              <span class="dd-desc">Run a local allow/block/verify test in 60 seconds</span>
-            </a>
-            <a href="docs/" data-track-event="documentation_opened" data-track-section="nav">
-              <span class="dd-title">Documentation</span>
-              <span class="dd-desc">Architecture, rollout guides, Helm, and schemas</span>
-            </a>
-            <a href="docs/reference/http-api/">
-              <span class="dd-title">API Reference</span>
-              <span class="dd-desc">HTTP endpoints, /authz, OpenAPI 3.1, and Python SDK</span>
-            </a>
-            <a href="docs/demos/wire-walkthrough.html">
-              <span class="dd-title">Wire Protocol Inspector</span>
-              <span class="dd-desc">Step-by-step HTTP 402, EIP-712, and receipt trace</span>
-            </a>
-            <a href="https://github.com/amortia/amortia" target="_blank" rel="noopener" data-track-event="github_clicked" data-track-section="nav">
-              <span class="dd-title">GitHub (Apache-2.0)</span>
-              <span class="dd-desc">Source code, Foundry contracts, and release notes</span>
-            </a>
-          </div>
-        </div>
-
-        <a class="nav-link" href="research.html">Research</a>
-        <a class="nav-link" href="#pricing" data-track-event="pricing_viewed" data-track-section="nav">Pricing</a>
-
-        <div class="nav-item">
-          <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="dd-company">
-            Company
-            <svg class="nav-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <div class="nav-dropdown" id="dd-company" hidden>
-            <a href="about.html">
-              <span class="dd-title">About</span>
-              <span class="dd-desc">Origin, Zurich BDLT lineage, and maintainer</span>
-            </a>
-            <a href="#security-trust">
-              <span class="dd-title">Security &amp; Trust</span>
-              <span class="dd-desc">Data handling, audit status, and procurement facts</span>
-            </a>
-            <a href="legal.html">
-              <span class="dd-title">Legal &amp; Privacy</span>
-              <span class="dd-desc">Imprint, Swiss FADP/GDPR data flows, and licensing</span>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <div class="nav-cta">
-        <a class="btn btn-outline-sky btn-sm desktop-only" href="#request-pilot" data-track-event="pilot_requested" data-track-section="header">Request a Pilot</a>
-        <a class="btn btn-outline-sky btn-sm mobile-only" href="#request-pilot" data-track-event="pilot_requested" data-track-section="header-mobile">Request a Pilot</a>
-        <button
-          type="button"
-          class="nav-toggle"
-          id="nav-toggle"
-          aria-label="Toggle navigation menu"
-          aria-expanded="false"
-          aria-controls="mobile-menu"
-        >
-          <svg id="nav-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <line x1="4" y1="7" x2="20" y2="7"></line>
-            <line x1="4" y1="12" x2="20" y2="12"></line>
-            <line x1="4" y1="17" x2="20" y2="17"></line>
-          </svg>
-          <svg id="nav-icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="display:none;">
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-    </nav>
-
-    <!-- Accessible Mobile Disclosure Navigation (Standard Nav Links, No role="menu" — F10) -->
-    <div class="mobile-nav" id="mobile-menu" hidden>
-      <nav class="mobile-nav-inner" aria-label="Mobile navigation">
-        <div class="mobile-nav-cta">
-          <a class="btn btn-primary btn-sm" href="#request-pilot" data-track-event="pilot_requested" data-track-section="mobile-drawer">Request a Pilot</a>
-          <a class="btn btn-secondary btn-sm" href="#quickstart">60s Quickstart</a>
-        </div>
-        <div>
-          <div class="mobile-nav-group-title">Product</div>
-          <ul class="mobile-nav-list">
-            <li><a href="#interactive-demo">Interactive Spend Demo</a></li>
-            <li><a href="#spend-firewall">Spend Firewall &amp; Kill-Switch</a></li>
-            <li><a href="#audit-receipts">Audit &amp; Signed Receipts</a></li>
-            <li><a href="#integrations">Integrations</a></li>
-            <li><a href="#optional-settlement">Optional L2 Settlement</a></li>
-          </ul>
-        </div>
-        <div>
-          <div class="mobile-nav-group-title">Developers &amp; Research</div>
-          <ul class="mobile-nav-list">
-            <li><a href="#quickstart">Developer Quickstart</a></li>
-            <li><a href="docs/">Documentation</a></li>
-            <li><a href="docs/reference/http-api/">API Reference</a></li>
-            <li><a href="research.html">Research (12 Notes)</a></li>
-            <li><a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub (Apache-2.0)</a></li>
-          </ul>
-        </div>
-        <div>
-          <div class="mobile-nav-group-title">Commercial &amp; Trust</div>
-          <ul class="mobile-nav-list">
-            <li><a href="#pricing">Pricing</a></li>
-            <li><a href="#security-trust">Security &amp; Trust</a></li>
-            <li><a href="about.html">About</a></li>
-            <li><a href="legal.html">Legal &amp; Privacy</a></li>
-            <li><a href="#request-pilot">Request a Pilot</a></li>
-          </ul>
-        </div>
-      </nav>
-    </div>
-  </div>
+  <!-- Section 1: Shared Navigation -->
+  <!-- @include:header root="" active="home" -->
 
   <main id="main-content">
     <!-- Section 2: Hero -->
@@ -1871,6 +1780,78 @@ oci://ghcr.io/amortia/amortia/charts/amortia-proxy</pre>
           <p>Every capability below is verified directly against <code>amortia v1.0.0</code> and the <code>amortia-cloud</code> private beta repository. Deployment software pricing is strictly separated from optional L2 settlement fees.</p>
         </div>
 
+        <!-- Interactive Team Cloud Control Plane Preview (A02) -->
+        <div class="cloud-preview" id="cloud-preview" data-tab-group="cloud-preview">
+          <div class="cloud-preview-bar">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="tag tag-amber">AMORTIA CLOUD · PRIVATE BETA PREVIEW</span>
+              <span style="font-family:var(--font-mono);font-size:12.5px;color:var(--muted);">app.amortia.cloud &middot; multi-tenant control plane</span>
+            </div>
+            <div class="code-tabs" role="tablist" aria-label="Amortia Cloud console views">
+              <button type="button" class="code-tab active" role="tab" id="cp-tab-kill" aria-selected="true" aria-controls="cp-panel-kill">Kill-Switch &amp; Fleet</button>
+              <button type="button" class="code-tab" role="tab" id="cp-tab-policy" aria-selected="false" aria-controls="cp-panel-policy" tabindex="-1">Policy CRUD &amp; Keys</button>
+              <button type="button" class="code-tab" role="tab" id="cp-tab-worm" aria-selected="false" aria-controls="cp-panel-worm" tabindex="-1">WORM Proof Vault</button>
+            </div>
+          </div>
+
+          <div class="cloud-preview-body">
+            <div id="cp-panel-kill" role="tabpanel" aria-labelledby="cp-tab-kill">
+              <div style="display:grid;gap:10px;">
+                <div class="cloud-agent-row">
+                  <div>
+                    <div style="font-weight:600;font-size:14.5px;"><code>claude-code-dev</code> &middot; Engineering Fleet</div>
+                    <div style="font-size:12.5px;color:var(--muted);">Cap: $20.00/day &middot; Spent: $19.40 (97%) &middot; Auto-halted attempt #8</div>
+                  </div>
+                  <div class="meter-track" style="margin:0;" aria-hidden="true"><div class="meter-fill danger" style="width:97%;"></div></div>
+                  <span class="tag tag-rose">402 CAPPED</span>
+                </div>
+                <div class="cloud-agent-row">
+                  <div>
+                    <div style="font-weight:600;font-size:14.5px;"><code>advisory-rag-agent</code> &middot; Wealth Advisory (CH)</div>
+                    <div style="font-size:12.5px;color:var(--muted);">Cap: $150.00/day &middot; Spent: $42.80 (29%) &middot; Azure Switzerland North</div>
+                  </div>
+                  <div class="meter-track" style="margin:0;" aria-hidden="true"><div class="meter-fill" style="width:29%;"></div></div>
+                  <span class="tag tag-emerald">200 ACTIVE</span>
+                </div>
+                <div class="cloud-agent-row">
+                  <div>
+                    <div style="font-weight:600;font-size:14.5px;"><code>mcp-sql-analyst</code> &middot; Finance Reporting</div>
+                    <div style="font-size:12.5px;color:var(--muted);">Global / Per-Agent Emergency Stop &middot; <code>POST /api/v1/kill-switch/all</code></div>
+                  </div>
+                  <div class="meter-track" style="margin:0;" aria-hidden="true"><div class="meter-fill" style="width:14%;"></div></div>
+                  <span class="tag tag-amber">READY · 1-CLICK STOP</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="cp-panel-policy" role="tabpanel" aria-labelledby="cp-tab-policy" hidden>
+              <div class="grid-2">
+                <div class="card" style="padding:18px;background:var(--bg-elev);">
+                  <div style="font-family:var(--font-mono);font-size:12px;color:var(--sky);margin-bottom:8px;">SCOPED VIRTUAL API KEYS</div>
+                  <p style="font-size:14px;">Issue per-team <code>amk_live_...</code> keys with SHA-256 hashed storage, explicit <code>authorize</code> / <code>ingest</code> / <code>read</code> scopes, and zero raw upstream provider keys exposed to agents.</p>
+                </div>
+                <div class="card" style="padding:18px;background:var(--bg-elev);">
+                  <div style="font-family:var(--font-mono);font-size:12px;color:var(--emerald-text);margin-bottom:8px;">LIVE POLICY CRUD &amp; WEBHOOKS</div>
+                  <p style="font-size:14px;">Update daily USD caps, model allowlists, and Slack/PagerDuty threshold webhooks (50% / 80% / 100%) across connected sidecars without restarting pods.</p>
+                </div>
+              </div>
+            </div>
+
+            <div id="cp-panel-worm" role="tabpanel" aria-labelledby="cp-tab-worm" hidden>
+              <div class="grid-2">
+                <div class="card" style="padding:18px;background:var(--bg-elev);">
+                  <div style="font-family:var(--font-mono);font-size:12px;color:var(--emerald-text);margin-bottom:8px;">HASH-CHAINED WORM LEDGER (ZERO PROMPT PII)</div>
+                  <p style="font-size:14px;">Verifies EIP-191 signatures on ingest and appends SHA-256 hash-chained records (<code>prev_record_hash &rarr; record_hash</code>) with <code>prompt_stored: false</code>.</p>
+                </div>
+                <div class="card" style="padding:18px;background:var(--bg-elev);">
+                  <div style="font-family:var(--font-mono);font-size:12px;color:var(--sky);margin-bottom:8px;">1-CLICK COMPLIANCE &amp; FINANCE EXPORTS</div>
+                  <p style="font-size:14px;">Export signed JSON audit bundles for EU AI Act Art. 12 / Swiss FINMA Circ. 2023/1 reviews, Finance chargeback CSVs by cost center, or Stripe Billing Meter Events.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="grid-3">
           <article class="price-card">
             <span class="tag tag-emerald">GENERALLY AVAILABLE · CORE v1.0.0</span>
@@ -2155,30 +2136,76 @@ oci://ghcr.io/amortia/amortia/charts/amortia-proxy</pre>
               </div>
             </div>
 
-            <div class="card card-elev">
-              <span class="tag tag-amber" style="margin-bottom:10px;">TEAM CLOUD PRIVATE BETA &amp; ENTERPRISE PILOTS</span>
-              <h3 style="font-size:21px;margin-bottom:8px;">Request a 15-minute pilot call</h3>
-              <p style="font-size:14.5px;color:var(--text-2);margin-bottom:18px;">
-                Pick a slot directly on Cal.com—or email Julius directly if you prefer asynchronous technical review.
-              </p>
-              <a
-                class="btn btn-primary btn-lg"
-                style="width:100%;margin-bottom:12px;"
-                href="https://cal.com/amortia-julius-landes/amortia-demo"
-                target="_blank"
-                rel="noopener"
-                data-track-event="calendar_opened"
-                data-track-section="pilot-cta"
-              >
-                Schedule 15-min call on Cal.com &rarr;
-              </a>
-              <p style="font-size:12.5px;color:var(--muted);margin-bottom:16px;">
-                Privacy notice: Opens <code>cal.com/amortia-julius-landes/amortia-demo</code> in a new tab with <strong>zero personal data in the URL</strong>. Optional context is collected directly by Cal.com under its scheduling flow. See <a class="inline-link" href="legal.html">Legal &amp; Privacy</a>.
-              </p>
-              <div class="contact-chip">
-                <span style="color:var(--emerald-text);" aria-hidden="true">&#9679;</span>
-                <span>Prefer email? <a class="inline-link" href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a></span>
-                <button class="copy-btn" type="button" data-copy-text="julius.landes@amortia.cloud" data-copy-msg="Copied julius.landes@amortia.cloud">Copy</button>
+            <div class="card card-elev" data-tab-group="pilot-conversion">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+                <span class="tag tag-amber">TEAM CLOUD BETA &amp; PILOTS</span>
+                <div class="code-tabs" role="tablist" aria-label="Pilot contact method">
+                  <button type="button" class="code-tab active" role="tab" id="pilot-tab-call" aria-selected="true" aria-controls="pilot-panel-call">15-Min Call</button>
+                  <button type="button" class="code-tab" role="tab" id="pilot-tab-async" aria-selected="false" aria-controls="pilot-panel-async" tabindex="-1">Async Pilot Scope</button>
+                </div>
+              </div>
+
+              <div id="pilot-panel-call" role="tabpanel" aria-labelledby="pilot-tab-call">
+                <h3 style="font-size:21px;margin-bottom:8px;">Request a 15-minute pilot call</h3>
+                <p style="font-size:14.5px;color:var(--text-2);margin-bottom:18px;">
+                  Pick a slot directly on Cal.com—or switch to <strong>Async Pilot Scope</strong> if you prefer a written technical review with no meeting.
+                </p>
+                <a
+                  class="btn btn-primary btn-lg"
+                  style="width:100%;margin-bottom:12px;"
+                  href="https://cal.com/amortia-julius-landes/amortia-demo"
+                  target="_blank"
+                  rel="noopener"
+                  data-track-event="calendar_opened"
+                  data-track-section="pilot-cta"
+                >
+                  Schedule 15-min call on Cal.com &rarr;
+                </a>
+                <p style="font-size:12.5px;color:var(--muted);margin-bottom:16px;">
+                  Privacy notice: Opens <code>cal.com/amortia-julius-landes/amortia-demo</code> in a new tab with <strong>zero personal data in the URL</strong>. Optional context is collected directly by Cal.com under its scheduling flow. See <a class="inline-link" href="legal.html">Legal &amp; Privacy</a>.
+                </p>
+                <div class="contact-chip">
+                  <span style="color:var(--emerald-text);" aria-hidden="true">&#9679;</span>
+                  <span>Prefer email? <a class="inline-link" href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a></span>
+                  <button class="copy-btn" type="button" data-copy-text="julius.landes@amortia.cloud" data-copy-msg="Copied julius.landes@amortia.cloud">Copy</button>
+                </div>
+              </div>
+
+              <div id="pilot-panel-async" role="tabpanel" aria-labelledby="pilot-tab-async" hidden>
+                <h3 style="font-size:21px;margin-bottom:8px;">Request Private Beta or VPC scope asynchronously</h3>
+                <p style="font-size:14px;color:var(--text-2);margin-bottom:14px;">
+                  Select your stack below to generate a pre-structured pilot scope brief—copy it or open directly in your mail client. Zero third-party form trackers.
+                </p>
+                <div class="pilot-scope-grid">
+                  <div class="pilot-field">
+                    <label for="pilot-deploy">Target Deployment</label>
+                    <select id="pilot-deploy">
+                      <option value="Team Cloud Private Beta (CHF 299/mo indicative)">Team Cloud Private Beta (Managed Console + WORM Vault)</option>
+                      <option value="Dedicated Single-Tenant VPC / Kubernetes Pilot">Dedicated Single-Tenant VPC / Kubernetes (Zurich / EU)</option>
+                      <option value="Self-Hosted Apache-2.0 Core Architecture Review">Self-Hosted Apache-2.0 Core Architecture Review</option>
+                    </select>
+                  </div>
+                  <div class="pilot-field">
+                    <label for="pilot-stack">Primary Agent Stack</label>
+                    <select id="pilot-stack">
+                      <option value="Claude Code / Anthropic + MCP tool servers">Claude Code / Anthropic + MCP tool servers</option>
+                      <option value="API Gateway /authz (Traefik, NGINX, Envoy, Kong, or LiteLLM)">API Gateway /authz (Traefik, NGINX, Envoy, Kong, LiteLLM)</option>
+                      <option value="Multi-Provider LLMs (OpenAI, Gemini, Bedrock, Vertex, vLLM)">Multi-Provider LLMs (OpenAI, Gemini, Bedrock, Vertex, vLLM)</option>
+                    </select>
+                  </div>
+                  <div class="pilot-field">
+                    <label for="pilot-goal">Primary Governance Goal</label>
+                    <select id="pilot-goal">
+                      <option value="Hard per-agent USD budget caps &amp; instant kill-switch">Hard per-agent USD budget caps &amp; instant kill-switch</option>
+                      <option value="EU AI Act Art. 12/14/15 &amp; Swiss FINMA 2023/1 hash-only WORM audit">EU AI Act Art. 12/14/15 &amp; Swiss FINMA 2023/1 WORM audit</option>
+                      <option value="Both spend firewall + optional Base L2 USDC settlement">Both spend firewall + optional Base L2 USDC settlement</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                  <a id="pilot-mailto-btn" class="btn btn-primary btn-sm" style="flex:1;" href="mailto:julius.landes@amortia.cloud?subject=Amortia%20Pilot%20Scope" data-track-event="pilot_requested" data-track-section="async-mailto">Open Pre-Filled Email &rarr;</a>
+                  <button id="pilot-copy-btn" type="button" class="btn btn-secondary btn-sm">Copy Scope Brief</button>
+                </div>
               </div>
             </div>
           </div>
@@ -2188,65 +2215,7 @@ oci://ghcr.io/amortia/amortia/charts/amortia-proxy</pre>
   </main>
 
   <!-- Shared Footer -->
-  <footer class="site-footer">
-    <div class="container">
-      <div class="foot-grid">
-        <div>
-          <a class="brand" href="/" style="margin-bottom:10px;">
-            <img src="brand/svg/amortia-mark.svg" alt="Amortia prism emblem" width="30" height="30" />
-            <span class="brand-word">Amort<span class="accent">ia</span></span>
-          </a>
-          <p style="font-size:14px;color:var(--muted);max-width:340px;margin-bottom:10px;">
-            Open-source spend firewall, per-agent budget enforcement, and verifiable cryptographic receipts for autonomous AI agents.
-          </p>
-          <p style="font-family:var(--font-mono);font-size:12px;color:var(--muted);">
-            Core v1.0.0 (Apache-2.0) &middot; Cloud Private Beta
-          </p>
-        </div>
-
-        <div>
-          <div class="foot-col-title">Product</div>
-          <ul class="foot-list">
-            <li><a href="#interactive-demo">Interactive Demo</a></li>
-            <li><a href="#spend-firewall">Spend Firewall</a></li>
-            <li><a href="#audit-receipts">Audit &amp; Receipts</a></li>
-            <li><a href="#integrations">Integrations</a></li>
-            <li><a href="#pricing">Pricing</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <div class="foot-col-title">Developers</div>
-          <ul class="foot-list">
-            <li><a href="docs/getting-started/quickstart/">Quickstart (60s)</a></li>
-            <li><a href="docs/">Documentation</a></li>
-            <li><a href="docs/reference/http-api/">API Reference</a></li>
-            <li><a href="docs/demos/wire-walkthrough.html">Wire Inspector</a></li>
-            <li><a href="llms.txt">llms.txt</a></li>
-            <li><a href="openapi.json">OpenAPI 3.1</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <div class="foot-col-title">Company &amp; Trust</div>
-          <ul class="foot-list">
-            <li><a href="research.html">Research (12 Notes)</a></li>
-            <li><a href="about.html">About &amp; Founder</a></li>
-            <li><a href="#security-trust">Security &amp; Trust</a></li>
-            <li><a href="legal.html">Legal &amp; Privacy</a></li>
-            <li><a href="brand/brand-kit.html">Brand Kit</a></li>
-            <li><a href="https://github.com/amortia/amortia" target="_blank" rel="noopener">GitHub</a></li>
-            <li><a href="https://pypi.org/project/amortia/" target="_blank" rel="noopener">PyPI</a></li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="foot-legal">
-        <span>&copy; 2026 Julius Lhamo Landes &mdash; Amortia&trade;. Open-source Core licensed under Apache-2.0. Brand assets &amp; Amortia Cloud &copy; All rights reserved.</span>
-        <span>Zurich, Switzerland &middot; <a href="legal.html">Imprint &amp; Privacy</a> &middot; <a href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a></span>
-      </div>
-    </div>
-  </footer>
+  <!-- @include:footer root="" -->
 
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
   <script src="js/analytics.js" defer></script>

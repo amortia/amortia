@@ -154,9 +154,9 @@
   <div class="wrap">
     <header class="header">
       <div>
-        <div class="eyebrow">Amortia Interactive Wire Walkthrough · Apache-2.0 · MCP &amp; A2A</div>
-        <h1>How <code>amortia-proxy</code>, <code>amortia.router</code> &amp; <code>amortia-audit</code> Coordinate AI Agents</h1>
-        <p class="sub">Interactive wire-level inspector — step through W3C DID (<code>did:erc8004</code>) discovery, dynamic EIP-1559 / Virtual-AMM HTTP 402 quotes, EIP-712 cumulative vouchers, SHA-256 receipt auditing, and Base L2 USDC/ETH settlement.</p>
+        <div class="eyebrow">Amortia Interactive Wire Walkthrough · Apache-2.0 · Zero Crypto Required</div>
+        <h1>How <code>amortia-proxy</code>, <code>amortia.router</code> &amp; <code>amortia-audit</code> Guard AI Agents</h1>
+        <p class="sub">Interactive wire-level inspector — step through zero-crypto USD spend cutoffs, emergency kill-switches, signed SHA-256 WORM receipts, multi-provider A2A failover, and optional Base L2 USDC batch settlement.</p>
       </div>
       <div class="btn-row">
         <a href="../" style="display:inline-flex;align-items:center;padding:7px 13px;border-radius:7px;border:1px solid var(--border);background:var(--card);color:var(--ink);font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px;">← Amortia Docs</a>
@@ -172,9 +172,10 @@
     <main id="main-content">
     <div class="toolbar">
       <div class="btn-row">
-        <button data-mode="mcp" class="mode-tab">1. MCP Tool Call, Audit &amp; Retry Shield (EIP-1559)</button>
-        <button data-mode="a2a" class="mode-tab">2. Multi-Provider A2A: W3C DID, Routing, Failover &amp; Audit</button>
-        <button data-mode="analytics" class="mode-tab">3. Pay-Per-Query Analytics MCP Gateway (Base USDC)</button>
+        <button data-mode="firewall" class="mode-tab">1. Spend Firewall, USD Cutoff &amp; SHA-256 Receipts (Zero Crypto)</button>
+        <button data-mode="a2a" class="mode-tab">2. Multi-Provider A2A Failover &amp; Audit</button>
+        <button data-mode="mcp" class="mode-tab">3. Optional MCP x402 Dynamic Pricing (EIP-1559)</button>
+        <button data-mode="analytics" class="mode-tab">4. Optional Base L2 USDC Batch Settlement</button>
       </div>
       <div class="hint">Keys: <kbd>←</kbd> <kbd>→</kbd> or click stages</div>
     </div>
@@ -283,6 +284,129 @@
 
   <script>
     const SCENARIOS = {
+      firewall: {
+        upstreamTitle: "Unmodified LLM / MCP Upstream",
+        upstreamSub1: "POST /v1/messages & /mcp",
+        upstreamSub2: "Anthropic / OpenAI / vLLM — zero crypto",
+        stages: [
+          {
+            short: "1. Policy & Key",
+            title: "Agent Calls amortia-proxy With Scoped Virtual Key (Zero Crypto)",
+            role: "Claude Code / Agent → amortia-proxy (:8090)",
+            activeNodes: ["client", "proxy"],
+            activeEdges: [{ id: "edge-c-p", color: "blue", marker: "arrowBlue" }],
+            pill: { x: 282, y: 46, text: "amk_live_... ($20 cap)", tone: "blue" },
+            metrics: { pricing: "USD Cap", price: "$0.90 est.", offchain: "7 / 8", onchain: "0 (Fiat)", metered: "$19.40 / $20", guard: "Pre-Call Check" },
+            desc: "An engineering agent (claude-code-dev) sends a standard Anthropic /v1/messages or MCP tools/call request using a scoped Amortia Virtual API Key. No cryptocurrency wallet, blockchain RPC, or SDK rewrite is needed.",
+            why: "Developers keep their existing Anthropic, OpenAI, Gemini, or MCP SDKs—pointing BASE_URL at amortia-proxy or wiring Traefik/Envoy /authz takes under 60 seconds.",
+            wireMethod: "POST /v1/messages  (X-Amortia-Api-Key)",
+            payload: `// Request (Claude Code → amortia-proxy:8090/v1/messages)
+POST /v1/messages HTTP/1.1
+Host: amortia-proxy.internal:8090
+X-Amortia-Api-Key: amk_live_claude_dev_91a4
+X-Amortia-Agent-Id: claude-code-dev
+
+{
+  "model": "claude-sonnet-4",
+  "max_tokens": 4096,
+  "messages": [{ "role": "user", "content": "Refactor retry loop in worker.py" }]
+}`
+          },
+          {
+            short: "2. Pre-Call Allow",
+            title: "Atomic Budget Reservation & Upstream Forwarding (<1 ms)",
+            role: "amortia-proxy (Valkey/SQLite) → Upstream LLM",
+            activeNodes: ["client", "proxy", "upstream"],
+            activeEdges: [
+              { id: "edge-c-p", color: "ok", marker: "arrowOk" },
+              { id: "edge-p-u", color: "ok", marker: "arrowOk" }
+            ],
+            pill: { x: 632, y: 46, text: "200 ALLOW (<1 ms)", tone: "ok" },
+            metrics: { pricing: "USD Cap", price: "$0.42 actual", offchain: "7", onchain: "0 (Fiat)", metered: "$19.40 / $20", guard: "ALLOW (97%)" },
+            desc: "amortia-proxy checks hot-reloaded amortia.yaml rules and atomically reserves budget across replicas via Valkey/PostgreSQL before injecting the real upstream provider key server-side and forwarding the request.",
+            why: "Upstream provider credentials never leave the proxy, and distributed Lua/SQL transactions guarantee 0 double-spends across Kubernetes pods (verified in TN-12).",
+            wireMethod: "HTTP/1.1 200 OK  +  X-Amortia-Receipt",
+            payload: `// Response headers returned to agent (zero raw prompt stored):
+HTTP/1.1 200 OK
+X-Amortia-Decision: ALLOW
+X-Amortia-Budget-Remaining-Usd: 0.60
+X-Amortia-Receipt-Hash: 0xaf9661fe4f4cc77cc59ff1fe4f4cc77c
+
+{
+  "usage": { "input_tokens": 8420, "output_tokens": 1190 },
+  "amortia_cost_usd": 0.42
+}`
+          },
+          {
+            short: "3. Budget Cutoff",
+            title: "Attempt #8 Exceeds Daily Cap — Halted Before Upstream",
+            role: "Agent ↔ amortia-proxy (Blocked Pre-Call)",
+            activeNodes: ["client", "proxy"],
+            activeEdges: [
+              { id: "edge-c-p", color: "err", marker: "arrowErr" },
+              { id: "edge-p-c", color: "err", marker: "arrowErr" }
+            ],
+            pill: { x: 282, y: 112, text: "402 BLOCK_DAILY_BUDGET", tone: "err" },
+            metrics: { pricing: "USD Cap", price: "$0.90 blocked", offchain: "8 (1 halt)", onchain: "0 (Fiat)", metered: "$19.40 / $20", guard: "402 BLOCKED" },
+            desc: "A stuck retry loop attempts call #8 (estimated $0.90), which exceeds the $0.60 remaining balance. amortia-proxy immediately returns HTTP 402 BLOCK_DAILY_BUDGET in <1 ms and never forwards the request to Anthropic or AWS Bedrock.",
+            why: "Stops runaway retry storms before tokens are consumed—cutting runaway spend 23.9x–31.2x (TN-03) and emitting Slack/PagerDuty webhook alerts at 50%/80%/100%.",
+            wireMethod: "HTTP/1.1 402 Payment Required (Pre-Call Halt)",
+            payload: `HTTP/1.1 402 Payment Required
+X-Amortia-Decision: BLOCK_DAILY_BUDGET
+X-Amortia-Upstream-Billed: false
+
+{
+  "error": "budget_exceeded",
+  "decision": "BLOCK_DAILY_BUDGET",
+  "agent_id": "claude-code-dev",
+  "daily_cap_usd": 20.00,
+  "spent_usd": 19.40,
+  "remaining_usd": 0.60,
+  "estimated_call_usd": 0.90,
+  "upstream_called": false
+}`
+          },
+          {
+            short: "4. Kill-Switch",
+            title: "Instant Per-Agent or Global Kill-Switch (Zero Restart)",
+            role: "Operator / Control Plane → amortia-proxy",
+            activeNodes: ["proxy", "client"],
+            activeEdges: [{ id: "edge-p-c", color: "err", marker: "arrowErr" }],
+            pill: { x: 282, y: 112, text: "403 BLOCK_KILL_SWITCH", tone: "err" },
+            metrics: { pricing: "Kill-Switch", price: "$0.00", offchain: "Halted", onchain: "0 (Fiat)", metered: "$19.40 / $20", guard: "403 HALTED" },
+            desc: "If an anomaly occurs before a budget cap is reached, operators flip kill_switch: true in hot-reloaded amortia.yaml (or click Global Kill-Switch in Amortia Cloud). Every subsequent tool or model call is immediately rejected with HTTP 403.",
+            why: "Directly maps to EU AI Act Article 14 (human oversight & emergency stop button) with zero pod restarts and sub-second propagation.",
+            wireMethod: "HTTP/1.1 403 Forbidden (Kill-Switch Active)",
+            payload: `HTTP/1.1 403 Forbidden
+X-Amortia-Decision: BLOCK_KILL_SWITCH
+
+{
+  "error": "agent_paused",
+  "decision": "BLOCK_KILL_SWITCH",
+  "agent_id": "claude-code-dev",
+  "triggered_by": "amortia.yaml hot-reload / POST /api/v1/kill-switch/all",
+  "upstream_called": false
+}`
+          },
+          {
+            short: "5. WORM Verify",
+            title: "Offline SHA-256 Hash-Chain & Signature Verification",
+            role: "Auditor / Compliance → amortia-audit verify (Offline)",
+            activeNodes: ["proxy", "client"],
+            activeEdges: [{ id: "edge-p-c", color: "ok", marker: "arrowOk" }],
+            pill: { x: 282, y: 46, text: "amortia-audit PASS", tone: "ok" },
+            metrics: { pricing: "WORM Audit", price: "0 PII", offchain: "8 signed", onchain: "0 (Fiat)", metered: "$19.40 exact", guard: "CHAIN INTACT" },
+            desc: "Every allow and block decision is sealed into an append-only SHA-256 hash chain with ECDSA signatures in local JSONL/Parquet or S3 Object Lock / GCS Bucket Lock WORM. With --audit-hash-only, zero raw prompts or source code are ever persisted.",
+            why: "Auditors verify tamper-evidence offline for EU AI Act Art. 12 and Swiss FINMA Circ. 2023/1 without giving any third-party SaaS access to confidential prompts.",
+            wireMethod: "$ amortia-audit verify s3://compliance-worm/2026-12/",
+            payload: `$ amortia-audit verify ./claude_code_audit.parquet --strict
+[amortia-audit] PASS | records=8 | allowed=7 | blocked=1
+[amortia-audit] hash_chain=INTACT (prev_record_hash -> record_hash)
+[amortia-audit] ecdsa_signatures=8/8 VALID | prompt_pii_stored=0
+[amortia-audit] total_billed_usd=19.40 | runaway_prevented_usd=0.90`
+          }
+        ]
+      },
       mcp: {
         upstreamTitle: "Unmodified MCP Server",
         upstreamSub1: "POST /mcp (:8000)",
@@ -742,7 +866,7 @@ Wave 8 (LOW-URGENCY) -> Economy | paid=711.1T wei | output_hash=0xe2d58061e56f..
       }
     };
 
-    let currentMode = "mcp";
+    let currentMode = "firewall";
     let currentIdx = 0;
     let autoTimer = null;
 
@@ -842,52 +966,7 @@ Wave 8 (LOW-URGENCY) -> Economy | paid=711.1T wei | output_hash=0xe2d58061e56f..
         stopAuto();
         currentMode = btn.dataset.mode;
         currentIdx = 0;
-        document.getElementById("btnCutoff").addEventListener("click", () => {
-      stopAuto();
-      currentMode = "mcp";
-      currentIdx = Math.min(5, SCENARIOS.mcp.stages.length - 1);
-      render();
-    });
-
-    document.getElementById("btnShare").addEventListener("click", (e) => {
-      const url = new URL(window.location.href);
-      url.search = "";
-      url.searchParams.set("mode", currentMode);
-      url.searchParams.set("stage", String(currentIdx + 1));
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url.toString()).catch(() => {});
-      }
-      const btn = e.currentTarget;
-      const orig = btn.textContent;
-      btn.textContent = "Preset URL Copied";
-      setTimeout(() => { btn.textContent = orig; }, 1800);
-    });
-
-    document.getElementById("btnCopyWire").addEventListener("click", (e) => {
-      const payload = document.getElementById("wirePayload").textContent || "";
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(payload).catch(() => {});
-      }
-      const btn = e.currentTarget;
-      const orig = btn.textContent;
-      btn.textContent = "Copied";
-      setTimeout(() => { btn.textContent = orig; }, 1600);
-    });
-
-    // Support shareable preset URLs (?mode=mcp&stage=6) — preset IDs only, zero PII (F27)
-    (function applyUrlPreset() {
-      const params = new URLSearchParams(window.location.search);
-      const modeParam = params.get("mode");
-      const stageParam = Number(params.get("stage"));
-      if (modeParam && SCENARIOS[modeParam]) {
-        currentMode = modeParam;
-      }
-      if (Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= SCENARIOS[currentMode].stages.length) {
-        currentIdx = stageParam - 1;
-      }
-    })();
-
-    render();
+        render();
       });
     });
 
@@ -900,103 +979,13 @@ Wave 8 (LOW-URGENCY) -> Economy | paid=711.1T wei | output_hash=0xe2d58061e56f..
       stopAuto();
       const len = SCENARIOS[currentMode].stages.length;
       currentIdx = (currentIdx + 1) % len;
-      document.getElementById("btnCutoff").addEventListener("click", () => {
-      stopAuto();
-      currentMode = "mcp";
-      currentIdx = Math.min(5, SCENARIOS.mcp.stages.length - 1);
       render();
-    });
-
-    document.getElementById("btnShare").addEventListener("click", (e) => {
-      const url = new URL(window.location.href);
-      url.search = "";
-      url.searchParams.set("mode", currentMode);
-      url.searchParams.set("stage", String(currentIdx + 1));
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url.toString()).catch(() => {});
-      }
-      const btn = e.currentTarget;
-      const orig = btn.textContent;
-      btn.textContent = "Preset URL Copied";
-      setTimeout(() => { btn.textContent = orig; }, 1800);
-    });
-
-    document.getElementById("btnCopyWire").addEventListener("click", (e) => {
-      const payload = document.getElementById("wirePayload").textContent || "";
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(payload).catch(() => {});
-      }
-      const btn = e.currentTarget;
-      const orig = btn.textContent;
-      btn.textContent = "Copied";
-      setTimeout(() => { btn.textContent = orig; }, 1600);
-    });
-
-    // Support shareable preset URLs (?mode=mcp&stage=6) — preset IDs only, zero PII (F27)
-    (function applyUrlPreset() {
-      const params = new URLSearchParams(window.location.search);
-      const modeParam = params.get("mode");
-      const stageParam = Number(params.get("stage"));
-      if (modeParam && SCENARIOS[modeParam]) {
-        currentMode = modeParam;
-      }
-      if (Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= SCENARIOS[currentMode].stages.length) {
-        currentIdx = stageParam - 1;
-      }
-    })();
-
-    render();
     });
 
     document.getElementById("btnReset").addEventListener("click", () => {
       stopAuto();
       currentIdx = 0;
-      document.getElementById("btnCutoff").addEventListener("click", () => {
-      stopAuto();
-      currentMode = "mcp";
-      currentIdx = Math.min(5, SCENARIOS.mcp.stages.length - 1);
       render();
-    });
-
-    document.getElementById("btnShare").addEventListener("click", (e) => {
-      const url = new URL(window.location.href);
-      url.search = "";
-      url.searchParams.set("mode", currentMode);
-      url.searchParams.set("stage", String(currentIdx + 1));
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url.toString()).catch(() => {});
-      }
-      const btn = e.currentTarget;
-      const orig = btn.textContent;
-      btn.textContent = "Preset URL Copied";
-      setTimeout(() => { btn.textContent = orig; }, 1800);
-    });
-
-    document.getElementById("btnCopyWire").addEventListener("click", (e) => {
-      const payload = document.getElementById("wirePayload").textContent || "";
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(payload).catch(() => {});
-      }
-      const btn = e.currentTarget;
-      const orig = btn.textContent;
-      btn.textContent = "Copied";
-      setTimeout(() => { btn.textContent = orig; }, 1600);
-    });
-
-    // Support shareable preset URLs (?mode=mcp&stage=6) — preset IDs only, zero PII (F27)
-    (function applyUrlPreset() {
-      const params = new URLSearchParams(window.location.search);
-      const modeParam = params.get("mode");
-      const stageParam = Number(params.get("stage"));
-      if (modeParam && SCENARIOS[modeParam]) {
-        currentMode = modeParam;
-      }
-      if (Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= SCENARIOS[currentMode].stages.length) {
-        currentIdx = stageParam - 1;
-      }
-    })();
-
-    render();
     });
 
     document.getElementById("btnAuto").addEventListener("click", () => {
@@ -1007,52 +996,7 @@ Wave 8 (LOW-URGENCY) -> Economy | paid=711.1T wei | output_hash=0xe2d58061e56f..
         autoTimer = setInterval(() => {
           const len = SCENARIOS[currentMode].stages.length;
           currentIdx = (currentIdx + 1) % len;
-          document.getElementById("btnCutoff").addEventListener("click", () => {
-      stopAuto();
-      currentMode = "mcp";
-      currentIdx = Math.min(5, SCENARIOS.mcp.stages.length - 1);
-      render();
-    });
-
-    document.getElementById("btnShare").addEventListener("click", (e) => {
-      const url = new URL(window.location.href);
-      url.search = "";
-      url.searchParams.set("mode", currentMode);
-      url.searchParams.set("stage", String(currentIdx + 1));
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url.toString()).catch(() => {});
-      }
-      const btn = e.currentTarget;
-      const orig = btn.textContent;
-      btn.textContent = "Preset URL Copied";
-      setTimeout(() => { btn.textContent = orig; }, 1800);
-    });
-
-    document.getElementById("btnCopyWire").addEventListener("click", (e) => {
-      const payload = document.getElementById("wirePayload").textContent || "";
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(payload).catch(() => {});
-      }
-      const btn = e.currentTarget;
-      const orig = btn.textContent;
-      btn.textContent = "Copied";
-      setTimeout(() => { btn.textContent = orig; }, 1600);
-    });
-
-    // Support shareable preset URLs (?mode=mcp&stage=6) — preset IDs only, zero PII (F27)
-    (function applyUrlPreset() {
-      const params = new URLSearchParams(window.location.search);
-      const modeParam = params.get("mode");
-      const stageParam = Number(params.get("stage"));
-      if (modeParam && SCENARIOS[modeParam]) {
-        currentMode = modeParam;
-      }
-      if (Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= SCENARIOS[currentMode].stages.length) {
-        currentIdx = stageParam - 1;
-      }
-    })();
-
-    render();
+          render();
         }, 3200);
       }
     });
@@ -1077,8 +1021,8 @@ Wave 8 (LOW-URGENCY) -> Economy | paid=711.1T wei | output_hash=0xe2d58061e56f..
 
     document.getElementById("btnCutoff").addEventListener("click", () => {
       stopAuto();
-      currentMode = "mcp";
-      currentIdx = Math.min(5, SCENARIOS.mcp.stages.length - 1);
+      currentMode = "firewall";
+      currentIdx = 2;
       render();
     });
 
@@ -1107,7 +1051,7 @@ Wave 8 (LOW-URGENCY) -> Economy | paid=711.1T wei | output_hash=0xe2d58061e56f..
       setTimeout(() => { btn.textContent = orig; }, 1600);
     });
 
-    // Support shareable preset URLs (?mode=mcp&stage=6) — preset IDs only, zero PII (F27)
+    // Support shareable preset URLs (?mode=firewall&stage=3) — preset IDs only, zero PII (F27)
     (function applyUrlPreset() {
       const params = new URLSearchParams(window.location.search);
       const modeParam = params.get("mode");

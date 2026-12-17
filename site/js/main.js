@@ -645,7 +645,55 @@
   window.addEventListener("resize", enhanceScrollRegions);
 
   /* ------------------------------------------------------------------------
-     7. Privacy-Conscious Intent Hooks (Zero PII — F03, F25)
+     7. Async Pilot Scope Brief Builder (Zero Third-Party Form Trackers — A02)
+     ------------------------------------------------------------------------ */
+  const pilotDeploy = document.getElementById("pilot-deploy");
+  const pilotStack = document.getElementById("pilot-stack");
+  const pilotGoal = document.getElementById("pilot-goal");
+  const pilotMailto = document.getElementById("pilot-mailto-btn");
+  const pilotCopy = document.getElementById("pilot-copy-btn");
+
+  if (pilotDeploy && pilotStack && pilotGoal && pilotMailto) {
+    function buildPilotBrief() {
+      return [
+        "Hi Julius,",
+        "",
+        "We would like to scope an Amortia pilot:",
+        "- Target Deployment: " + pilotDeploy.value,
+        "- Primary Agent Stack: " + pilotStack.value,
+        "- Primary Governance Goal: " + pilotGoal.value,
+        "- Estimated monthly agent / LLM volume: [optional]",
+        "- Target timeline: [optional]",
+        "",
+        "Best regards,",
+      ].join("\n");
+    }
+
+    function syncPilotLinks() {
+      const subject = "Amortia Pilot Scope — " + pilotDeploy.value;
+      const body = buildPilotBrief();
+      pilotMailto.href =
+        "mailto:julius.landes@amortia.cloud?subject=" +
+        encodeURIComponent(subject) +
+        "&body=" +
+        encodeURIComponent(body);
+    }
+
+    [pilotDeploy, pilotStack, pilotGoal].forEach((sel) => sel.addEventListener("change", syncPilotLinks));
+    syncPilotLinks();
+
+    if (pilotCopy) {
+      pilotCopy.addEventListener("click", () => {
+        copyText(buildPilotBrief()).then(() => {
+          showToast("Copied structured pilot brief to clipboard.");
+          track("pilot_requested", { section: "async-copy" });
+        });
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     8. Privacy-Conscious Intent Hooks (Zero PII — F03, F25)
      ------------------------------------------------------------------------ */
   document.querySelectorAll("[data-track-event]").forEach((el) => {
     el.addEventListener("click", () => {
