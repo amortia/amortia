@@ -5,7 +5,7 @@ math: true
 
 # Research & Empirical Benchmarks
 
-All reproducible benchmark harnesses, pinned Base Mainnet datasets, and LaTeX sources live in our private **`amortia-research`** repository (available to academic and grant reviewers on request), keeping the core `amortia` runtime lean and dependency-light. All 12 standalone HTML technical notes and downloadable LaTeX PDFs are freely readable below.
+All reproducible benchmark harnesses, pinned result datasets, and LaTeX paper sources live in our public **[`amortia/amortia-research`](https://github.com/amortia/amortia-research)** repository (Apache-2.0 code / CC BY 4.0 papers), keeping the core `amortia` runtime lean and dependency-light. All 12 standalone HTML technical notes and downloadable LaTeX PDFs are freely readable below.
 
 Browse the full visual showcase on **[amortia.cloud/research.html](https://amortia.cloud/research.html)**.
 

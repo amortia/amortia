@@ -413,21 +413,25 @@
     </div>
   </section>
 
-  <!-- Dedicated amortia-research Repo Preview -->
+  <!-- Dedicated amortia-research Public Repository -->
   <section class="section-tight" id="repo">
     <div class="container">
       <div class="repo-banner">
         <div>
-          <span class="badge badge-soon" style="margin-bottom:14px;display:inline-block;">DEDICATED REPO &middot; OPENING SOON</span>
-          <h2><code>amortia/amortia-research</code></h2>
+          <span class="badge badge-verified" style="margin-bottom:14px;display:inline-block;">PUBLIC REPOSITORY &middot; APACHE-2.0 / CC BY 4.0</span>
+          <h2><a href="https://github.com/amortia/amortia-research" target="_blank" rel="noopener"><code>amortia/amortia-research</code></a></h2>
           <p>
-            To keep the core <code>amortia</code> runtime lean and dependency-light, all reproducible benchmark harnesses, pinned datasets, Jupyter notebooks, HTML technical notes, and LaTeX PDF papers live in a dedicated research repository.
+            To keep the core <code>amortia</code> runtime lean and dependency-light, all reproducible benchmark harnesses, pinned result datasets, Jupyter notebooks, and LaTeX paper sources live in our dedicated public research repository.
           </p>
-          <p style="font-size:13.5px;color:var(--muted);">
-            Interested in reproducing a benchmark, co-authoring an evaluation, or testing your own MCP/A2A agent fleet? Reach out directly at <a class="inline-link" href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a>.
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <a class="btn btn-primary btn-sm" href="https://github.com/amortia/amortia-research" target="_blank" rel="noopener">Explore amortia-research on GitHub &rarr;</a>
+            <a class="btn btn-ghost btn-sm" href="mailto:julius.landes@amortia.cloud?subject=Amortia%20Research%20Collaboration">Collaborate with Author</a>
+          </div>
+          <p style="font-size:13.5px;color:var(--muted);margin-bottom:0;">
+            Benchmarks &amp; scripts licensed under Apache-2.0; LaTeX papers, figures &amp; pinned result datasets under CC BY 4.0.
           </p>
         </div>
-        <pre class="tree-box" tabindex="0" role="region" aria-label="Amortia research repository directory tree"><span class="dir">amortia/amortia-research/</span>       <span class="dim"># Opening publicly soon (Apache-2.0 / CC-BY-4.0)</span>
+        <pre class="tree-box" tabindex="0" role="region" aria-label="Amortia research repository directory tree"><span class="dir">amortia/amortia-research/</span>       <span class="dim"># Public repo (Apache-2.0 / CC BY 4.0)</span>
 ├── <span class="dir">benchmarks/</span>                  <span class="dim"># Reproducible Python &amp; Foundry harnesses</span>
 │   ├── tn05_latency_pid/        <span class="dim"># 10-seed G/G/8 velocity-form PI suite</span>
 │   ├── tn06_priority_lanes/     <span class="dim"># Overload isolation, Wardrop IC &amp; live asyncio</span>
