@@ -270,6 +270,19 @@ _SELECT_COLS = """
     token_address, updated_at
 """
 
+_SQL_SELECT_BY_KEY_SQLITE = (
+    "SELECT " + _SELECT_COLS + " FROM econ_channels WHERE client = ? AND channel_id = ?"
+)
+_SQL_SELECT_ALL = "SELECT " + _SELECT_COLS + " FROM econ_channels ORDER BY updated_at ASC"
+_SQL_SELECT_BY_KEY_PG = (
+    "SELECT " + _SELECT_COLS + " FROM econ_channels WHERE client = %s AND channel_id = %s"
+)
+_SQL_SELECT_BY_KEY_PG_FOR_UPDATE = (
+    "SELECT "
+    + _SELECT_COLS
+    + " FROM econ_channels WHERE client = %s AND channel_id = %s FOR UPDATE"
+)
+
 
 def _row_to_record(row: tuple[Any, ...]) -> ChannelLedgerRecord:
     (
@@ -328,7 +341,7 @@ class SQLiteVoucherStore(VoucherStore):
         cs_client = Web3.to_checksum_address(client)
         with self._lock:
             cur = self._conn.execute(
-                f"SELECT {_SELECT_COLS} FROM econ_channels WHERE client = ? AND channel_id = ?",
+                _SQL_SELECT_BY_KEY_SQLITE,
                 (cs_client, str(int(channel_id))),
             )
             row = cur.fetchone()
@@ -390,7 +403,7 @@ class SQLiteVoucherStore(VoucherStore):
             self._conn.execute("BEGIN IMMEDIATE")
             try:
                 cur = self._conn.execute(
-                    f"SELECT {_SELECT_COLS} FROM econ_channels WHERE client = ? AND channel_id = ?",
+                    _SQL_SELECT_BY_KEY_SQLITE,
                     (cs_client, str(int(voucher.channel_id))),
                 )
                 row = cur.fetchone()
@@ -473,7 +486,7 @@ class SQLiteVoucherStore(VoucherStore):
 
     def list_all(self) -> list[ChannelLedgerRecord]:
         with self._lock:
-            cur = self._conn.execute(f"SELECT {_SELECT_COLS} FROM econ_channels ORDER BY updated_at ASC")
+            cur = self._conn.execute(_SQL_SELECT_ALL)
             rows = cur.fetchall()
         return [_row_to_record(row) for row in rows]
 
@@ -605,7 +618,7 @@ class PostgresVoucherStore(VoucherStore):
         cs_client = Web3.to_checksum_address(client)
         with self._acquire_conn() as conn, conn.cursor() as cur:
             cur.execute(
-                f"SELECT {_SELECT_COLS} FROM econ_channels WHERE client = %s AND channel_id = %s",
+                _SQL_SELECT_BY_KEY_PG,
                 (cs_client, str(int(channel_id))),
             )
             row = cur.fetchone()
@@ -678,8 +691,7 @@ class PostgresVoucherStore(VoucherStore):
                 try:
                     with conn.cursor() as cur:
                         cur.execute(
-                            f"SELECT {_SELECT_COLS} FROM econ_channels "
-                            "WHERE client = %s AND channel_id = %s FOR UPDATE",
+                            _SQL_SELECT_BY_KEY_PG_FOR_UPDATE,
                             (cs_client, chan_str),
                         )
                         row = cur.fetchone()
@@ -799,7 +811,7 @@ class PostgresVoucherStore(VoucherStore):
 
     def list_all(self) -> list[ChannelLedgerRecord]:
         with self._acquire_conn() as conn, conn.cursor() as cur:
-            cur.execute(f"SELECT {_SELECT_COLS} FROM econ_channels ORDER BY updated_at ASC")
+            cur.execute(_SQL_SELECT_ALL)
             rows = cur.fetchall()
         return [_row_to_record(row) for row in rows]
 
