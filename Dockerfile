@@ -28,6 +28,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Apply latest Debian security patches to base image packages (eliminates OS CVEs)
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 # Install minimal runtime + lightweight OpenTelemetry OTLP dependencies
 RUN uv pip install --system --no-cache \
        "fastapi>=0.115.0" \
@@ -46,7 +51,8 @@ RUN uv pip install --system --no-cache \
 COPY pyproject.toml README.md LICENSE ./
 COPY packages/amortia ./packages/amortia
 
-RUN uv pip install --system --no-cache --no-deps .
+RUN uv pip install --system --no-cache --no-deps . \
+    && rm -f /usr/local/bin/uv
 
 # Run as unprivileged user
 RUN useradd --create-home --uid 10001 amortia \
@@ -97,6 +103,7 @@ CMD ["uvicorn", "examples.mcp_tool_server.server:app", "--host", "0.0.0.0", "--p
 FROM runtime AS dev
 
 USER root
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
 COPY examples ./examples
 COPY tests ./tests

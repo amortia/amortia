@@ -82,10 +82,10 @@ jobs:
         run: |
           pip-audit --strict --desc
 
-      - name: Generate CycloneDX 1.5 JSON SBOM
+      - name: Generate CycloneDX JSON SBOM
         run: |
           mkdir -p dist-sbom
-          cyclonedx-py environment --of JSON --schema-version 1.5 -o dist-sbom/amortia-sbom.cdx.json
+          cyclonedx-py environment --of JSON -o dist-sbom/amortia-sbom.cdx.json
           ls -lh dist-sbom/amortia-sbom.cdx.json
 
       - name: Upload CycloneDX SBOM artifact
@@ -112,6 +112,6 @@ jobs:
             --format table \
             --exit-code 1 \
             --ignore-unfixed \
-            --vuln-type os,library \
+            --pkg-types os,library \
             --severity CRITICAL,HIGH \
             amortia-proxy:sec-scan
