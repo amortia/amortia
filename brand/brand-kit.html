@@ -276,44 +276,7 @@
     </footer>
   </div>
 
-  <div class="toast" id="toast">Copied!</div>
-
-  <script>
-    const COLORS = [
-      { name: "Base Electric", hex: "#0052FF", role: "Primary brand, CTAs, Base L2 anchor" },
-      { name: "Ledger Cyan", hex: "#06B6D4", role: "Gradient partner, streaming & metering" },
-      { name: "Signal Sky", hex: "#38BDF8", role: "Dark-mode wordmark accent & metrics" },
-      { name: "Verified Emerald", hex: "#10B981", role: "Verification diamond, amortia-audit PASS" },
-      { name: "Obsidian Navy", hex: "#0B1120", role: "Primary dark canvas & light wordmark" },
-      { name: "Slate Surface", hex: "#0F172A", role: "Cards, panels & code blocks" },
-      { name: "Cloud White", hex: "#F8FAFC", role: "Light avatar & documentation canvas" },
-      { name: "Amber Guard", hex: "#F59E0B", role: "Spend cap warning (>85%)" },
-      { name: "Crimson Block", hex: "#EF4444", role: "Circuit breaker & kill-switch active" }
-    ];
-    const grid = document.getElementById("swatches");
-    const toast = document.getElementById("toast");
-    let timer;
-    COLORS.forEach(c => {
-      const el = document.createElement("button");
-      el.type = "button";
-      el.className = "swatch";
-      el.setAttribute("aria-label", `Copy ${c.name} color ${c.hex}`);
-      el.innerHTML = `
-        <div class="swatch-bar" style="background:${c.hex};${c.hex==='#F8FAFC'?'border-bottom:1px solid #1E293B':''}"></div>
-        <div class="swatch-body">
-          <div class="swatch-name">${c.name}</div>
-          <div class="swatch-hex">${c.hex}</div>
-          <div class="swatch-role">${c.role}</div>
-        </div>`;
-      el.onclick = () => {
-        navigator.clipboard?.writeText(c.hex);
-        toast.textContent = `Copied ${c.hex} (${c.name})`;
-        toast.classList.add("show");
-        clearTimeout(timer);
-        timer = setTimeout(() => toast.classList.remove("show"), 1600);
-      };
-      grid.appendChild(el);
-    });
-  </script>
+  <div class="toast" id="toast" role="status" aria-live="polite">Copied!</div>
+  <script src="../js/brand-kit.js" defer></script>
 </body>
 </html>

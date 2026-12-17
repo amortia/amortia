@@ -11,6 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="brand/png/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="brand/png/apple-touch-icon-180.png" />
   <link rel="manifest" href="site.webmanifest" />
+  <link rel="alternate" type="application/rss+xml" title="Amortia Releases &amp; Research Feed" href="feed.xml" />
   <meta name="theme-color" content="#070B16" />
 
   <!-- Open Graph & Social -->
@@ -2026,11 +2027,30 @@ oci://ghcr.io/amortia/amortia/charts/amortia-proxy</pre>
           </article>
         </div>
 
+        <div style="margin-top:24px;" class="card">
+          <div class="eyebrow" style="margin-bottom:6px;">Transparent Trust &amp; Assurance Roadmap</div>
+          <h3 style="font-size:18px;margin-bottom:12px;">Planned milestones before general commercial availability of Amortia Cloud</h3>
+          <div class="grid-3">
+            <div>
+              <div style="font-family:var(--font-mono);font-size:12px;color:var(--emerald-text);margin-bottom:4px;">DONE &middot; CORE v1.0.0</div>
+              <p style="font-size:13.5px;">Apache-2.0 GA on PyPI/GHCR/Helm, Bandit/Trivy/Slither CI, CycloneDX SBOM, self-hosted fonts, RFC 9116 <code>security.txt</code>, and enforced CSP on <code>app.amortia.cloud</code>.</p>
+            </div>
+            <div>
+              <div style="font-family:var(--font-mono);font-size:12px;color:var(--sky);margin-bottom:4px;">NEXT &middot; Q1 2027</div>
+              <p style="font-size:13.5px;">Swiss/EU privacy counsel sign-off on <code>/legal.html</code>, standard customer DPA &amp; sub-processor list, enforced strict CSP on <code>amortia.cloud</code>, and design-partner pilot case studies.</p>
+            </div>
+            <div>
+              <div style="font-family:var(--font-mono);font-size:12px;color:var(--amber-text);margin-bottom:4px;">BEFORE MAINNET / GA &middot; Q2–Q3 2027</div>
+              <p style="font-size:13.5px;">Swiss entity incorporation for commercial Cloud contracts, external penetration test for Amortia Cloud, and independent third-party smart-contract audit prior to any mainnet custody.</p>
+            </div>
+          </div>
+        </div>
+
         <div style="margin-top:20px;display:flex;flex-wrap:wrap;gap:12px;">
-          <a class="btn btn-secondary btn-sm" href="docs/guides/compliance-eu-ai-act-finma/">EU AI Act &amp; FINMA Control Map</a>
-          <a class="btn btn-secondary btn-sm" href="docs/guides/enterprise-rollout/">Shadow Mode &amp; WORM Rollout Guide</a>
+          <a class="btn btn-secondary btn-sm" href="solutions/eu-ai-act-finma-audit.html">EU AI Act &amp; FINMA Control Map</a>
+          <a class="btn btn-secondary btn-sm" href="solutions/claude-code-spend-cap.html">Claude Code Spend Cap Guide</a>
+          <a class="btn btn-ghost btn-sm" href="docs/guides/enterprise-rollout/">Shadow Mode &amp; WORM Rollout Guide</a>
           <a class="btn btn-ghost btn-sm" href="https://github.com/amortia/amortia/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>
-          <a class="btn btn-ghost btn-sm" href="https://github.com/amortia/amortia/blob/main/contracts/SECURITY_AUDIT_CHECKLIST.md" target="_blank" rel="noopener">Contract Audit Checklist</a>
           <a class="btn btn-ghost btn-sm" href="legal.html">Legal, Privacy &amp; Data Flows</a>
           <a class="btn btn-ghost btn-sm" href="about.html">About &amp; Maintainer</a>
         </div>
@@ -2112,7 +2132,7 @@ oci://ghcr.io/amortia/amortia/charts/amortia-proxy</pre>
           <details class="faq-item">
             <summary>How does Amortia differ from existing AI gateways like LiteLLM or Portkey?</summary>
             <div class="faq-a">
-              General LLM gateways focus on model routing and prompt observability. Amortia focuses specifically on <strong>hard pre-call spend enforcement</strong> (for both LLM APIs and MCP/A2A tool calls), <strong>offline-verifiable cryptographic SHA-256 WORM receipts</strong> without storing raw prompts, congestion-aware pricing controllers (Virtual AMM, Latency PID, Priority Lanes), and optional Base L2 settlement—and works <em>alongside</em> LiteLLM, Traefik, or Envoy via <code>/authz</code>.
+              General LLM gateways focus on model routing and prompt observability. Amortia focuses specifically on <strong>hard pre-call spend enforcement</strong> (for both LLM APIs and MCP/A2A tool calls), <strong>offline-verifiable cryptographic SHA-256 WORM receipts</strong> without storing raw prompts, congestion-aware pricing controllers (Virtual AMM, Latency PID, Priority Lanes), and optional Base L2 settlement—and works <em>alongside</em> LiteLLM, Traefik, or Envoy via <code>/authz</code>. Read our detailed comparisons: <a href="compare/litellm.html">Amortia vs. LiteLLM</a> and <a href="compare/portkey.html">Amortia vs. Portkey</a>.
             </div>
           </details>
         </div>

@@ -157,6 +157,15 @@ def generate_llms_files(repo_root: Path, out_dir: Path) -> tuple[Path, Path]:
                 llms_lines.append(f"- [{title}]({url})")
         llms_lines.append("")
 
+    llms_lines.append("## Comparisons & Solution Guides")
+    llms_lines.append("")
+    llms_lines.append(f"- [Amortia vs. LiteLLM]({BASE_URL}/compare/litellm.html): Hard pre-call USD spend caps for LLM & MCP tool calls, offline-verifiable SHA-256 WORM receipts, and combining both via /authz.")
+    llms_lines.append(f"- [Amortia vs. Portkey]({BASE_URL}/compare/portkey.html): Self-hosted Apache-2.0 spend firewall and zero-PII offline receipts vs. managed SaaS AI gateway.")
+    llms_lines.append(f"- [Cap Claude Code Spend ($20/Day)]({BASE_URL}/solutions/claude-code-spend-cap.html): 60-second local spend firewall setup for Claude Code without storing source code.")
+    llms_lines.append(f"- [EU AI Act & Swiss FINMA 2023/1 Controls]({BASE_URL}/solutions/eu-ai-act-finma-audit.html): Technical control mapping for Art. 12/14/15, GDPR/FADP hash-only logging, and Swiss Cloud IAM.")
+    llms_lines.append(f"- [RSS Releases & Research Feed]({BASE_URL}/feed.xml)")
+    llms_lines.append("")
+
     llms_lines.append("## Empirical Research (12 Published Technical Notes)")
     llms_lines.append("")
     for code, title, url in TECHNICAL_NOTES:

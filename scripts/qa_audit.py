@@ -164,7 +164,7 @@ def run_qa(repo_root: Path, site_dir: Path, verify_docs_from_source: bool = Fals
                 errors.append(f"[F22] Duplicate docs description in {md.relative_to(repo_root)} and {doc_descs[desc]}")
             doc_descs[desc] = str(md.relative_to(repo_root))
 
-    # 3. Verify static site HTML files (root, research, brand, legal, 404, wire-walkthrough)
+    # 3. Verify static site HTML files (root, compare, solutions, research, brand, legal, 404, wire-walkthrough)
     target_htmls = [
         site_dir / "index.html",
         site_dir / "about.html",
@@ -172,6 +172,8 @@ def run_qa(repo_root: Path, site_dir: Path, verify_docs_from_source: bool = Fals
         site_dir / "legal.html",
         site_dir / "404.html",
         site_dir / "brand/brand-kit.html",
+        *sorted((site_dir / "compare").glob("*.html")),
+        *sorted((site_dir / "solutions").glob("*.html")),
         *sorted((site_dir / "research").glob("*.html")),
     ]
     wt = site_dir / "docs/demos/wire-walkthrough.html"
@@ -266,6 +268,12 @@ def run_qa(repo_root: Path, site_dir: Path, verify_docs_from_source: bool = Fals
                 if tag_attrs.get("crossorigin", "").lower() != "anonymous":
                     errors.append(f"[A04] Missing crossorigin='anonymous' on jsDelivr asset in {rel}: {cdn_url}")
 
+        # A03: brand-kit.html must not contain inline <script> blocks (uses external js/brand-kit.js)
+        if rel == "brand/brand-kit.html":
+            for sc in insp.scripts:
+                if not sc.get("src") and sc.get("type") != "application/ld+json":
+                    errors.append("[A03] Inline <script> found in brand/brand-kit.html")
+
         # A05: 404.html must include mobile navigation toggle, drawer, and main.js
         if rel == "404.html":
             for req_token in ('id="nav-toggle"', 'id="mobile-menu"', "/js/main."):
@@ -357,9 +365,12 @@ def run_qa(repo_root: Path, site_dir: Path, verify_docs_from_source: bool = Fals
         if "<changefreq>" in sm or "<priority>" in sm:
             errors.append("[A19] Built sitemap.xml still emits deprecated <changefreq>/<priority> tags")
 
-    # 9. Verify RFC 9116 security.txt exists (A10) & _partials dir is not leaked to _site/
+    # 9. Verify RFC 9116 security.txt & RSS feed.xml exist (A10, A24) & _partials dir is not leaked to _site/
     if not (site_dir / ".well-known/security.txt").exists():
         errors.append("[A10] Missing .well-known/security.txt in built site")
+    feed_path = site_dir / "feed.xml"
+    if not feed_path.exists() or "<rss " not in feed_path.read_text(encoding="utf-8"):
+        errors.append("[A24] Missing or invalid RSS feed.xml in built site")
     if (site_dir / "_partials").exists():
         errors.append("[A11] Build-time _partials/ directory must not be copied into _site/")
 

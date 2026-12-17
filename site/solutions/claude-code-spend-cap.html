@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cap Claude Code Team Spend &amp; Stop Retry Loops | Amortia</title>
+  <meta name="description" content="Enforce hard daily/hourly USD budget caps and instant kill-switches on Claude Code without storing source code or prompts. Self-hosted Apache-2.0 setup in 60 seconds." />
+  <link rel="canonical" href="https://amortia.cloud/solutions/claude-code-spend-cap.html" />
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="../brand/svg/amortia-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../brand/png/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../brand/png/apple-touch-icon-180.png" />
+  <link rel="manifest" href="../site.webmanifest" />
+  <link rel="alternate" type="application/rss+xml" title="Amortia Releases &amp; Research Feed" href="../feed.xml" />
+  <meta name="theme-color" content="#070B16" />
+  <meta property="og:site_name" content="Amortia" />
+  <meta property="og:title" content="Cap Claude Code Spend at $20/Day (60-Second Self-Hosted Setup)" />
+  <meta property="og:description" content="Put an open-source spend firewall in front of Claude Code via ANTHROPIC_BASE_URL. Halt runaway refactor loops before Anthropic bills you, with zero source code stored." />
+  <meta property="og:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+  <meta property="og:url" content="https://amortia.cloud/solutions/claude-code-spend-cap.html" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "url": "https://amortia.cloud/solutions/claude-code-spend-cap.html",
+        "name": "Cap Claude Code Team Spend & Stop Runaway Loops — Amortia",
+        "isPartOf": { "@id": "https://amortia.cloud/#website" },
+        "publisher": { "@id": "https://amortia.cloud/#organization" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://amortia.cloud/" },
+          { "@type": "ListItem", "position": 2, "name": "Claude Code Spend Cap", "item": "https://amortia.cloud/solutions/claude-code-spend-cap.html" }
+        ]
+      }
+    ]
+  }
+  </script>
+  <link rel="preload" as="font" type="font/woff2" href="../fonts/space-grotesk-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="../fonts/inter-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="../fonts/jetbrains-mono-latin.woff2" crossorigin />
+  <style>
+    @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url("../fonts/inter-latin.woff2") format("woff2")}
+    @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:600 700;font-display:swap;src:url("../fonts/space-grotesk-latin.woff2") format("woff2")}
+    @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 600;font-display:swap;src:url("../fonts/jetbrains-mono-latin.woff2") format("woff2")}
+  </style>
+  <link rel="stylesheet" href="../css/design-system.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-aura"></div>
+  </div>
+
+  <!-- @include:header root="../" active="" -->
+
+  <main id="main-content">
+    <header class="section-tight" style="padding-bottom:28px;">
+      <div class="container">
+        <div class="status-pill" style="margin-bottom:16px;">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Solution Guide &middot; Coding Agent Governance &middot; Zero Crypto</span>
+        </div>
+        <h1 style="font-size:clamp(32px,4.5vw,50px);max-width:860px;margin-bottom:16px;">
+          Cap Claude Code Spend at $20/Day — Without Storing Your Source Code
+        </h1>
+        <p style="font-size:17.5px;color:var(--text-2);max-width:760px;margin-bottom:22px;">
+          Autonomous coding sessions can burn through hundreds of dollars in minutes when a test-and-refactor loop gets stuck. Point <code>ANTHROPIC_BASE_URL</code> at self-hosted <code>amortia-proxy</code> to enforce hard per-developer USD caps, account for Anthropic prompt-cache discounts (<code>0.25&times;</code>), and record zero-PII SHA-256 audit receipts.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;">
+          <a class="btn btn-primary btn-lg" href="/#interactive-demo">Simulate a $20 Cutoff Live</a>
+          <a class="btn btn-secondary btn-lg" href="../docs/guides/claude-code-spend-cap/">Full Technical Recipe &rarr;</a>
+        </div>
+      </div>
+    </header>
+
+    <section class="section-tight">
+      <div class="container">
+        <div class="grid-3" style="margin-bottom:32px;">
+          <div class="card">
+            <span class="tag tag-emerald" style="margin-bottom:10px;">01 · PRE-CALL CUTOFF</span>
+            <h3>Halts Before Upstream Billing</h3>
+            <p>Returns <code>HTTP 402 BLOCK_DAILY_BUDGET</code> in <code>&lt;1 ms</code> the moment an agent exceeds its hourly or daily ceiling—preventing runaway Anthropic invoices.</p>
+          </div>
+          <div class="card">
+            <span class="tag tag-sky" style="margin-bottom:10px;">02 · ZERO SOURCE CODE STORED</span>
+            <h3>Hash-Only Audit Trail</h3>
+            <p>With <code>--audit-hash-only</code>, Amortia persists only SHA-256 hashes, token counts, cache hits, and USD costs—never your proprietary code or prompts.</p>
+          </div>
+          <div class="card">
+            <span class="tag tag-amber" style="margin-bottom:10px;">03 · TEAM CHARGEBACK</span>
+            <h3>Per-Developer Virtual Keys</h3>
+            <p>Issue scoped <code>amk_live_...</code> keys mapped to <code>team</code> and <code>cost_center</code> so your real <code>ANTHROPIC_API_KEY</code> stays locked server-side.</p>
+          </div>
+        </div>
+
+        <h2 style="font-size:clamp(24px,3vw,32px);margin-bottom:14px;">60-Second Setup</h2>
+        <div class="code-shell">
+          <div class="code-head">
+            <span style="font-family:var(--font-mono);font-size:12.5px;color:var(--muted);">Terminal — Run local Claude Code Spend Firewall</span>
+            <button type="button" class="copy-btn" data-copy-target="claude-cap-cmd">Copy</button>
+          </div>
+          <pre class="code-body" id="claude-cap-cmd"># 1. Install Amortia Core v1.0.0 (Apache-2.0)
+pip install amortia
+
+# 2. Start local proxy with a hard $20/day cap and zero prompt storage
+amortia-proxy --port 8090 \
+  --anthropic-upstream https://api.anthropic.com \
+  --max-spend-usd-per-day 20.00 \
+  --audit-hash-only \
+  --audit-log ./claude_code_audit.parquet
+
+# 3. Point Claude Code at your local spend firewall
+export ANTHROPIC_BASE_URL=http://127.0.0.1:8090
+claude</pre>
+        </div>
+
+        <div class="card card-elev" style="margin-top:28px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;">
+          <div>
+            <h3 style="margin-bottom:6px;">Rolling out across 10–500 engineers?</h3>
+            <p style="font-size:14.5px;">Connect team sidecars to Team Cloud Private Beta for centralized policy CRUD, 1-click global kill-switch, and Finance CSV chargeback exports.</p>
+          </div>
+          <a class="btn btn-primary" href="/#request-pilot">Request Team Cloud Pilot &rarr;</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- @include:footer root="../" -->
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/analytics.js" defer></script>
+  <script src="../js/main.js" defer></script>
+</body>
+</html>

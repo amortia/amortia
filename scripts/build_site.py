@@ -10,11 +10,13 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html
 import json
 import re
 import shutil
 import subprocess
 from datetime import UTC, datetime
+from email.utils import format_datetime
 from pathlib import Path
 
 import yaml
@@ -111,6 +113,10 @@ def generate_sitemap(repo_root: Path, out_path: Path) -> int:
         (f"{BASE_URL}/about.html", repo_root / "site/about.html"),
         (f"{BASE_URL}/brand/brand-kit.html", repo_root / "brand/brand-kit.html"),
         (f"{BASE_URL}/legal.html", repo_root / "site/legal.html"),
+        (f"{BASE_URL}/compare/litellm.html", repo_root / "site/compare/litellm.html"),
+        (f"{BASE_URL}/compare/portkey.html", repo_root / "site/compare/portkey.html"),
+        (f"{BASE_URL}/solutions/claude-code-spend-cap.html", repo_root / "site/solutions/claude-code-spend-cap.html"),
+        (f"{BASE_URL}/solutions/eu-ai-act-finma-audit.html", repo_root / "site/solutions/eu-ai-act-finma-audit.html"),
         (f"{BASE_URL}/docs/demos/wire-walkthrough.html", repo_root / "docs/demos/wire-walkthrough.html"),
     ]
     for item in manifest["research"]:
@@ -138,6 +144,54 @@ def generate_sitemap(repo_root: Path, out_path: Path) -> int:
     lines.append("</urlset>")
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return len(seen)
+
+
+def generate_rss_feed(repo_root: Path, out_path: Path) -> int:
+    """Generate RSS 2.0 feed (/feed.xml) for Core releases & published Technical Notes (A24)."""
+    manifest = json.loads((repo_root / "site/data/manifest.json").read_text(encoding="utf-8"))
+    now_rfc = format_datetime(datetime.now(tz=UTC))
+    items: list[str] = [
+        (
+            "    <item>\n"
+            f"      <title>{html.escape('Amortia Core v1.0.0 GA — Spend Firewall, /authz Hook & WORM Audit Vault')}</title>\n"
+            f"      <link>{BASE_URL}/docs/getting-started/changelog/</link>\n"
+            f'      <guid isPermaLink="true">{BASE_URL}/docs/getting-started/changelog/#v100</guid>\n'
+            f"      <description>{html.escape('Open-source Apache-2.0 Core v1.0.0 general availability: pre-call USD spend caps, hot-reloaded kill-switch, Traefik/NGINX/Envoy/Kong/LiteLLM /authz hook, and zero-PII SHA-256 WORM receipts.')}</description>\n"
+            "    </item>"
+        )
+    ]
+
+    for note in reversed(manifest["research"]):
+        note_id = str(note.get("id", "")).strip()
+        title = str(note.get("title", "")).strip()
+        summary = str(note.get("headline", "") or note.get("summary", "") or title).strip()
+        rel_url = str(note.get("url", "")).lstrip("/")
+        link = f"{BASE_URL}/{rel_url}"
+        items.append(
+            "    <item>\n"
+            f"      <title>{html.escape(f'{note_id}: {title}')}</title>\n"
+            f"      <link>{link}</link>\n"
+            f"      <guid isPermaLink=\"true\">{link}</guid>\n"
+            f"      <description>{html.escape(summary)}</description>\n"
+            "    </item>"
+        )
+
+    rss_xml = "\n".join([
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+        "  <channel>",
+        "    <title>Amortia Releases &amp; Research Benchmarks</title>",
+        f"    <link>{BASE_URL}/</link>",
+        f'    <atom:link href="{BASE_URL}/feed.xml" rel="self" type="application/rss+xml" />',
+        "    <description>Open-source AI agent spend firewall releases and empirical benchmark technical notes from Amortia.</description>",
+        "    <language>en-us</language>",
+        f"    <lastBuildDate>{now_rfc}</lastBuildDate>",
+        *items,
+        "  </channel>",
+        "</rss>",
+    ])
+    out_path.write_text(rss_xml + "\n", encoding="utf-8")
+    return len(items)
 
 
 def render_partials(repo_root: Path, out_dir: Path) -> int:
@@ -202,6 +256,7 @@ def fingerprint_assets(out_dir: Path) -> dict[str, str]:
         "js/main.js",
         "js/analytics.js",
         "js/katex-init.js",
+        "js/brand-kit.js",
     ]
     mapping: dict[str, str] = {}
     for rel in targets:
@@ -303,8 +358,9 @@ def build_site(
     # 5. Render shared header/footer partials across all static HTML pages (A06, A11)
     partial_pages = render_partials(repo_root, out_dir)
 
-    # 6. Generate unified sitemap.xml in out_dir (only sync back to site/sitemap.xml if explicitly requested — A23)
+    # 6. Generate unified sitemap.xml & RSS feed.xml in out_dir (only sync back to site/sitemap.xml if explicitly requested — A23)
     url_count = generate_sitemap(repo_root, out_dir / "sitemap.xml")
+    feed_count = generate_rss_feed(repo_root, out_dir / "feed.xml")
     if sync_source_sitemap:
         shutil.copy2(out_dir / "sitemap.xml", repo_root / "site/sitemap.xml")
 
@@ -316,7 +372,7 @@ def build_site(
 
     print(
         f"[build_site] Assembled {out_dir} | partials={partial_pages} | "
-        f"sitemap URLs={url_count} | fingerprinted={fingerprints}"
+        f"sitemap URLs={url_count} | rss items={feed_count} | fingerprinted={fingerprints}"
     )
 
 

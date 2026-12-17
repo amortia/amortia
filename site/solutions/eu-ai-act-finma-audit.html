@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EU AI Act (Art. 12/14/15) &amp; Swiss FINMA 2023/1 AI Agent Controls | Amortia</title>
+  <meta name="description" content="Map EU AI Act Articles 12, 14, and 15, GDPR/FADP data minimization, and Swiss FINMA Circ. 2023/1 operational controls directly to self-hosted Amortia spend caps, kill-switches, and S3/GCS WORM receipts." />
+  <link rel="canonical" href="https://amortia.cloud/solutions/eu-ai-act-finma-audit.html" />
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="../brand/svg/amortia-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../brand/png/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../brand/png/apple-touch-icon-180.png" />
+  <link rel="manifest" href="../site.webmanifest" />
+  <link rel="alternate" type="application/rss+xml" title="Amortia Releases &amp; Research Feed" href="../feed.xml" />
+  <meta name="theme-color" content="#070B16" />
+  <meta property="og:site_name" content="Amortia" />
+  <meta property="og:title" content="EU AI Act &amp; Swiss FINMA 2023/1 Technical Controls for AI Agents | Amortia" />
+  <meta property="og:description" content="Hash-only SHA-256 WORM receipts, hot-reloaded emergency kill-switches, and Swiss regional Cloud IAM for regulated European &amp; Swiss enterprises." />
+  <meta property="og:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+  <meta property="og:url" content="https://amortia.cloud/solutions/eu-ai-act-finma-audit.html" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "url": "https://amortia.cloud/solutions/eu-ai-act-finma-audit.html",
+        "name": "EU AI Act & Swiss FINMA 2023/1 Technical Controls for AI Agents",
+        "isPartOf": { "@id": "https://amortia.cloud/#website" },
+        "publisher": { "@id": "https://amortia.cloud/#organization" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://amortia.cloud/" },
+          { "@type": "ListItem", "position": 2, "name": "EU AI Act & FINMA 2023/1 Controls", "item": "https://amortia.cloud/solutions/eu-ai-act-finma-audit.html" }
+        ]
+      }
+    ]
+  }
+  </script>
+  <link rel="preload" as="font" type="font/woff2" href="../fonts/space-grotesk-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="../fonts/inter-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="../fonts/jetbrains-mono-latin.woff2" crossorigin />
+  <style>
+    @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url("../fonts/inter-latin.woff2") format("woff2")}
+    @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:600 700;font-display:swap;src:url("../fonts/space-grotesk-latin.woff2") format("woff2")}
+    @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 600;font-display:swap;src:url("../fonts/jetbrains-mono-latin.woff2") format("woff2")}
+  </style>
+  <link rel="stylesheet" href="../css/design-system.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-aura"></div>
+  </div>
+
+  <!-- @include:header root="../" active="" -->
+
+  <main id="main-content">
+    <header class="section-tight" style="padding-bottom:28px;">
+      <div class="container">
+        <div class="status-pill" style="margin-bottom:16px;">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Regulated AI Infrastructure &middot; Zurich &amp; EU &middot; Zero Crypto</span>
+        </div>
+        <h1 style="font-size:clamp(32px,4.5vw,50px);max-width:880px;margin-bottom:16px;">
+          Technical Controls for EU AI Act (Art. 12/14/15) &amp; Swiss FINMA 2023/1
+        </h1>
+        <p style="font-size:17.5px;color:var(--text-2);max-width:780px;margin-bottom:22px;">
+          Regulated Swiss and European engineering teams need provable agent record-keeping, immediate human-oversight stop buttons, and strict GDPR/FADP data minimization—without shipping sensitive client prompts to a third-party SaaS. Amortia provides self-hosted technical controls designed to support your compliance program.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;">
+          <a class="btn btn-primary btn-lg" href="../docs/guides/compliance-eu-ai-act-finma/">Read Full Control Map &amp; YAML &rarr;</a>
+          <a class="btn btn-secondary btn-lg" href="/#request-pilot">Scope a Dedicated Zurich/EU VPC Pilot</a>
+        </div>
+      </div>
+    </header>
+
+    <section class="section-tight">
+      <div class="container">
+        <div class="scroll-region" tabindex="0" role="region" aria-label="Regulatory control mapping to Amortia primitives">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Framework Control</th>
+                <th scope="col">Operational Requirement</th>
+                <th scope="col">Amortia Technical Primitive</th>
+                <th scope="col">Audit Verification</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>EU AI Act Art. 12</strong><br />Record-Keeping</td>
+                <td>Automatic, tamper-evident logging of AI system actions over operational lifetime</td>
+                <td>SHA-256 hash-chained <code>AuditLedger</code> + ECDSA receipts + S3 Object Lock / GCS WORM</td>
+                <td>Offline <code>amortia-audit verify</code> (exit code <code>0</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>EU AI Act Art. 14</strong><br />Human Oversight</td>
+                <td>Real-time monitoring and immediate ability to halt autonomous execution</td>
+                <td>Hot-reloaded <code>global_kill_switch</code> / per-agent <code>kill_switch</code> + <code>mode: shadow</code> + Slack/PagerDuty alerts</td>
+                <td><code>403 BLOCK_KILL_SWITCH</code> + Prometheus &amp; webhook trail</td>
+              </tr>
+              <tr>
+                <td><strong>EU AI Act Art. 15</strong><br />Robustness</td>
+                <td>Guardrails against runaway retry storms, unauthorized tools, and upstream outages</td>
+                <td>Pre-call USD/token caps, model/tool allowlists, automatic multi-upstream failover</td>
+                <td><code>23.9&times;&ndash;31.2&times;</code> cutoff (<a class="inline-link" href="../research/llm-retry-containment.html">TN-03</a>), 0 leaks (<a class="inline-link" href="../research/multireplica-chaos.html">TN-12</a>)</td>
+              </tr>
+              <tr>
+                <td><strong>GDPR Art. 5(1)(c) &amp; Swiss FADP</strong></td>
+                <td>Strict data minimization without retaining customer prompt PII in logs</td>
+                <td><code>--audit-hash-only</code> stores only SHA-256 hashes, signatures, tokens, and USD costs</td>
+                <td>Parquet inspection confirms zero prompt text stored</td>
+              </tr>
+              <tr>
+                <td><strong>FINMA Circ. 2023/1</strong><br />ICT &amp; Residency</td>
+                <td>Key segregation, Swiss regional processing, and immutable 7–10 year retention</td>
+                <td>Virtual API keys + Azure Switzerland North / GCP Vertex <code>europe-west6</code> / AWS Bedrock <code>eu-central-2</code> + S3 WORM</td>
+                <td><code>GET /admin/policy</code> + Object Lock retention headers</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card" style="margin-top:24px;background:rgba(245, 158, 11, 0.08);border-color:rgba(245, 158, 11, 0.35);">
+          <div style="font-family:var(--font-mono);font-size:12px;color:var(--amber-text);margin-bottom:6px;">TRANSPARENT COMPLIANCE BOUNDARY</div>
+          <p style="font-size:14px;">
+            Amortia provides technical controls designed to <em>support</em> EU AI Act, GDPR/FADP, and FINMA Circ. 2023/1 programs. Deploying Amortia does not by itself constitute legal compliance or regulatory certification, and Amortia does not yet hold SOC 2 Type II or ISO 27001 certification. See <a class="inline-link" href="../legal.html">Legal &amp; Privacy</a> and <a class="inline-link" href="/#security-trust">Security &amp; Trust</a>.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- @include:footer root="../" -->
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/analytics.js" defer></script>
+  <script src="../js/main.js" defer></script>
+</body>
+</html>

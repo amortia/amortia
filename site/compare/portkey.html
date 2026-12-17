@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amortia vs. Portkey: Self-Hosted Spend Firewall &amp; WORM Audit | Amortia</title>
+  <meta name="description" content="Compare Amortia and Portkey: Apache-2.0 self-hosted pre-call spend firewall, zero-PII SHA-256 WORM receipts verified offline, and zero per-log metering vs. managed SaaS gateways." />
+  <link rel="canonical" href="https://amortia.cloud/compare/portkey.html" />
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="../brand/svg/amortia-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../brand/png/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../brand/png/apple-touch-icon-180.png" />
+  <link rel="manifest" href="../site.webmanifest" />
+  <link rel="alternate" type="application/rss+xml" title="Amortia Releases &amp; Research Feed" href="../feed.xml" />
+  <meta name="theme-color" content="#070B16" />
+  <meta property="og:site_name" content="Amortia" />
+  <meta property="og:title" content="Amortia vs. Portkey: Self-Hosted Spend Firewall &amp; WORM Receipts" />
+  <meta property="og:description" content="Honest comparison of Amortia (Apache-2.0 self-hosted spend firewall &amp; offline SHA-256 WORM audit) vs. Portkey (managed AI gateway &amp; prompt observability SaaS)." />
+  <meta property="og:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+  <meta property="og:url" content="https://amortia.cloud/compare/portkey.html" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://amortia.cloud/brand/png/amortia-social-card-1280x640.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "url": "https://amortia.cloud/compare/portkey.html",
+        "name": "Amortia vs. Portkey — Self-Hosted Spend Firewall vs. Managed AI Gateway",
+        "isPartOf": { "@id": "https://amortia.cloud/#website" },
+        "publisher": { "@id": "https://amortia.cloud/#organization" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://amortia.cloud/" },
+          { "@type": "ListItem", "position": 2, "name": "Amortia vs. Portkey", "item": "https://amortia.cloud/compare/portkey.html" }
+        ]
+      }
+    ]
+  }
+  </script>
+  <link rel="preload" as="font" type="font/woff2" href="../fonts/space-grotesk-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="../fonts/inter-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="../fonts/jetbrains-mono-latin.woff2" crossorigin />
+  <style>
+    @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url("../fonts/inter-latin.woff2") format("woff2")}
+    @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:600 700;font-display:swap;src:url("../fonts/space-grotesk-latin.woff2") format("woff2")}
+    @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 600;font-display:swap;src:url("../fonts/jetbrains-mono-latin.woff2") format("woff2")}
+  </style>
+  <link rel="stylesheet" href="../css/design-system.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-aura"></div>
+  </div>
+
+  <!-- @include:header root="../" active="" -->
+
+  <main id="main-content">
+    <header class="section-tight" style="padding-bottom:28px;">
+      <div class="container">
+        <div class="status-pill" style="margin-bottom:16px;">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Architecture Comparison &middot; Self-Hosted vs. Managed SaaS</span>
+        </div>
+        <h1 style="font-size:clamp(32px,4.5vw,50px);max-width:860px;margin-bottom:16px;">
+          Amortia vs. Portkey: Self-Hosted WORM Receipts vs. Managed AI Gateway
+        </h1>
+        <p style="font-size:17.5px;color:var(--text-2);max-width:760px;margin-bottom:22px;">
+          <strong>Portkey</strong> offers a mature managed SaaS AI gateway with semantic caching, prompt management, and SOC 2 Type II / HIPAA compliance for teams comfortable routing traffic through a third-party cloud control plane. <strong>Amortia</strong> is built for teams that want an Apache-2.0 self-hosted pre-call spend firewall, zero prompt storage (<code>--audit-hash-only</code>), and offline-verifiable SHA-256 WORM receipts inside their own VPC.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;">
+          <a class="btn btn-primary btn-lg" href="/#interactive-demo">Try the Spend Firewall Demo</a>
+          <a class="btn btn-secondary btn-lg" href="../docs/getting-started/quickstart/">Deploy Self-Hosted in 60s</a>
+          <a class="btn btn-ghost btn-lg" href="/#request-pilot">Request VPC Pilot &rarr;</a>
+        </div>
+      </div>
+    </header>
+
+    <section class="section-tight">
+      <div class="container">
+        <div class="grid-2" style="margin-bottom:32px;">
+          <article class="card">
+            <span class="tag tag-neutral" style="margin-bottom:10px;">WHEN PORTKEY FITS BEST</span>
+            <h3>Choose Portkey for Turnkey Managed SaaS</h3>
+            <ul class="check-list">
+              <li>Need an off-the-shelf managed SaaS gateway with immediate SOC 2 Type II / HIPAA certification today</li>
+              <li>Want centralized prompt versioning, semantic caching, and content/PII text guardrails out of the box</li>
+              <li>Prefer log-volume SaaS billing over self-hosting Kubernetes sidecars</li>
+            </ul>
+          </article>
+          <article class="card card-elev">
+            <span class="tag tag-emerald" style="margin-bottom:10px;">WHEN AMORTIA FITS BEST</span>
+            <h3>Choose Amortia for Zero-Egress Spend Cutoffs &amp; Offline Proof</h3>
+            <ul class="check-list">
+              <li>Zero prompts or API traffic leave your private VPC; <code>--audit-hash-only</code> seals SHA-256 hashes + ECDSA signatures directly into your own S3 Object Lock / GCS WORM bucket</li>
+              <li>Unrestricted Apache-2.0 self-hosting (<code>$0</code> forever, zero per-log overage fees) with Valkey/PostgreSQL multi-replica budgets (<a class="inline-link" href="../research/multireplica-chaos.html">TN-12</a>)</li>
+              <li>Native MCP &amp; A2A tool governance plus universal <code>/authz</code> hook for Traefik, NGINX, Envoy, and Kong</li>
+            </ul>
+          </article>
+        </div>
+
+        <h2 style="font-size:clamp(24px,3vw,32px);margin-bottom:14px;">Key Architectural Differences</h2>
+        <div class="scroll-region" tabindex="0" role="region" aria-label="Technical comparison between Amortia and Portkey">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Dimension</th>
+                <th scope="col">Amortia (Core v1.0.0 + Cloud Beta)</th>
+                <th scope="col">Portkey</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Default Deployment</strong></td>
+                <td>Self-hosted Docker / Helm v3 / Python ASGI sidecar inside your VPC (or optional Team Cloud Beta)</td>
+                <td>Managed cloud SaaS control plane (Hybrid/VPC on Enterprise contracts)</td>
+              </tr>
+              <tr>
+                <td><strong>Data Minimization &amp; Proof</strong></td>
+                <td><code>--audit-hash-only</code> stores zero raw prompts; offline <code>amortia-audit verify</code> checks SHA-256 hash chain &amp; signatures</td>
+                <td>SaaS observability logs with configurable retention windows (3–30+ days by plan)</td>
+              </tr>
+              <tr>
+                <td><strong>Compliance &amp; Audit Maturity</strong></td>
+                <td>Technical controls mapped to EU AI Act Art. 12/14/15 &amp; FINMA 2023/1; no SOC 2 cert yet (transparently disclosed)</td>
+                <td>SOC 2 Type II, HIPAA, GDPR, and FIPS-compliant enterprise offering</td>
+              </tr>
+              <tr>
+                <td><strong>MCP &amp; Tool-Level Budgets</strong></td>
+                <td>First-class pre-call USD caps &amp; kill-switch across LLMs, Claude Code, MCP tools &amp; A2A agents</td>
+                <td>Strongest at LLM prompt/completion routing &amp; text guardrails</td>
+              </tr>
+              <tr>
+                <td><strong>Pricing Scaling</strong></td>
+                <td><code>$0</code> unlimited self-hosted Apache-2.0; <code>CHF 299/mo</code> indicative Team Cloud Beta; fixed VPC licence</td>
+                <td>Metered by recorded request logs (<code>$0</code> 10k / <code>$49/mo</code> 100k + overage / Custom Enterprise)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p style="font-size:14px;color:var(--muted);margin-top:20px;">
+          Evaluating self-hosted gateways too? See <a class="inline-link" href="litellm.html">Amortia vs. LiteLLM</a> or try the <a class="inline-link" href="../solutions/claude-code-spend-cap.html">60-Second Claude Code Spend Cap</a> guide.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- @include:footer root="../" -->
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <script src="../js/analytics.js" defer></script>
+  <script src="../js/main.js" defer></script>
+</body>
+</html>
