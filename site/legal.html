@@ -113,6 +113,12 @@
                 <td>Every page load on <code>amortia.cloud</code>.</td>
               </tr>
               <tr>
+                <td><strong>Cloudflare Workers Analytics Engine</strong> (First-party via <code>amortia.cloud/api/events</code>)</td>
+                <td>Cookie-free aggregate pageview, interaction, and Core Web Vitals counts</td>
+                <td>Allowlisted event name, URL pathname, interaction label, device class (<code>desktop</code>/<code>tablet</code>/<code>mobile</code>), and rounded FCP/LCP/CLS timings. <strong>Zero cookies, zero <code>localStorage</code>, zero user identifiers, and zero IP address storage.</strong> Automatically disabled when browser Do Not Track (DNT) or Global Privacy Control (GPC) is enabled.</td>
+                <td>Page loads and allowlisted product interactions on <code>amortia.cloud</code> (skipped if DNT or GPC is active).</td>
+              </tr>
+              <tr>
                 <td><strong>jsDelivr CDN</strong> (KaTeX math rendering)</td>
                 <td>Client-side rendering of mathematical formulas</td>
                 <td>Standard CDN HTTP request metadata (IP address, user agent).</td>
@@ -135,7 +141,7 @@
         </div>
 
         <ul>
-          <li><strong>Zero Behavioral Trackers &amp; Zero Advertising Cookies:</strong> <code>amortia.cloud</code> loads no third-party behavioral analytics, fingerprinting scripts, or advertising cookies. All web fonts (Inter, Space Grotesk, JetBrains Mono) are self-hosted locally on <code>amortia.cloud</code> (zero requests to Google Fonts). An optional first-party aggregate analytics module is included in the codebase in a <strong>disabled state</strong> and will remain disabled until privacy review, consent assessment, and retention configuration are completed.</li>
+          <li><strong>Zero Behavioral Trackers &amp; Zero Advertising Cookies:</strong> <code>amortia.cloud</code> loads no third-party behavioral analytics, session replay, fingerprinting scripts, or advertising cookies. All web fonts (Inter, Space Grotesk, JetBrains Mono) are self-hosted locally on <code>amortia.cloud</code> (zero requests to Google Fonts). First-party aggregate measurement is served exclusively through same-origin <code>POST /api/events</code> (Cloudflare Workers Analytics Engine) using a strict event/property allowlist, zero cookies or browser storage, zero IP persistence, and automatic DNT/GPC opt-out.</li>
           <li><strong>Retention &amp; Deletion:</strong> Email inquiries are retained only as long as needed to handle your inquiry, pilot evaluation, or statutory obligations. You may request access, correction, or deletion of your correspondence at any time by emailing <a href="mailto:julius.landes@amortia.cloud">julius.landes@amortia.cloud</a>.</li>
           <li><strong>Your Rights (Swiss FADP &amp; EU GDPR):</strong> Where applicable, you have rights to request information/access, rectification, erasure, restriction of processing, data portability, and to lodge a complaint with the Swiss Federal Data Protection and Information Commissioner (FDPIC) or your local EU supervisory authority.</li>
         </ul>

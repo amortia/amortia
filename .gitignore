@@ -21,5 +21,8 @@ contracts/broadcast/
 *.db-wal
 *.jsonl
 
+# Cloudflare Wrangler local state
+.wrangler/
+
 # OS
 .DS_Store

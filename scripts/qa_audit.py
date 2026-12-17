@@ -334,10 +334,28 @@ def run_qa(repo_root: Path, site_dir: Path, verify_docs_from_source: bool = Fals
     if "CAL_BOOKING_URL" in main_js or 'params.set("name"' in main_js or 'params.set("notes"' in main_js:
         errors.append("[F03] PII query string encoding still present in site/js/main.js")
 
-    # 6. Verify analytics ships disabled by default (F25)
+    # 6. Verify first-party cookie-free analytics invariants & worker allowlist parity (A01, F25)
     analytics_js = (repo_root / "site/js/analytics.js").read_text(encoding="utf-8")
-    if "enabled: false" not in analytics_js:
-        errors.append("[F25] Analytics must ship disabled by default (enabled: false) in site/js/analytics.js")
+    analytics_js_code = re.sub(r"/\*.*?\*/", "", analytics_js, flags=re.DOTALL)
+    if 'endpoint: "/api/events"' not in analytics_js_code:
+        errors.append('[F25] site/js/analytics.js must target strictly same-origin endpoint: "/api/events"')
+    for forbidden_api in ("document.cookie", "localStorage", "sessionStorage", "google-analytics", "googletagmanager", "posthog", "plausible.io"):
+        if forbidden_api in analytics_js_code:
+            errors.append(f"[F25] Forbidden tracker/storage API '{forbidden_api}' found in site/js/analytics.js")
+    if "doNotTrack" not in analytics_js_code or "globalPrivacyControl" not in analytics_js_code:
+        errors.append("[F25] site/js/analytics.js must respect browser Do Not Track (DNT) and Global Privacy Control (GPC)")
+
+    worker_js_path = repo_root / "deploy/cloudflare/analytics-worker/worker.js"
+    if worker_js_path.exists():
+        worker_js = worker_js_path.read_text(encoding="utf-8")
+        client_events_m = re.search(r"ALLOWED_EVENTS\s*=\s*new Set\(\[(.*?)\]\)", analytics_js, re.DOTALL)
+        worker_events_m = re.search(r"ALLOWED_EVENTS\s*=\s*new Set\(\[(.*?)\]\)", worker_js, re.DOTALL)
+        if client_events_m and worker_events_m:
+            client_events = set(re.findall(r'"([a-z0-9_]+)"', client_events_m.group(1)))
+            worker_events = set(re.findall(r'"([a-z0-9_]+)"', worker_events_m.group(1)))
+            missing_in_worker = sorted(client_events - worker_events)
+            if missing_in_worker:
+                errors.append(f"[A01] Events in site/js/analytics.js missing from Cloudflare Worker allowlist: {missing_in_worker}")
 
     # 7. Verify docs/overrides/main.html KaTeX tags have pinned SRI (A04) & source.html has version fact modifier (A13)
     docs_main = (repo_root / "docs/overrides/main.html").read_text(encoding="utf-8")

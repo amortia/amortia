@@ -187,7 +187,7 @@
       });
       if (focusIt) targetTab.focus();
       if (group.dataset.tabGroup === "quickstart") {
-        track("quickstart_opened", { tab: targetTab.dataset.tab || "unknown" });
+        track("quickstart_tab_selected", { tab: targetTab.dataset.tab || "unknown" });
       }
     }
 
@@ -226,7 +226,7 @@
       if (!targetEl) return;
       const text = (targetEl.innerText || targetEl.textContent || "").trim();
       copyText(text, btn.dataset.copyMsg || "Copied command to clipboard.", btn);
-      track("code_copied", { tab: btn.dataset.copyTab || targetId });
+      track("quickstart_copied", { tab: btn.dataset.copyTab || targetId });
     });
   });
 
@@ -378,7 +378,7 @@
     function executeSingleCall(customTool) {
       if (!state.hasInteracted) {
         state.hasInteracted = true;
-        track("demo_started", { preset: "interactive" });
+        track("demo_interacted", { action: "started", preset: "interactive" });
       }
       state.callCount += 1;
       const tool = customTool || TOOLS[(state.callCount - 1) % TOOLS.length].name;
@@ -399,7 +399,7 @@
         httpCode = 402;
         state.blockedCount += 1;
         state.savedUsd = Number((state.savedUsd + state.costUsd).toFixed(2));
-        track("budget_exceeded", { preset: "interactive" });
+        track("demo_interacted", { action: "budget_exceeded", preset: "interactive" });
       } else {
         state.spentUsd = Number((state.spentUsd + state.costUsd).toFixed(2));
       }
@@ -544,7 +544,7 @@
           if (burst >= maxBurst) {
             clearInterval(state.stormTimer);
             state.stormTimer = null;
-            track("demo_completed", { preset: "retry-storm" });
+            track("demo_interacted", { action: "storm_completed", preset: "retry-storm" });
           }
         };
         if (reduceMotion) {
@@ -558,6 +558,7 @@
     if (btnKill) {
       btnKill.addEventListener("click", () => {
         state.killSwitch = !state.killSwitch;
+        track("demo_interacted", { action: state.killSwitch ? "kill_switch_on" : "kill_switch_off" });
         renderAll(
           state.killSwitch
             ? "Emergency Kill-Switch ACTIVATED. All subsequent agent calls will be blocked with HTTP 403 BLOCK_KILL_SWITCH."
@@ -577,6 +578,7 @@
         url.searchParams.set("preset", "cutoff");
         url.hash = "interactive-demo";
         copyText(url.toString(), "Copied shareable preset URL (no personal data).", btnShare);
+        track("preset_shared", { preset: "cutoff" });
       });
     }
     if (btnDownloadYaml) {
@@ -608,6 +610,7 @@
         document.body.removeChild(a);
         URL.revokeObjectURL(href);
         showToast("Downloaded amortia.yaml with $" + state.budgetUsd.toFixed(2) + "/day cap.");
+        track("demo_interacted", { action: "yaml_downloaded" });
       });
     }
 
@@ -684,10 +687,8 @@
 
     if (pilotCopy) {
       pilotCopy.addEventListener("click", () => {
-        copyText(buildPilotBrief()).then(() => {
-          showToast("Copied structured pilot brief to clipboard.");
-          track("pilot_requested", { section: "async-copy" });
-        });
+        copyText(buildPilotBrief(), "Copied structured pilot brief to clipboard.", pilotCopy);
+        track("pilot_requested", { section: "async-copy" });
       });
     }
   }
