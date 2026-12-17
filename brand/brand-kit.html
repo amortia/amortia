@@ -128,12 +128,23 @@
     .toast.show { opacity: 1; transform: translateY(0); }
     a { color: var(--sky); text-decoration: underline; text-underline-offset: 3px; }
     a:hover { color: #7DD3FC; }
+    .skip-link {
+      position: absolute; left: 16px; top: -80px; z-index: 200;
+      padding: 10px 16px; border-radius: 8px; background: var(--blue);
+      color: #FFFFFF; font-weight: 600; font-size: 14px; text-decoration: none;
+      border: 2px solid var(--sky); transition: top 0.15s ease;
+    }
+    .skip-link:focus { top: 14px; }
     .avatar-stage { flex-wrap: wrap; }
     .type-sample-mono, .card-meta { overflow-wrap: anywhere; }
     @media (max-width: 540px) { .wrap { padding: 28px 16px 64px; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="wrap">
     <header>
       <div class="brand-head">
@@ -152,6 +163,7 @@
       </div>
     </header>
 
+    <main id="main-content">
     <p class="lead">
       The <strong>Amortia Prism</strong> unites three core protocol layers into one geometric emblem:
       two interlocking chevrons (autonomous MCP/A2A agents), a woven V-bridge (dynamic EIP-1559 pricing &amp; Base L2 USDC batch settlement),
@@ -256,6 +268,7 @@
         </ul>
       </div>
     </div>
+    </main>
 
     <footer style="margin-top:56px;padding-top:24px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;">
       <span>&copy; 2026 Julius Lhamo Landes &mdash; Amortia&trade;. Brand assets &amp; Amortia Prism logo &copy; All rights reserved.</span>

@@ -24,8 +24,10 @@ In **Cloudflare → Rules → Redirect Rules**, add:
 Add a **Cloudflare Response Header Transform Rule** for `amortia.cloud`:
 
 ```http
-Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https:; font-src 'self' https://cdn.jsdelivr.net; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
+Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https:; font-src 'self' https://cdn.jsdelivr.net; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
 ```
+
+*(Note: Do **not** include `upgrade-insecure-requests` inside `Content-Security-Policy-Report-Only`; browsers ignore it in report-only mode and emit console warnings. Add `upgrade-insecure-requests` only when promoting to the enforced `Content-Security-Policy` header in Phase C.)*
 
 ### Phase B — Verify Zero False-Positive Blocks
 
@@ -37,7 +39,11 @@ Test all four sensitive surfaces while monitoring Cloudflare CSP reports (with q
 
 ### Phase C — Enforce Strict CSP
 
-Once zero legitimate violations appear, promote the header to `Content-Security-Policy` and migrate inline `<style>` / KaTeX init hooks to SHA-256 hashes where feasible so `'unsafe-inline'` can be removed from `script-src`.
+Once zero legitimate violations appear, promote the header to enforced `Content-Security-Policy` (adding `upgrade-insecure-requests` here). Because all 12 research pages now use external `js/katex-init.js` with pinned SHA-384 SRI hashes on jsDelivr KaTeX assets, migrate remaining inline `<script>` / `<style>` blocks (in `brand-kit.html` and `wire-walkthrough.html`) to external files so `'unsafe-inline'` can be removed from `script-src`.
+
+### Caching Policy Note for Fingerprinted Assets
+
+`scripts/build_site.py` now also fingerprints `js/katex-init.<sha8>.js`.
 
 ---
 

@@ -1,0 +1,6 @@
+Contact: mailto:julius.landes@amortia.cloud
+Contact: https://github.com/amortia/amortia/security/advisories/new
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: en, de
+Canonical: https://amortia.cloud/.well-known/security.txt
+Policy: https://github.com/amortia/amortia/blob/main/SECURITY.md

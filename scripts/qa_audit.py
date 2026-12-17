@@ -239,6 +239,30 @@ def run_qa(repo_root: Path, site_dir: Path, verify_docs_from_source: bool = Fals
                     continue
                 errors.append(f"[F04] Broken image src in {rel}: {src} -> {resolved}")
 
+        # A03/A04: All jsDelivr assets must include pinned SRI integrity & crossorigin; no inline KaTeX onload=
+        if 'onload="renderMathInElement' in txt:
+            errors.append(f"[A03/A04] Inline KaTeX onload handler found in {rel} (use external js/katex-init.js)")
+        for tag_attrs in (*insp.links, *insp.scripts):
+            cdn_url = tag_attrs.get("href", "") or tag_attrs.get("src", "")
+            if "cdn.jsdelivr.net" in cdn_url:
+                if not tag_attrs.get("integrity", "").startswith("sha384-"):
+                    errors.append(f"[A04] Missing sha384 SRI integrity on jsDelivr asset in {rel}: {cdn_url}")
+                if tag_attrs.get("crossorigin", "").lower() != "anonymous":
+                    errors.append(f"[A04] Missing crossorigin='anonymous' on jsDelivr asset in {rel}: {cdn_url}")
+
+        # A05: 404.html must include mobile navigation toggle, drawer, and main.js
+        if rel == "404.html":
+            for req_token in ('id="nav-toggle"', 'id="mobile-menu"', "/js/main."):
+                if req_token not in txt:
+                    errors.append(f"[A05] 404.html missing required mobile nav token: {req_token}")
+
+        # A17: Utility pages must include skip-link and <main> landmark
+        if rel in {"brand/brand-kit.html", "docs/demos/wire-walkthrough.html"}:
+            if 'class="skip-link"' not in txt:
+                errors.append(f"[A17] Missing .skip-link in {rel}")
+            if "<main" not in txt:
+                errors.append(f"[A17] Missing <main> landmark in {rel}")
+
         # H1 uniqueness
         if insp.h1_count != 1:
             errors.append(f"[A11Y/SEO] Expected exactly 1 <h1> in {rel}, found {insp.h1_count}")
@@ -290,6 +314,36 @@ def run_qa(repo_root: Path, site_dir: Path, verify_docs_from_source: bool = Fals
     analytics_js = (repo_root / "site/js/analytics.js").read_text(encoding="utf-8")
     if "enabled: false" not in analytics_js:
         errors.append("[F25] Analytics must ship disabled by default (enabled: false) in site/js/analytics.js")
+
+    # 7. Verify docs/overrides/main.html KaTeX tags have pinned SRI (A04) & source.html has version fact modifier (A13)
+    docs_main = (repo_root / "docs/overrides/main.html").read_text(encoding="utf-8")
+    for m in re.finditer(r'<(?:link|script)\b[^>]*cdn\.jsdelivr\.net[^>]*>', docs_main):
+        tag_html = m.group(0)
+        if 'integrity="sha384-' not in tag_html or 'crossorigin="anonymous"' not in tag_html:
+            errors.append(f"[A04] docs/overrides/main.html jsDelivr tag missing SRI/crossorigin: {tag_html}")
+
+    docs_source = (repo_root / "docs/overrides/partials/source.html").read_text(encoding="utf-8")
+    if 'class="md-source__fact"' in docs_source:
+        errors.append("[A13] docs/overrides/partials/source.html uses bare md-source__fact (causes white square icon)")
+
+    # 8. Verify robots.txt has no duplicate docs/sitemap.xml & built sitemap uses <lastmod> (A19)
+    robots_txt = (site_dir / "robots.txt").read_text(encoding="utf-8")
+    if "docs/sitemap.xml" in robots_txt and "amortia.cloud/sitemap.xml" in robots_txt:
+        errors.append("[A19] robots.txt declares both root sitemap.xml and duplicate docs/sitemap.xml")
+
+    sitemap_path = site_dir / "sitemap.xml"
+    if not sitemap_path.exists():
+        errors.append("[A19] Missing built sitemap.xml")
+    else:
+        sm = sitemap_path.read_text(encoding="utf-8")
+        if "<lastmod>" not in sm:
+            errors.append("[A19] Built sitemap.xml is missing <lastmod> entries")
+        if "<changefreq>" in sm or "<priority>" in sm:
+            errors.append("[A19] Built sitemap.xml still emits deprecated <changefreq>/<priority> tags")
+
+    # 9. Verify RFC 9116 security.txt exists (A10)
+    if not (site_dir / ".well-known/security.txt").exists():
+        errors.append("[A10] Missing .well-known/security.txt in built site")
 
     return errors
 

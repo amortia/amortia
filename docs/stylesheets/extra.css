@@ -120,9 +120,11 @@ button:focus-visible,
   word-break: break-word;
 }
 
-.md-typeset pre code {
+.md-typeset pre code,
+.md-typeset table code {
   overflow-wrap: normal;
   word-break: normal;
+  white-space: nowrap;
 }
 
 .md-typeset table:not([class]) {
@@ -177,4 +179,17 @@ button:focus-visible,
 [data-md-color-scheme="slate"] .highlight .cm,
 [data-md-color-scheme="slate"] .highlight .cs {
   color: #94a3b8;
+}
+
+/* A18: Crisp high-contrast H1 headings in slate mode matching Amortia display typography */
+[data-md-color-scheme="slate"] .md-typeset h1 {
+  color: #f8fafc;
+  font-family: "Space Grotesk", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* A13: Prevent unstyled blank mask square on static GitHub source fact badge */
+.md-source__fact--version::before {
+  background-color: #94a3b8;
 }

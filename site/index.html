@@ -120,9 +120,10 @@
   }
   </script>
 
-  <!-- Preload Critical Self-Hosted Latin WOFF2 Fonts & Inline Tiny @font-face Rules (F19) -->
+  <!-- Preload Critical Self-Hosted Latin WOFF2 Fonts & Inline Tiny @font-face Rules (F19, A21) -->
   <link rel="preload" as="font" type="font/woff2" href="fonts/space-grotesk-latin.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/inter-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/jetbrains-mono-latin.woff2" crossorigin />
   <style>
     @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url("fonts/inter-latin.woff2") format("woff2")}
     @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:600 700;font-display:swap;src:url("fonts/space-grotesk-latin.woff2") format("woff2")}
@@ -359,11 +360,17 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: center;
-      gap: 12px;
+      align-items: flex-start;
+      gap: 14px;
       padding-bottom: 18px;
       border-bottom: 1px solid var(--border);
       margin-bottom: 20px;
+    }
+    .sim-top-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
     .sim-controls-grid {
       display: grid;
@@ -393,14 +400,22 @@
     .sim-control input[type="range"] {
       width: 100%;
       accent-color: var(--sky);
-      min-height: 30px;
+      min-height: 36px;
       cursor: pointer;
     }
-    .sim-actions {
+    .sim-actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .sim-actions,
+    .sim-util-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 20px;
     }
     .sim-stats {
       display: grid;
@@ -438,9 +453,109 @@
     }
     .sim-split {
       display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
       gap: 20px;
       align-items: start;
+    }
+    .sim-table {
+      min-width: 560px;
+    }
+    .sim-table th,
+    .sim-table td {
+      padding: 11px 12px;
+      vertical-align: middle;
+    }
+    .sim-table td:first-child,
+    .sim-table td:nth-child(3),
+    .sim-table td:nth-child(5) {
+      white-space: nowrap;
+    }
+    .sim-table code {
+      font-size: 12.5px;
+      white-space: nowrap;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+    .sim-verify-pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    @media (max-width: 680px) {
+      .hero-enterprise-row .inline-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+      .sim-table-wrap {
+        overflow-x: visible;
+        border: 0;
+        background: transparent;
+      }
+      .sim-table {
+        min-width: 0;
+        width: 100%;
+        display: block;
+      }
+      .sim-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .sim-table tbody {
+        display: grid;
+        gap: 10px;
+      }
+      .sim-table tbody tr {
+        display: grid;
+        gap: 8px;
+        padding: 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+      }
+      .sim-table tbody td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0;
+        border: 0;
+        white-space: normal;
+      }
+      .sim-table tbody td::before {
+        content: attr(data-label);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        flex-shrink: 0;
+      }
+      .sim-table tbody td[colspan]::before {
+        display: none;
+      }
+      .sim-table tbody td code {
+        white-space: normal;
+        overflow-wrap: break-word;
+        word-break: normal;
+        text-align: right;
+      }
+      .sim-table tbody td .sim-inspect-btn {
+        width: 100%;
+        min-height: 44px;
+      }
+      .sim-table tbody td:last-child::before {
+        display: none;
+      }
     }
     .sim-subhead {
       font-family: var(--font-mono);
@@ -776,8 +891,8 @@
       </div>
 
       <div class="nav-cta">
-        <a class="btn btn-primary btn-sm desktop-only" href="#request-pilot" data-track-event="pilot_requested" data-track-section="header">Request a Pilot</a>
-        <a class="btn btn-primary btn-sm mobile-only" href="#interactive-demo">Try Demo</a>
+        <a class="btn btn-outline-sky btn-sm desktop-only" href="#request-pilot" data-track-event="pilot_requested" data-track-section="header">Request a Pilot</a>
+        <a class="btn btn-outline-sky btn-sm mobile-only" href="#request-pilot" data-track-event="pilot_requested" data-track-section="header-mobile">Request a Pilot</a>
         <button
           type="button"
           class="nav-toggle"
@@ -802,6 +917,10 @@
     <!-- Accessible Mobile Disclosure Navigation (Standard Nav Links, No role="menu" — F10) -->
     <div class="mobile-nav" id="mobile-menu" hidden>
       <nav class="mobile-nav-inner" aria-label="Mobile navigation">
+        <div class="mobile-nav-cta">
+          <a class="btn btn-primary btn-sm" href="#request-pilot" data-track-event="pilot_requested" data-track-section="mobile-drawer">Request a Pilot</a>
+          <a class="btn btn-secondary btn-sm" href="#quickstart">60s Quickstart</a>
+        </div>
         <div>
           <div class="mobile-nav-group-title">Product</div>
           <ul class="mobile-nav-list">
@@ -1095,7 +1214,9 @@
               <h3 style="font-size:20px;margin-bottom:4px;">Agent Policy Sandbox · <code>claude-code-dev</code></h3>
               <p style="font-size:13.5px;color:var(--muted);">Pre-loaded right at the retry-cutoff moment. All numbers, hashes, and signatures below are simulated locally for evaluation.</p>
             </div>
-            <span class="tag tag-amber">SIMULATED DATA · ZERO WALLET</span>
+            <div class="sim-top-meta">
+              <span class="tag tag-amber">SIMULATED DATA · ZERO WALLET</span>
+            </div>
           </div>
 
           <div class="sim-controls-grid">
@@ -1115,13 +1236,17 @@
             </div>
           </div>
 
-          <div class="sim-actions">
-            <button type="button" class="btn btn-primary btn-sm" id="sim-run-one">Send Agent Request</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="sim-run-storm">Simulate Retry Storm (10&times;)</button>
-            <button type="button" class="btn btn-danger btn-sm sim-kill-btn" id="sim-kill-switch" aria-pressed="false">Trigger Kill-Switch</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="sim-reset">Reset to $0.00</button>
-            <button type="button" class="btn btn-emerald btn-sm" id="sim-download-yaml">Download amortia.yaml</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="sim-share-url">Copy Shareable Preset URL</button>
+          <div class="sim-actions-bar">
+            <div class="sim-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="sim-run-one">Send Agent Request</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="sim-run-storm">Simulate Retry Storm (10&times;)</button>
+              <button type="button" class="btn btn-danger btn-sm sim-kill-btn" id="sim-kill-switch" aria-pressed="false">Trigger Kill-Switch</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="sim-reset">Reset to $0.00</button>
+            </div>
+            <div class="sim-util-actions">
+              <button type="button" class="btn btn-emerald btn-sm" id="sim-download-yaml">Download amortia.yaml</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="sim-share-url">Copy Preset URL</button>
+            </div>
           </div>
 
           <div class="meter-track" aria-hidden="true">
@@ -1158,8 +1283,8 @@
           <div class="sim-split">
             <div>
               <div class="sim-subhead">Recent Policy Decisions (Click Inspect on any call)</div>
-              <div class="scroll-region" tabindex="0" role="region" aria-label="Simulated request decision log">
-                <table class="data-table" style="min-width:480px;">
+              <div class="scroll-region sim-table-wrap" tabindex="0" role="region" aria-label="Simulated request decision log">
+                <table class="data-table sim-table">
                   <thead>
                     <tr>
                       <th scope="col">Call</th>
@@ -1171,11 +1296,11 @@
                   </thead>
                   <tbody id="sim-log-body">
                     <tr>
-                      <td>#8</td>
-                      <td><code>claude-sonnet-4 / retry_refactor</code></td>
-                      <td>$0.90</td>
-                      <td><span class="tag tag-rose">402 BLOCK_DAILY_BUDGET</span></td>
-                      <td><button type="button" class="copy-btn">Inspect</button></td>
+                      <td data-label="Call">#8</td>
+                      <td data-label="Endpoint / Tool"><code>claude-sonnet-4 / retry_refactor</code></td>
+                      <td data-label="Est. Cost">$0.90</td>
+                      <td data-label="Decision"><span class="tag tag-rose">402 BLOCK_DAILY_BUDGET</span></td>
+                      <td data-label="Receipt"><button type="button" class="copy-btn sim-inspect-btn">Inspect</button></td>
                     </tr>
                   </tbody>
                 </table>
@@ -1185,7 +1310,7 @@
             <div>
               <div class="sim-subhead">Sample Signed Receipt (Simulated · Zero Prompt PII)</div>
               <div class="code-shell" style="margin-bottom:12px;">
-                <pre class="code-body" id="sim-receipt-json" tabindex="0" role="region" aria-label="Simulated signed SHA-256 receipt JSON" style="max-height:280px;overflow:auto;">{
+                <pre class="code-body" id="sim-receipt-json" tabindex="0" role="region" aria-label="Simulated signed SHA-256 receipt JSON" style="max-height:330px;overflow:auto;">{
   "agent_id": "claude-code-dev",
   "http_status": 402,
   "decision": "BLOCK_DAILY_BUDGET",
@@ -1195,7 +1320,7 @@
 }</pre>
               </div>
               <div class="code-shell">
-                <pre class="code-body" id="sim-receipt-verify" tabindex="0" role="region" aria-label="Simulated offline audit verification command">$ amortia-audit verify ./claude_code_audit.parquet
+                <pre class="code-body sim-verify-pre" id="sim-receipt-verify" tabindex="0" role="region" aria-label="Simulated offline audit verification command">$ amortia-audit verify ./claude_code_audit.parquet
 [amortia-audit] PASS (SIMULATED) | hash_chain=INTACT | prompt_pii=NONE</pre>
               </div>
             </div>

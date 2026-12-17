@@ -469,26 +469,44 @@
           const recent = state.records.slice(-8).reverse();
           recent.forEach((rec) => {
             const tr = document.createElement("tr");
-            tr.innerHTML =
-              "<td>#" + rec.seq + "</td>" +
-              "<td><code>" + rec.tool + "</code></td>" +
-              "<td>" + fmtUsd(rec.estimated_cost_usd) + "</td>" +
-              '<td><span class="tag ' + (rec.decision === "ALLOW" ? "tag-emerald" : "tag-rose") + '">' +
-              rec.http_status + " " + rec.decision + "</span></td>" +
-              '<td><button type="button" class="copy-btn sim-inspect-btn" data-seq="' + rec.seq + '">Inspect</button></td>';
-            logBody.appendChild(tr);
-          });
 
-          logBody.querySelectorAll(".sim-inspect-btn").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              const seq = Number(btn.dataset.seq);
-              const found = state.records.find((r) => r.seq === seq);
-              if (found) {
-                renderReceipt(found);
-                showToast("Inspecting signed receipt for request #" + seq + ".");
-                track("receipt_inspected", { preset: "interactive" });
-              }
+            const tdCall = document.createElement("td");
+            tdCall.dataset.label = "Call";
+            tdCall.textContent = "#" + rec.seq;
+
+            const tdTool = document.createElement("td");
+            tdTool.dataset.label = "Endpoint / Tool";
+            const codeEl = document.createElement("code");
+            codeEl.textContent = rec.tool;
+            tdTool.appendChild(codeEl);
+
+            const tdCost = document.createElement("td");
+            tdCost.dataset.label = "Est. Cost";
+            tdCost.textContent = fmtUsd(rec.estimated_cost_usd);
+
+            const tdDecision = document.createElement("td");
+            tdDecision.dataset.label = "Decision";
+            const tagEl = document.createElement("span");
+            tagEl.className = "tag " + (rec.decision === "ALLOW" ? "tag-emerald" : "tag-rose");
+            tagEl.textContent = rec.http_status + " " + rec.decision;
+            tdDecision.appendChild(tagEl);
+
+            const tdReceipt = document.createElement("td");
+            tdReceipt.dataset.label = "Receipt";
+            const inspectBtn = document.createElement("button");
+            inspectBtn.type = "button";
+            inspectBtn.className = "copy-btn sim-inspect-btn";
+            inspectBtn.dataset.seq = String(rec.seq);
+            inspectBtn.textContent = "Inspect";
+            inspectBtn.addEventListener("click", () => {
+              renderReceipt(rec);
+              showToast("Inspecting signed receipt for request #" + rec.seq + ".");
+              track("receipt_inspected", { preset: "interactive" });
             });
+            tdReceipt.appendChild(inspectBtn);
+
+            tr.append(tdCall, tdTool, tdCost, tdDecision, tdReceipt);
+            logBody.appendChild(tr);
           });
         }
       }

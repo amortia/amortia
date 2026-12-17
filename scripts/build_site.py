@@ -13,6 +13,8 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
@@ -45,13 +47,14 @@ def _sha8(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:8]
 
 
-def _extract_docs_urls(mkdocs_path: Path) -> list[str]:
+def _extract_docs_entries(mkdocs_path: Path) -> list[tuple[str, Path]]:
     class _SafeLoader(yaml.SafeLoader):
         pass
 
     _SafeLoader.add_multi_constructor("tag:yaml.org,2002:python/", lambda loader, suffix, node: None)
     cfg = yaml.load(mkdocs_path.read_text(encoding="utf-8"), Loader=_SafeLoader)
-    urls: list[str] = []
+    entries: list[tuple[str, Path]] = []
+    repo_root = mkdocs_path.parent
 
     def _walk(node: object) -> None:
         if isinstance(node, dict):
@@ -62,45 +65,74 @@ def _extract_docs_urls(mkdocs_path: Path) -> list[str]:
                 _walk(item)
         elif isinstance(node, str) and node.endswith(".md"):
             clean = node.strip().lstrip("/")
+            src_path = repo_root / "docs" / clean
             if clean == "index.md":
-                urls.append(f"{BASE_URL}/docs/")
+                entries.append((f"{BASE_URL}/docs/", src_path))
             elif clean.endswith("/index.md"):
-                urls.append(f"{BASE_URL}/docs/{clean[:-len('index.md')]}")
+                entries.append((f"{BASE_URL}/docs/{clean[:-len('index.md')]}", src_path))
             else:
-                urls.append(f"{BASE_URL}/docs/{clean[:-3]}/")
+                entries.append((f"{BASE_URL}/docs/{clean[:-3]}/", src_path))
 
     _walk(cfg.get("nav") or [])
-    return list(dict.fromkeys(urls))
+    deduped: list[tuple[str, Path]] = []
+    seen_urls: set[str] = set()
+    for url, src in entries:
+        if url not in seen_urls:
+            seen_urls.add(url)
+            deduped.append((url, src))
+    return deduped
+
+
+def _git_lastmod(repo_root: Path, src_path: Path) -> str:
+    try:
+        rel = src_path.relative_to(repo_root)
+        res = subprocess.run(
+            ["git", "log", "-1", "--format=%cs", "--", str(rel)],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        date_str = res.stdout.strip()
+        if res.returncode == 0 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", date_str):
+            return date_str
+    except (ValueError, OSError):
+        pass
+    if src_path.exists():
+        return datetime.fromtimestamp(src_path.stat().st_mtime, tz=UTC).strftime("%Y-%m-%d")
+    return datetime.now(tz=UTC).strftime("%Y-%m-%d")
 
 
 def generate_sitemap(repo_root: Path, out_path: Path) -> int:
     manifest = json.loads((repo_root / "site/data/manifest.json").read_text(encoding="utf-8"))
-    urls: list[tuple[str, str, str]] = [
-        (f"{BASE_URL}/", "weekly", "1.0"),
-        (f"{BASE_URL}/research.html", "weekly", "0.9"),
-        (f"{BASE_URL}/about.html", "monthly", "0.85"),
-        (f"{BASE_URL}/brand/brand-kit.html", "monthly", "0.6"),
-        (f"{BASE_URL}/legal.html", "monthly", "0.3"),
-        (f"{BASE_URL}/docs/demos/wire-walkthrough.html", "monthly", "0.85"),
+    urls: list[tuple[str, Path]] = [
+        (f"{BASE_URL}/", repo_root / "site/index.html"),
+        (f"{BASE_URL}/research.html", repo_root / "site/research.html"),
+        (f"{BASE_URL}/about.html", repo_root / "site/about.html"),
+        (f"{BASE_URL}/brand/brand-kit.html", repo_root / "brand/brand-kit.html"),
+        (f"{BASE_URL}/legal.html", repo_root / "site/legal.html"),
+        (f"{BASE_URL}/docs/demos/wire-walkthrough.html", repo_root / "docs/demos/wire-walkthrough.html"),
     ]
     for item in manifest["research"]:
-        urls.append((f"{BASE_URL}{item['url']}", "monthly", "0.9"))
+        rel_url = item["url"].lstrip("/")
+        urls.append((f"{BASE_URL}/{rel_url}", repo_root / "site" / rel_url))
 
-    for doc_url in _extract_docs_urls(repo_root / "mkdocs.yml"):
-        priority = "0.95" if doc_url == f"{BASE_URL}/docs/" else "0.85"
-        urls.append((doc_url, "weekly", priority))
+    urls.extend(_extract_docs_entries(repo_root / "mkdocs.yml"))
 
     seen: set[str] = set()
-    lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap.xml/0.9">' if False else '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for loc, freq, prio in urls:
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for loc, src_path in urls:
         if loc in seen:
             continue
         seen.add(loc)
+        lastmod = _git_lastmod(repo_root, src_path)
         lines.extend([
             "  <url>",
             f"    <loc>{loc}</loc>",
-            f"    <changefreq>{freq}</changefreq>",
-            f"    <priority>{prio}</priority>",
+            f"    <lastmod>{lastmod}</lastmod>",
             "  </url>",
         ])
     lines.append("</urlset>")
@@ -116,6 +148,7 @@ def fingerprint_assets(out_dir: Path) -> dict[str, str]:
         "css/design-system.css",
         "js/main.js",
         "js/analytics.js",
+        "js/katex-init.js",
     ]
     mapping: dict[str, str] = {}
     for rel in targets:
@@ -156,6 +189,7 @@ def build_site(
     out_dir: Path,
     copy_prebuilt_docs: bool = False,
     preserve_docs: bool = False,
+    sync_source_sitemap: bool = False,
 ) -> None:
     if out_dir.exists() and not preserve_docs:
         shutil.rmtree(out_dir)
@@ -213,9 +247,10 @@ def build_site(
     legacy_dir.mkdir(parents=True, exist_ok=True)
     (legacy_dir / "index.html").write_text(LEGACY_REDIRECT_HTML, encoding="utf-8")
 
-    # 5. Generate unified sitemap.xml (also sync back to site/sitemap.xml)
+    # 5. Generate unified sitemap.xml in out_dir (only sync back to site/sitemap.xml if explicitly requested — A23)
     url_count = generate_sitemap(repo_root, out_dir / "sitemap.xml")
-    shutil.copy2(out_dir / "sitemap.xml", repo_root / "site/sitemap.xml")
+    if sync_source_sitemap:
+        shutil.copy2(out_dir / "sitemap.xml", repo_root / "site/sitemap.xml")
 
     # 6. Fingerprint CSS/JS assets (F21)
     fingerprints = fingerprint_assets(out_dir)
@@ -240,12 +275,18 @@ def main() -> None:
         action="store_true",
         help="Keep pre-populated _site/docs (e.g. from mkdocs build) while syncing site assets and legacy redirects",
     )
+    parser.add_argument(
+        "--sync-source-sitemap",
+        action="store_true",
+        help="Also copy the generated sitemap.xml back into site/sitemap.xml (off by default to keep working tree clean)",
+    )
     args = parser.parse_args()
     build_site(
         Path(args.repo_root).resolve(),
         Path(args.out_dir).resolve(),
         copy_prebuilt_docs=args.copy_prebuilt_docs,
         preserve_docs=args.preserve_docs,
+        sync_source_sitemap=args.sync_source_sitemap,
     )
 
 

@@ -223,6 +223,13 @@ pre code {
   overflow-wrap: normal;
 }
 
+.data-table code,
+.data-table .tag {
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: nowrap;
+}
+
 /* ==========================================================================
    Navigation Header with Accessible Disclosure Dropdowns (F10)
    ========================================================================== */
@@ -251,6 +258,7 @@ pre code {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   flex-shrink: 0;
   font-family: var(--font-display);
   font-weight: 700;
@@ -402,6 +410,13 @@ pre code {
   display: grid;
   gap: 16px;
 }
+.mobile-nav-cta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
 .mobile-nav-group-title {
   font-family: var(--font-mono);
   font-size: 11.5px;
@@ -476,6 +491,16 @@ pre code {
   background: var(--blue-hi);
   transform: translateY(-1px);
 }
+.btn-outline-sky {
+  background: rgba(0, 82, 255, 0.14);
+  color: #F8FAFC;
+  border-color: rgba(56, 189, 248, 0.55);
+}
+.btn-outline-sky:hover {
+  background: rgba(0, 82, 255, 0.28);
+  border-color: var(--sky);
+  color: #FFFFFF;
+}
 .btn-secondary {
   background: var(--surface);
   color: var(--text);
@@ -516,7 +541,7 @@ pre code {
 
 .status-pill {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
   font-family: var(--font-mono);
@@ -528,6 +553,10 @@ pre code {
   padding: 5px 12px;
   border-radius: 999px;
   max-width: 100%;
+  line-height: 1.35;
+}
+.status-pill > span:not(.status-dot) {
+  min-width: 0;
 }
 .status-dot {
   width: 7px;
@@ -982,12 +1011,26 @@ pre code {
   }
 }
 
+@media (max-width: 640px) {
+  .btn-sm,
+  .copy-btn,
+  .code-tab {
+    min-height: 44px;
+  }
+  .status-pill {
+    font-size: 11px;
+    padding: 5px 10px;
+    gap: 7px;
+  }
+}
+
 @media (max-width: 540px) {
   :root {
     --gutter: 16px;
   }
   .grid-4,
-  .foot-grid {
+  .foot-grid,
+  .mobile-nav-cta {
     grid-template-columns: minmax(0, 1fr);
   }
   .card {

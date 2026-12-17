@@ -133,6 +133,13 @@
     .active-edge { stroke-dasharray: 7 7; animation: dashMove 0.9s linear infinite; }
     .node-box { transition: opacity 0.25s ease; }
     a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .skip-link {
+      position: absolute; left: 16px; top: -80px; z-index: 200;
+      padding: 10px 16px; border-radius: 8px; background: #0052ff;
+      color: #ffffff; font-weight: 600; font-size: 14px; text-decoration: none;
+      border: 2px solid var(--primary); transition: top 0.15s ease;
+    }
+    .skip-link:focus { top: 14px; }
     .grid-2 > *, .panel, .metrics > * { min-width: 0; }
     .scroll-focus { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     pre { font-size: 13px; }
@@ -143,8 +150,9 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="wrap">
-    <div class="header">
+    <header class="header">
       <div>
         <div class="eyebrow">Amortia Interactive Wire Walkthrough · Apache-2.0 · MCP &amp; A2A</div>
         <h1>How <code>amortia-proxy</code>, <code>amortia.router</code> &amp; <code>amortia-audit</code> Coordinate AI Agents</h1>
@@ -159,8 +167,9 @@
         <button id="btnAuto">▶ Auto-Play</button>
         <button id="btnReset">↺ Reset</button>
       </div>
-    </div>
+    </header>
 
+    <main id="main-content">
     <div class="toolbar">
       <div class="btn-row">
         <button data-mode="mcp" class="mode-tab">1. MCP Tool Call, Audit &amp; Retry Shield (EIP-1559)</button>
@@ -269,6 +278,7 @@
         <pre id="wirePayload" tabindex="0" role="region" aria-label="Wire protocol JSON and HTTP payload"></pre>
       </div>
     </div>
+    </main>
   </div>
 
   <script>
